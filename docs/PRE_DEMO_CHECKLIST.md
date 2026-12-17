@@ -28,13 +28,13 @@ aws lambda invoke --function-name snowhelp-CheckWatchesFunction-cxFofP1vdREH out
 $api = "https://9wdypoc2v7.execute-api.ap-southeast-2.amazonaws.com"
 curl.exe -s "$api/api/aws"
 curl.exe -s "$api/api/status?district=lahaul-spiti"
-curl.exe -s -o NUL -w "%{http_code}`n" "$api/api/status?district=nowhere"    # expect 400
+curl.exe -s -o NUL -w "%{http_code}`n" "$api/api/status?district=nowhere"    # expect 404
 curl.exe -s -D - -o NUL -H "Origin: https://main.d1mgdn23xn0huf.amplifyapp.com" "$api/api/districts" | Select-String "access-control-allow-origin"
 ```
 
 - [ ] `/api/aws` shows `"region":"ap-southeast-2"`, a `lambda_request_id` and `"dynamodb":{"ok":true`.
 - [ ] Status for lahaul-spiti has a verdict, an avalanche source and a road block marked demo data.
-- [ ] The unknown district gives 400.
+- [ ] The unknown district gives 404.
 - [ ] The CORS line shows the Amplify address.
 
 ## 4. Check the app on your phone
