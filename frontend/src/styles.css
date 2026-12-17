@@ -311,3 +311,16 @@ legend { font-weight: 800; padding: 0 6px; }
 .state-not_subscribed { color: var(--closed); }
 .explain ol { padding-left: 20px; line-height: 1.5; }
 @media (max-width: 480px) { .two, .contact-row { grid-template-columns: 1fr; } }
+
+/* ---------- Maps ---------- */
+.map-wrap { position: relative; }
+.map { width: 100%; border-radius: 12px; overflow: hidden; background: #dfe6ee; }
+.map-offline { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; background: #fff3cd; padding: 6px 10px; border-radius: 8px; }
+.map-dot { border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+.map-dot.pulse { animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(26,115,232,.6); } 70% { box-shadow: 0 0 0 14px rgba(26,115,232,0); } 100% { box-shadow: 0 0 0 0 rgba(26,115,232,0); } }
+.key-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.key-dot.blue { background: #1a73e8; } .key-dot.red { background: #c62828; }
+.key-line { display: inline-block; width: 18px; height: 4px; background: #d84315; vertical-align: middle; border-radius: 2px; }
+.row-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.row-links .btn { text-decoration: none; display: inline-flex; align-items: center; }

@@ -4,6 +4,12 @@ Description: >
   SnowHelp backend: winter road-safety verdicts for Indian hill districts.
   HTTP API -> Lambda -> DynamoDB, plus an hourly ingest job. Region: ap-southeast-2 (Sydney).
 
+Parameters:
+  AppUrl:
+    Type: String
+    Default: https://main.d1mgdn23xn0huf.amplifyapp.com
+    Description: Public URL of the SnowHelp web app (used in tracking links and to restrict the map key)
+
 Globals:
   Function:
     Runtime: nodejs22.x
@@ -81,6 +87,24 @@ Resources:
     Properties:
       TopicName: !Sub ${AWS::StackName}-trip-alerts
       DisplayName: SnowHelp
+
+  # ---------- Maps (Amazon Location Service) ----------
+  # A browser API key: it can only fetch map tiles and styles, and only from
+  # the SnowHelp web app (and local development). It cannot read or change
+  # anything else in the account.
+  MapKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: !Sub ${AWS::StackName}-map-key
+      Description: SnowHelp web app - map tiles only
+      NoExpiry: true
+      Restrictions:
+        AllowActions: ['geo-maps:GetTile', 'geo-maps:GetStaticMap']
+        AllowResources: [!Sub 'arn:aws:geo-maps:${AWS::Region}::provider/default']
+        AllowReferers:
+          - !Sub '${AppUrl}/*'
+          - 'http://localhost:5173/*'
+          - 'http://localhost:4173/*'
 
   # ---------- Functions ----------
   GetStatusFunction:
@@ -191,6 +215,7 @@ Resources:
         Variables:
           TRIPS_TABLE: !Ref TripsTable
           ALERT_TOPIC_ARN: !Ref TripAlertsTopic
+          APP_URL: !Ref AppUrl
       LoggingConfig:
         LogGroup: !Ref TripsLogGroup
       Policies:
@@ -215,6 +240,9 @@ Resources:
         Safe:
           Type: HttpApi
           Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/trips/{id}/safe', Method: POST }
+        Track:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/track/{id}', Method: GET }
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
@@ -239,6 +267,7 @@ Resources:
         Variables:
           TRIPS_TABLE: !Ref TripsTable
           ALERT_TOPIC_ARN: !Ref TripAlertsTopic
+          APP_URL: !Ref AppUrl
       LoggingConfig:
         LogGroup: !Ref CheckTripsLogGroup
       Policies:
@@ -354,3 +383,6 @@ Outputs:
     Value: !Ref TripsTable
   TripAlertsTopicArn:
     Value: !Ref TripAlertsTopic
+  MapKeyName:
+    Description: Get its value with  aws location describe-key --key-name <this> --query Key
+    Value: !Ref MapKey

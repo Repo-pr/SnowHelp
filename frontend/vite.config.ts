@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // The map chunk (MapLibre, ~1 MB) is large by nature and loads only when a map is shown
+  build: { chunkSizeWarningLimit: 1100 },
   plugins: [
     react(),
     VitePWA({
@@ -28,8 +30,16 @@ export default defineConfig({
       workbox: {
         // App shell is precached, so the app opens with no signal
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // The map (about 1 MB) is not precached: map tiles need signal anyway.
+        // It is cached the first time it is used instead (below).
+        globIgnores: ['**/MapView-*'],
         navigateFallback: '/index.html',
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/assets/MapView-'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'snowhelp-map-code', expiration: { maxEntries: 6 } },
+          },
           {
             // API: try the network first, fall back to the last saved answer when offline
             urlPattern: ({ url }) => url.pathname.startsWith('/api/'),

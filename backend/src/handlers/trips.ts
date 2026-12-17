@@ -3,7 +3,8 @@ import { contactStates, emailContacts, ensureSubscribed } from '../lib/alerts';
 import { json } from '../lib/http';
 import { getTrip, markSafe, putTrip, saveCheckIn } from '../lib/tripStore';
 import {
-  InputError, KEEP_DAYS, allClearMessage, createTrip, parseCheckIn, publicTrip, tokenMatches, utc, type Trip,
+  InputError, KEEP_DAYS, TRAIL_MAX, allClearMessage, createTrip, parseCheckIn, publicTrip, tokenMatches, trackView,
+  trackingUrl, utc, viewKeyMatches, type Trip,
 } from '../lib/trips';
 
 /**
@@ -12,6 +13,7 @@ import {
  *   GET  /api/trips/{id}             trip + contact confirmation states
  *   POST /api/trips/{id}/checkin     location (and optional new ETA)
  *   POST /api/trips/{id}/safe        end the trip (sends an all-clear if an alert went out)
+ *   GET  /api/track/{id}?key=…       read-only live location for contacts (no token; the view key)
  * Every call except "start" needs the header  Authorization: Bearer <token>.
  */
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
@@ -24,20 +26,32 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       const { trip, token } = createTrip(body, now);
       await putTrip(trip);
       const contacts = await ensureSubscribed(trip.contacts.map((c) => c.email));
-      return json(201, { trip: publicTrip(trip), token, contacts });
+      return json(201, { trip: publicTrip(trip), token, contacts, tracking_url: trackingUrl(trip, process.env.APP_URL) });
+    }
+
+    if (route === 'GET /api/track/{id}') {
+      const id = event.pathParameters?.id ?? '';
+      const t = /^[0-9a-f-]{36}$/.test(id) ? await getTrip(id) : null;
+      if (!t || !viewKeyMatches(t, event.queryStringParameters?.key)) return json(404, { error: 'Tracking link not found or expired.' });
+      return json(200, trackView(t, now));
     }
 
     const trip = await authorised(event);
     if ('statusCode' in trip) return trip;
 
     if (route === 'GET /api/trips/{id}') {
-      return json(200, { trip: publicTrip(trip), contacts: await contactStates(trip.contacts.map((c) => c.email)), server_time: utc(now) });
+      return json(200, {
+        trip: publicTrip(trip),
+        contacts: await contactStates(trip.contacts.map((c) => c.email)),
+        tracking_url: trackingUrl(trip, process.env.APP_URL),
+        server_time: utc(now),
+      });
     }
 
     if (route === 'POST /api/trips/{id}/checkin') {
       const c = parseCheckIn(trip, body, now);
       const exp = c.deadline ? Math.floor(Date.parse(c.deadline) / 1000) + KEEP_DAYS * 86_400 : undefined;
-      if (!(await saveCheckIn(trip.tripId, c, exp))) {
+      if (!(await saveCheckIn(trip.tripId, c, exp, (trip.trail?.length ?? 0) < TRAIL_MAX))) {
         return json(409, { error: 'The trip changed meanwhile (an alert may have just been sent). Reload it.' });
       }
       const fresh = (await getTrip(trip.tripId))!;

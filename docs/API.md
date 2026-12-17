@@ -165,11 +165,22 @@ Location updates are accepted even after an alert (contacts can be told the newe
 `-> 200 { "trip": Trip, "all_clear_sent": true | false }`. If an alert had already gone out, contacts get an **all-clear** email. Calling it twice is harmless.
 
 #### `Trip` object
-`tripId, name, destination, district, contacts[{email, phone?}], eta, graceMinutes, deadline, status, createdAt, lastCheckIn, lastKnownLocation{lat, lon, accuracy_m, at}, checkIns, alertClaimedAt?, alertedAt?, alertResult?, endedAt?`. Times are UTC ISO.
+`tripId, name, destination, district, contacts[{email, phone?}], eta, graceMinutes, deadline, status, createdAt, lastCheckIn, lastKnownLocation{lat, lon, accuracy_m, at}, trail[{lat, lon, accuracy_m, at}] (every location received, oldest first, up to 2000), viewKey (read-only key for the tracking link), checkIns, alertClaimedAt?, alertedAt?, alertResult?, endedAt?`. Times are UTC ISO.
 
 `status`: `active` → (`alerting` → `alerted`) → `safe`. `alerting` is a short internal step: the checker has claimed the trip and is sending. See "Background jobs" below.
 
 Stored in DynamoDB `snowhelp-Trips`; **deleted automatically 1 year after the deadline** (TTL), locations included.
+
+`POST /api/trips` and `GET /api/trips/{id}` also return `tracking_url`: the live location page to share with contacts. The alert email includes it next to the Google Maps link.
+
+#### `GET /api/track/{id}?key=<viewKey>` (added 17 Dec 2026): live location for contacts
+No token: the `key` from the tracking link is enough, and it is read-only. The link is `<app>/#track=<tripId>.<viewKey>` (the key sits in the `#fragment`, so it never reaches a server log; the app passes it to this endpoint).
+```
+-> 200 { "name", "destination", "eta", "deadline", "status", "alertedAt", "endedAt", "lastCheckIn",
+         "lastKnownLocation": {lat, lon, accuracy_m, at} | null, "trail": [...], "server_time", "note" }
+-> 404 { "error": "Tracking link not found or expired." }   (wrong key, wrong id, or deleted trip)
+```
+Never includes contacts or the token. Once the traveller presses "I'm safe", `lastKnownLocation` is `null` and `trail` is empty: sharing stops when the trip ends.
 
 ## Background jobs (not HTTP endpoints)
 

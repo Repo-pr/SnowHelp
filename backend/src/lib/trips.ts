@@ -46,6 +46,10 @@ export interface Trip {
   createdAt: string;
   lastCheckIn: string | null;
   lastKnownLocation: Location | null;
+  /** Every location received, oldest first (for the live map) */
+  trail?: Location[];
+  /** Read-only key for the live tracking page shared with contacts */
+  viewKey?: string;
   checkIns: number;
   alertClaimedAt?: string;
   alertedAt?: string;
@@ -165,6 +169,8 @@ export function createTrip(body: unknown, nowMs: number): { trip: Trip; token: s
     createdAt: utc(nowMs),
     lastCheckIn: location ? utc(nowMs) : null,
     lastKnownLocation: location,
+    trail: location ? [location] : [],
+    viewKey: randomBytes(18).toString('base64url'),
     checkIns: location ? 1 : 0,
     expires_at: Math.floor(deadlineMs / 1000) + KEEP_DAYS * 86_400,
   };
@@ -256,7 +262,47 @@ export function asciiSubject(s: string) {
   return s.replace(/\s/g, ' ').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 100);
 }
 
-export function alertMessage(trip: Trip, nowIso: string): { subject: string; body: string } {
+export const TRAIL_MAX = 2000; // points kept per trip (one every 10 min = about 2 weeks)
+
+/** Link to the live tracking page, or null if the app URL is not configured */
+export function trackingUrl(trip: Pick<Trip, 'tripId' | 'viewKey'>, appUrl: string | undefined): string | null {
+  if (!appUrl || !trip.viewKey) return null;
+  // In the #fragment, so the key never reaches any server log
+  return `${appUrl.replace(/\/$/, '')}/#track=${trip.tripId}.${trip.viewKey}`;
+}
+
+export function viewKeyMatches(trip: Pick<Trip, 'viewKey'>, key: string | undefined): boolean {
+  if (!key || !trip.viewKey) return false;
+  const a = Buffer.from(key);
+  const b = Buffer.from(trip.viewKey);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * What a contact with the tracking link may see. No contact list, no token.
+ * Once the traveller presses "I'm safe", the location is no longer shown.
+ */
+export function trackView(trip: Trip, nowMs: number) {
+  const ended = trip.status === 'safe';
+  return {
+    name: trip.name,
+    destination: trip.destination,
+    eta: trip.eta,
+    deadline: trip.deadline,
+    status: trip.status,
+    alertedAt: trip.alertedAt ?? null,
+    endedAt: trip.endedAt ?? null,
+    lastCheckIn: trip.lastCheckIn,
+    lastKnownLocation: ended ? null : trip.lastKnownLocation,
+    trail: ended ? [] : (trip.trail ?? (trip.lastKnownLocation ? [trip.lastKnownLocation] : [])),
+    server_time: utc(nowMs),
+    note: ended
+      ? 'The traveller pressed "I\'m safe", so their location is no longer shared.'
+      : 'Location updates whenever their phone has signal and SnowHelp is open. In an emergency call 112.',
+  };
+}
+
+export function alertMessage(trip: Trip, nowIso: string, appUrl?: string): { subject: string; body: string } {
   const who = asciiSubject(trip.name) || 'A SnowHelp traveller';
   const loc = trip.lastKnownLocation;
   const ageH = loc ? (ms(nowIso) - ms(loc.at)) / 3_600_000 : 0;
@@ -271,6 +317,9 @@ export function alertMessage(trip: Trip, nowIso: string): { subject: string; bod
       ? `Last known location: ${loc.lat}, ${loc.lon}${loc.accuracy_m ? ` (accurate to about ${loc.accuracy_m} m)` : ''}, sent ${ist(loc.at)}, ${age} before this alert.`
       : 'No location was shared during this trip.',
     ...(loc ? [`Map: ${mapsLink(loc)}`] : []),
+    ...(trackingUrl(trip, appUrl)
+      ? [`Live location page (updates whenever their phone gets signal): ${trackingUrl(trip, appUrl)}`]
+      : []),
     '',
     'What to do now:',
     '1. Try calling them. Mountain roads often have no signal, so no answer does not always mean danger.',

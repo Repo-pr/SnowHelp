@@ -8,7 +8,7 @@ export async function handler() {
     {
       queryDue,
       claim,
-      send: (trip, nowIso) => emailContacts(trip.contacts.map((c) => c.email), alertMessage(trip, nowIso)),
+      send: (trip, nowIso) => emailContacts(trip.contacts.map((c) => c.email), alertMessage(trip, nowIso, process.env.APP_URL)),
       markAlerted,
       log: (m) => console.warn(m),
     },

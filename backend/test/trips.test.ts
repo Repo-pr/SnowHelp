@@ -226,3 +226,36 @@ describe('alert email', () => {
     expect(asciiSubject('x'.repeat(150))).toHaveLength(100);
   });
 });
+
+describe('live tracking link', () => {
+  it('alert email includes the live tracking page next to the Google Maps link', async () => {
+    const { trackingUrl } = await import('../src/lib/trips');
+    const { trip } = newTrip();
+    const url = trackingUrl(trip, 'https://app.example/')!;
+    expect(url).toBe(`https://app.example/#track=${trip.tripId}.${trip.viewKey}`);
+    const { body } = alertMessage(trip, trip.deadline, 'https://app.example');
+    expect(body).toContain('https://www.google.com/maps/search/');
+    expect(body).toContain(`Live location page (updates whenever their phone gets signal): ${url}`);
+    expect(alertMessage(trip, trip.deadline).body).not.toContain('Live location page'); // no app URL configured
+  });
+
+  it('view key: only the right key opens the page', async () => {
+    const { viewKeyMatches } = await import('../src/lib/trips');
+    const { trip, token } = newTrip();
+    expect(viewKeyMatches(trip, trip.viewKey)).toBe(true);
+    expect(viewKeyMatches(trip, token)).toBe(false);
+    expect(viewKeyMatches(trip, undefined)).toBe(false);
+  });
+
+  it('tracking view shows the trail, no contacts, and hides the location once the trip ends', async () => {
+    const { trackView } = await import('../src/lib/trips');
+    const { trip } = newTrip();
+    const v = trackView(trip, T0);
+    expect(v.trail).toHaveLength(1);
+    expect(v.lastKnownLocation).toMatchObject({ lat: 32.24 });
+    expect(JSON.stringify(v)).not.toContain('friend@example.com');
+    const ended = trackView({ ...trip, status: 'safe' }, T0);
+    expect(ended.lastKnownLocation).toBeNull();
+    expect(ended.trail).toEqual([]);
+  });
+});

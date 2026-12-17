@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchDistricts, fetchStatus, lastDistrict, loadTrip, rememberDistrict, storeTrip, tripApi, type SavedTrip } from './api';
 import { TripScreen } from './components/TripScreen';
+import { TrackPage } from './components/TrackPage';
 import { currentPosition } from './location';
 import type { DistrictSummary, Status } from './types';
 import { EmergencyBar } from './components/EmergencyBar';
@@ -20,6 +21,14 @@ export default function App() {
   const [slug, setSlug] = useState<string>(lastDistrict() ?? '');
   const [load, setLoad] = useState<Load>({ state: 'idle' });
   const [online, setOnline] = useState(navigator.onLine);
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const h = () => setHash(location.hash);
+    window.addEventListener('hashchange', h);
+    return () => window.removeEventListener('hashchange', h);
+  }, []);
+  const track = hash.match(/^#track=([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/);
+
   const [tab, setTab] = useState<'roads' | 'trip'>(() => (loadTrip()?.trip.status === 'active' ? 'trip' : 'roads'));
   const [saved, setSaved] = useState<SavedTrip | null>(loadTrip);
   const savedRef = useRef(saved);
@@ -99,9 +108,13 @@ export default function App() {
 
       <header className="header">
         <h1>SnowHelp</h1>
-        <p>Is my hill road safe today?</p>
+        <p>{track ? "Live location shared with you" : "Is my hill road safe today?"}</p>
       </header>
 
+      {track ? (
+        <TrackPage id={track[1]} viewKey={track[2]} />
+      ) : (
+      <>
       <nav className="tabs" aria-label="Sections">
         <button className={tab === 'roads' ? 'on' : ''} onClick={() => setTab('roads')} aria-current={tab === 'roads'}>
           Road status
@@ -155,6 +168,8 @@ export default function App() {
           </div>
         )}
       </main>
+      )}
+      </>
       )}
 
       <footer className="footer">

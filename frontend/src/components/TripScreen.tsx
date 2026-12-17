@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { loadTrip, storeTrip, tripApi, type SavedTrip } from '../api';
 import type { ContactState, Trip } from '../types';
 import { currentPosition } from '../location';
+
+const MapView = lazy(() => import('./MapView'));
 
 const GRACE = [5, 15, 30, 45, 60, 90, 120];
 const fmt = (iso: string) =>
@@ -150,6 +152,48 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
     return () => window.clearInterval(t);
   }, []);
 
+  // Live position on the map while this screen is open. Only if location is already
+  // allowed (so it never pops a permission prompt on its own); else a button asks.
+  const [me, setMe] = useState<{ lat: number; lon: number; accuracy_m: number } | null>(null);
+  const [watching, setWatching] = useState(false);
+  const watch = () => {
+    if (!('geolocation' in navigator)) return;
+    setWatching(true);
+    const id = navigator.geolocation.watchPosition(
+      (p) => setMe({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy_m: Math.round(p.coords.accuracy) }),
+      () => setWatching(false),
+      { enableHighAccuracy: true, maximumAge: 30_000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  };
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    navigator.permissions
+      ?.query({ name: 'geolocation' as PermissionName })
+      .then((p) => {
+        if (p.state === 'granted') stop = watch();
+      })
+      .catch(() => {});
+    return () => stop?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const trackUrl = trip.viewKey ? `${location.origin}/#track=${trip.tripId}.${trip.viewKey}` : null;
+  const [copied, setCopied] = useState(false);
+  const shareLink = async () => {
+    if (!trackUrl) return;
+    const text = `My live location on SnowHelp while I travel to ${trip.destination}:`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'SnowHelp live location', text, url: trackUrl });
+      else {
+        await navigator.clipboard.writeText(`${text} ${trackUrl}`);
+        setCopied(true);
+      }
+    } catch {
+      /* user closed the share sheet */
+    }
+  };
+
   const act = async (label: string, fn: () => Promise<Partial<SavedTrip>>) => {
     setBusy(label);
     setErr(null);
@@ -246,6 +290,33 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
           </>
         )}
         {err && <p className="error-text small" role="alert">{err}</p>}
+      </div>
+
+      <div className="section">
+        <h2>Live map</h2>
+        <Suspense fallback={<div className="map" style={{ height: 300 }} />}>
+          <MapView trail={trip.trail ?? (loc ? [loc] : [])} current={me} />
+        </Suspense>
+        <p className="source">
+          <span className="key-dot blue" /> You now{!me && ' (not shown)'} · <span className="key-dot red" /> last location sent
+          to SnowHelp · <span className="key-line" /> your route so far
+        </p>
+        {!watching && (
+          <button className="btn btn-small" onClick={() => watch()}>
+            Show where I am
+          </button>
+        )}
+        {trackUrl && (
+          <>
+            <button className="btn btn-ghost" onClick={shareLink}>
+              {copied ? '✓ Link copied' : 'Share live location link'}
+            </button>
+            <p className="source">
+              Anyone with this link can see your route and last location until you press “I’m safe”. It is also
+              included in the alert email.
+            </p>
+          </>
+        )}
       </div>
 
       <div className="section">

@@ -29,12 +29,18 @@ export async function saveCheckIn(
   tripId: string,
   c: { lastCheckIn: string; location: Location | null; eta?: string; deadline?: string },
   expiresAt?: number,
+  appendTrail = true,
 ): Promise<boolean> {
   const sets = ['lastCheckIn = :t', 'checkIns = if_not_exists(checkIns, :zero) + :one'];
   const values: Record<string, unknown> = { ':t': c.lastCheckIn, ':zero': 0, ':one': 1 };
   if (c.location) {
     sets.push('lastKnownLocation = :loc');
     values[':loc'] = c.location;
+    if (appendTrail) {
+      sets.push('trail = list_append(if_not_exists(trail, :empty), :pt)');
+      values[':empty'] = [];
+      values[':pt'] = [c.location];
+    }
   }
   let cond = '#s IN (:active, :alerting, :alerted)';
   values[':active'] = 'active';

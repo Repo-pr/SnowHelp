@@ -105,11 +105,12 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - Responsive layout: one column on phones, two columns (verdict + trip planner) from 900 px. The PWA installs on Android (Chrome) and Windows (Edge or Chrome). *(done)*
 - Feature 2, departure window: `GET /api/departure?district&start&duration_min` returns `verdict_on_arrival`, `confidence`, plain-language `reasons`, `leave_before` / `wait_until`, and a 24 h timeline shown as a colour strip with a slider. Rules in `docs/VERDICT_RULES.md`. *(done)*
 - Feature 3, dead man's switch: `snowhelp-Trips` table, SNS topic `snowhelp-trip-alerts`, `trips` API Lambda, `checkTrips` every 5 minutes with exactly-once alerting (conditional claim). "My trip" tab: start, I'm safe, running late, auto location check-in, contact confirmation states. Verified live. *(done)*
-- Tests: 84 (verdict, sources, departure, trips).
+- **Live map + tracking link** (owner's request): "My trip" shows an Amazon Location Service map with the route so far (every check-in is kept as a trail), the last location sent and, if allowed, the phone's live position. Each trip has a read-only tracking link (`/#track=<id>.<key>`) that contacts can open; the alert email includes it next to the Google Maps link. The page refreshes every minute and stops showing the location once the trip ends. *(done)*
+- Tests: 87 (verdict, sources, departure, trips).
 
 **Daily operation:** nothing. The hourly Lambda reads DGRE avalanche alerts from NDMA SACHET, which AWS Sydney can reach. Optional backup: `npm run relay:dgre` in `backend/` from any computer in India (needs `aws login`).
 
-**Architecture now:** HTTP API → `getStatus` / `departure` / `listDistricts` / `trips` Lambdas; EventBridge every 5 min → `checkTrips` → SNS email; → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + NDMA SACHET alerts + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
+**Architecture now:** HTTP API → `getStatus` / `departure` / `listDistricts` / `trips` (incl. `/api/track`) Lambdas; maps from **Amazon Location Service** (API key restricted to the app); EventBridge every 5 min → `checkTrips` → SNS email; → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + NDMA SACHET alerts + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
 
 ## Decisions log
 
@@ -134,3 +135,5 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - 2026-12-17: **Alerts are email only.** This AWS account's organisation denies SMS (explicit deny in its service control policy on `sms-voice`), so SNS SMS is impossible here, sandbox or not. Contacts' phone numbers are kept for the app's own `sms:` button (feature 5).
 - 2026-12-17: **One SNS topic, one subscription per contact email** with a filter policy on that address: each contact confirms once (not once per trip) and receives only messages meant for them. Unconfirmed contacts get nothing, so the app shows each contact's state.
 - 2026-12-17: Trips get a secret token (only its SHA-256 is stored); wrong token = 404. Trips and locations are kept for 1 year after the deadline (owner's decision), then deleted by TTL. No product limit on contacts; a technical ceiling of 50 per trip guards against abuse and the 30 s API timeout. Grace can be as short as 5 minutes, for the demo video.
+- 2026-12-17: **Maps: Amazon Location Service**, drawn with MapLibre (open source). A browser API key restricted to map tiles and the app's own address (plus localhost), created by the SAM template. Its value is not in git: it goes into `frontend/.env.production.local` (`VITE_MAP_KEY`, get it with `aws location describe-key --key-name snowhelp-map-key --query Key --output text`). The map code (1 MB) is not in the offline install; tiles need signal anyway.
+- 2026-12-17: **Tracking link** uses a separate read-only key, not the trip token, so a contact who has the link can see location but cannot end or change the trip. Location sharing stops when the trip ends.

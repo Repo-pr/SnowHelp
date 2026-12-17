@@ -9,8 +9,12 @@ $Zip = Join-Path $PSScriptRoot '..\snowhelp-frontend.zip'
 Set-Location $PSScriptRoot
 if (-not (Test-Path '.env.production.local')) { throw 'Missing .env.production.local with VITE_API_URL (see .env.example)' }
 
-npm run build
-if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+# Build tools print warnings on stderr; judge the build by its exit code, not its output
+$ErrorActionPreference = 'Continue'
+npm run build 2>&1 | ForEach-Object { "$_" }
+$built = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($built -ne 0) { throw 'Build failed' }
 
 # tar writes forward-slash paths. Compress-Archive in Windows PowerShell 5.1 writes
 # backslashes, which Amplify (Linux) cannot serve, so don't use it.

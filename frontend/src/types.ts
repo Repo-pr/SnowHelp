@@ -106,7 +106,25 @@ export interface Trip {
   createdAt: string;
   lastCheckIn: string | null;
   lastKnownLocation: { lat: number; lon: number; accuracy_m: number | null; at: string } | null;
+  trail?: { lat: number; lon: number; accuracy_m: number | null; at: string }[];
+  viewKey?: string;
   checkIns: number;
   alertedAt?: string;
   endedAt?: string;
+}
+
+/** GET /api/track/{id}: what a contact sees */
+export interface TrackView {
+  name: string;
+  destination: string;
+  eta: string;
+  deadline: string;
+  status: TripStatus;
+  alertedAt: string | null;
+  endedAt: string | null;
+  lastCheckIn: string | null;
+  lastKnownLocation: { lat: number; lon: number; accuracy_m: number | null; at: string } | null;
+  trail: { lat: number; lon: number; accuracy_m: number | null; at: string }[];
+  server_time: string;
+  note: string;
 }

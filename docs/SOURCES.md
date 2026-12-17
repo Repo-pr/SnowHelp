@@ -20,6 +20,7 @@ Road data enters through the `RoadReportSource` interface in [`backend/src/sourc
 - **Avalanche bulletins:** Defence Geoinformatics Research Establishment (DGRE), DRDO, Ministry of Defence, Government of India. Public bulletins, shown with attribution and a link to the original PDF. https://drdo.gov.in
 - **Avalanche alerts (CAP):** National Disaster Management Authority (NDMA), SACHET Integrated Alert System, Government of India. Public alerts, shown with attribution and a link to the original alert XML. https://sachet.ndma.gov.in
 - **Weather data:** [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credited in the app footer.
+- **Maps:** Amazon Location Service (AWS), map data © HERE and its data providers, shown with India's official borders (`political-view=IND`). Attribution is shown on every map. The browser key can only fetch map tiles, and only from the SnowHelp site.
 - **District reference points:** approximate public coordinates of the named towns or passes, used only to request the weather forecast.
 
 ## Libraries
@@ -29,3 +30,4 @@ Road data enters through the `RoadReportSource` interface in [`backend/src/sourc
 | [unpdf](https://github.com/unjs/unpdf) (wraps Mozilla PDF.js) | MIT (PDF.js: Apache-2.0) | Reading DGRE PDFs |
 | AWS SDK for JavaScript v3 | Apache-2.0 | DynamoDB access |
 | React, Vite, vite-plugin-pwa | MIT | Frontend |
+| [MapLibre GL JS](https://maplibre.org/) | BSD-3-Clause | Drawing the Amazon Location maps |
