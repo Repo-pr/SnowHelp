@@ -80,6 +80,21 @@ Resources:
         AttributeName: expires_at
         Enabled: true
 
+  # "I'm stranded" messages. The phone makes the id, so retries are stored once.
+  # Kept 1 year (TTL), like trips.
+  DistressTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-Distress
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
   # One topic for all alert emails. Each contact subscribes once with a filter
   # policy on their own address, so a message reaches only the intended person.
   TripAlertsTopic:
@@ -256,6 +271,51 @@ Resources:
         External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
         Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
 
+  DistressFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: I'm stranded - store once, email contacts via SNS
+      CodeUri: ./
+      Handler: distress.handler
+      Timeout: 30
+      Environment:
+        Variables:
+          DISTRESS_TABLE: !Ref DistressTable
+          TRIPS_TABLE: !Ref TripsTable
+          ALERT_TOPIC_ARN: !Ref TripAlertsTopic
+      LoggingConfig:
+        LogGroup: !Ref DistressLogGroup
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt DistressTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt TripsTable.Arn
+            - Effect: Allow
+              Action: [sns:Subscribe, sns:ListSubscriptionsByTopic, sns:Publish]
+              Resource: !Ref TripAlertsTopic
+      Events:
+        Send:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/distress, Method: POST }
+        Status:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/distress/{id}', Method: GET }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/distress.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
   CheckTripsFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -355,6 +415,11 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-trips
+      RetentionInDays: 14
+  DistressLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-distress
       RetentionInDays: 14
   CheckTripsLogGroup:
     Type: AWS::Logs::LogGroup

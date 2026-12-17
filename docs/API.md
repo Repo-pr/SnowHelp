@@ -182,6 +182,34 @@ No token: the `key` from the tracking link is enough, and it is read-only. The l
 ```
 Never includes contacts or the token. Once the traveller presses "I'm safe", `lastKnownLocation` is `null` and `trail` is empty: sharing stops when the trip ends.
 
+### `POST /api/distress` (added 17 Dec 2026): "I'm stranded"
+The phone makes the `id` (a UUID), so the same message can be retried any number of times (Background Sync, flaky signal, a passer-by relaying the QR code): it is **stored and emailed once**. Everything except `id` and `sent_at` is optional, so one tap works.
+```
+POST /api/distress
+Authorization: Bearer <trip token>        (optional: only with trip_id, adds that trip's contacts)
+{
+  "id": "3f2b8c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b",
+  "sent_at": "2026-12-17T11:58:00Z",                  // phone clock; up to 7 days old (queued offline)
+  "name": "Priya",
+  "location": { "lat": 32.24321, "lon": 77.18921, "accuracy_m": 12, "at": "2026-12-17T11:57:30Z" } | null,
+  "spot": "pumice.disdain.passover" | null,          // SnowHelp spot words (docs/SPOT_WORDS.md)
+  "people": 3,                                        // 1..200
+  "injuries": ["hypothermia"],                        // none|bleeding|broken_bone|head_injury|hypothermia|frostbite|breathing|unconscious|other
+  "fuel": "quarter",                                  // full|half|quarter|reserve|empty|no_vehicle|unknown
+  "note": "Stuck below Rohtang",                      // up to 500 characters
+  "contacts": ["family@example.com"],                 // up to 50 emails
+  "trip_id": "…", "relayed": false
+}
+-> 201 { "id", "received": true, "received_at", "notified": "published to 1 contact(s); 1 confirmed at send time",
+         "contacts": { "family@example.com": "confirmed" }, "emailed": 1, "note": "Emailed 1 confirmed contact(s). Also call 112." }
+-> 200 { …same…, "duplicate": true }      (this id was already received: nothing sent again)
+-> 400 { "error": "…" }
+```
+Emails go through the same SNS topic as trip alerts: only contacts who have confirmed their subscription receive them. A contact who has never subscribed is subscribed now (AWS sends them a confirmation email for next time). Stored in DynamoDB `snowhelp-Distress`, deleted after 1 year (TTL).
+
+### `GET /api/distress/{id}` (added 17 Dec 2026)
+Delivery status only, no personal data: `{ "id", "received": true, "received_at", "notified" }`, or `404 { "received": false }`. The app uses it to show "delivered" after an offline message is sent by Background Sync.
+
 ## Background jobs (not HTTP endpoints)
 
 **`IngestFunction`** runs every hour (EventBridge schedule) and can be run by hand. It pulls the DGRE bulletin (today's and yesterday's, if not already stored), the road reports and the Open-Meteo forecasts into DynamoDB, and returns a summary such as `["avalanche 2026-12-16: bulletin 2026-27/45 saved for 6 districts", ...]`.

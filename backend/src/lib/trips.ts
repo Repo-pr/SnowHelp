@@ -92,7 +92,7 @@ export function tokenMatches(trip: Pick<Trip, 'tokenHash'>, token: string | unde
 }
 
 // ---------- validation ----------
-const EMAIL = /^[^\s@<>()[\],;:"]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+export const EMAIL = /^[^\s@<>()[\],;:"]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 const PHONE = /^\+[1-9]\d{7,14}$/;
 const clean = (v: unknown, max: number) =>
   typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '';
@@ -108,7 +108,11 @@ function checkEta(etaMs: number, nowMs: number) {
   if (etaMs > nowMs + LIMITS.etaMaxAheadH * 60 * MIN) throw new InputError(`The ETA must be within ${LIMITS.etaMaxAheadH} hours.`);
 }
 
-export function parseLocation(v: unknown, nowMs: number): Location | null {
+/**
+ * Validate a location. The time is the server's "now", unless maxAgeMs is given:
+ * then the phone's own fix time (o.at) is kept if it is within maxAgeMs of now.
+ */
+export function parseLocation(v: unknown, nowMs: number, maxAgeMs?: number): Location | null {
   if (v === undefined || v === null) return null;
   const o = v as Record<string, unknown>;
   const lat = Number(o.lat);
@@ -121,8 +125,14 @@ export function parseLocation(v: unknown, nowMs: number): Location | null {
     lat: Math.round(lat * 1e5) / 1e5,
     lon: Math.round(lon * 1e5) / 1e5,
     accuracy_m: Number.isFinite(acc) && acc >= 0 ? Math.round(acc) : null,
-    at: utc(nowMs),
+    at: utc(fixTime(o.at, nowMs, maxAgeMs)),
   };
+}
+
+function fixTime(at: unknown, nowMs: number, maxAgeMs?: number): number {
+  if (maxAgeMs === undefined || typeof at !== 'string') return nowMs;
+  const t = Date.parse(at);
+  return Number.isNaN(t) || t > nowMs + 10 * MIN || t < nowMs - maxAgeMs ? nowMs : Math.min(t, nowMs);
 }
 
 /** POST /api/trips body -> new trip. Returns the trip and the secret token (shown to the traveller once). */

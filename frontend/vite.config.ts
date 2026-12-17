@@ -36,6 +36,17 @@ export default defineConfig({
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
+            // "I'm stranded": if the POST fails (no signal), the service worker keeps it and
+            // Background Sync sends it when the connection returns, even after the app is closed.
+            // Browsers without Background Sync retry when the service worker next starts.
+            urlPattern: ({ url }) => url.pathname === '/api/distress',
+            method: 'POST',
+            handler: 'NetworkOnly',
+            options: {
+              backgroundSync: { name: 'snowhelp-distress', options: { maxRetentionTime: 7 * 24 * 60 } },
+            },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.startsWith('/assets/MapView-'),
             handler: 'CacheFirst',
             options: { cacheName: 'snowhelp-map-code', expiration: { maxEntries: 6 } },

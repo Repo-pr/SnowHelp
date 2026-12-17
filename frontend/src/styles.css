@@ -359,3 +359,60 @@ legend { font-weight: 800; padding: 0 6px; }
   .start-trip .contact-row { grid-template-columns: 3fr 2fr; }
   .start-trip .btn-wide { max-width: 360px; }
 }
+
+/* ---------- SOS / stranded ---------- */
+.tabs button { padding: 12px 4px; }
+.tabs button.tab-sos { color: #ffb59c; }
+.tabs button.tab-sos.on { color: #fff; background: var(--sos); border-bottom-color: #fff; }
+.sos-wrap { max-width: 760px; }
+@media (min-width: 900px) { .sos-wrap { max-width: 760px; margin: 0 auto; } }
+.btn-stranded {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-height: 150px;
+  margin: 10px 0 4px; border: 0; border-radius: 22px; background: var(--closed); color: #fff; cursor: pointer;
+  font-size: 2.1rem; font-weight: 900; letter-spacing: 0.5px; box-shadow: 0 6px 0 #8e1b1b; padding: 18px;
+}
+.btn-stranded span { font-size: 1rem; font-weight: 600; opacity: 0.95; }
+.btn-stranded:active { transform: translateY(4px); box-shadow: 0 2px 0 #8e1b1b; }
+.btn-stranded:disabled { opacity: 0.85; cursor: progress; }
+.checks { display: grid; gap: 8px; }
+@media (min-width: 600px) { .stranded .checks { grid-template-columns: 1fr 1fr; } }
+textarea { font: inherit; font-size: 1.05rem; padding: 10px; width: 100%; border: 2px solid var(--line); border-radius: 10px; }
+details > summary { cursor: pointer; }
+h2.inline { display: inline; }
+.sos-loc { margin-top: 8px; font-size: 1.1rem; }
+.btn-call { display: block; text-align: center; text-decoration: none; background: var(--closed); color: #fff; font-size: 1.3rem; padding: 14px; }
+.btn-sos { background: var(--sos); color: #fff; }
+.layers { list-style: none; margin: 0; padding: 0; }
+.layer { border-top: 1px solid var(--line); padding: 12px 18px; }
+.layer-head { display: flex; align-items: center; gap: 10px; }
+.layer-n { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 900; }
+.layer-title { flex: 1; font-weight: 800; font-size: 1.05rem; }
+.layer-body { margin: 6px 0 0 40px; }
+.layer-body .btn { margin: 6px 8px 0 0; }
+.chip { flex: none; font-size: 0.8rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #e4e9ef; color: var(--muted); }
+.chip-worked { background: #d6f0dc; color: #145a26; }
+.chip-failed { background: #fbdada; color: #8e1b1b; }
+.chip-queued, .chip-trying { background: #fff1c2; color: #6b4e00; }
+.chip-ready { background: #dbe8fb; color: #0b3f8c; }
+.chip-unsupported { background: #eceff3; color: #5a6878; }
+.sms-text { white-space: pre-wrap; font-size: 0.9rem; background: #f4f6f9; padding: 10px; border-radius: 8px; }
+.seg { display: inline-flex; border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; margin: 6px 0; }
+.seg button { border: 0; background: #fff; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.seg button.on { background: var(--navy); color: #fff; }
+.qr { display: block; width: min(100%, 320px); image-rendering: pixelated; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.beacon { position: fixed; inset: 0; z-index: 1000; background: var(--sos); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.beacon.beacon-on { background: #fff; color: var(--sos); }
+.beacon-text { font-size: 28vw; font-weight: 900; line-height: 1; }
+.beacon-caption { white-space: pre-line; font-size: 1.3rem; font-weight: 800; margin-bottom: 16px; }
+.beacon-panel { background: rgba(0,0,0,.75); color: #fff; border-radius: 14px; padding: 12px 16px; max-width: 520px; text-align: left; }
+.beacon-panel p { margin: 4px 0; }
+.beacon-stop { width: 100%; margin-top: 10px; font-size: 1.3rem; background: #fff; color: #000; }
+.sat-warning { background: #fff3cd; border-radius: 10px; padding: 10px; font-size: 0.95rem; }
+.sat-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+.sat-card h3 { margin: 4px 0; font-size: 1.05rem; }
+.numbers { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.dial { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text); background: #f4f6f9; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.dial-num { font-size: 1.5rem; font-weight: 900; color: var(--closed); white-space: nowrap; }
+.dial-name { font-weight: 700; }
+@media (min-width: 900px) { .numbers { grid-template-columns: 1fr 1fr; } }
+.spot-input { font: inherit; font-size: 1.1rem; padding: 10px; width: 100%; border: 2px solid var(--line); border-radius: 10px; }

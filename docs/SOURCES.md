@@ -21,6 +21,19 @@ Road data enters through the `RoadReportSource` interface in [`backend/src/sourc
 - **Avalanche alerts (CAP):** National Disaster Management Authority (NDMA), SACHET Integrated Alert System, Government of India. Public alerts, shown with attribution and a link to the original alert XML. https://sachet.ndma.gov.in
 - **Weather data:** [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credited in the app footer.
 - **Maps:** Amazon Location Service (AWS), map data © HERE and its data providers, shown with India's official borders (`political-view=IND`). Attribution is shown on every map. The browser key can only fetch map tiles, and only from the SnowHelp site.
+- **Emergency numbers** (checked 17 Dec 2026; shown in the app's Numbers tab with the source of each):
+  - 112, ERSS (also lists SMS, email, app, panic button): https://112.gov.in/faq
+  - 1033, NHAI National Highways helpline: Ministry of Road Transport & Highways via PIB, https://pib.gov.in/PressReleasePage.aspx?PRID=2310140
+  - 1073, road accident helpline: National Portal of India helpline directory, https://india.gov.in/directory/helpline
+  - +91-9711077372, NDRF helpline: https://www.ndrf.gov.in/
+  - Himachal Pradesh 1070 (State EOC), 1077 (District EOC): HPSDMA, https://www.hpsdma.nic.in/
+  - Uttarakhand 1070 (State EOC), 1077 (District EOC): USDMA, https://usdma.uk.gov.in/
+  - Leh District EOC 1800-180-7124: Ladakh DMA EOC SOP (undated, so the app says so), https://ldma.ladakh.gov.in/docs/SOP-EOC.pdf
+  - Leh Police Control Room 01982-258880: Ladakh Police, https://police.ladakh.gov.in/
+  - J&K and Sikkim: no official state disaster number found online, so the app says to use 112 (Sikkim SDMA: ERSS 112 integrated into disaster operations, https://ssdma.nic.in/).
+  - The briefing's "1070 (disaster relief)" is a **state** number (HP, Uttarakhand), not national, so the app lists it per state.
+- **Satellite SOS availability** (checked 17 Dec 2026): India is not on Apple's list (https://support.apple.com/en-in/101573) or Google's Pixel Satellite SOS list (https://support.google.com/pixelphone/answer/7055029). The app says SnowHelp cannot use satellites and that these features do not work in India.
+- **Spot words list:** EFF Large Wordlist (7,776 words) by the Electronic Frontier Foundation, CC BY 3.0 US, https://www.eff.org/dice. Bundled as `frontend/src/lib/spotwords.json` (copied from the `eff-diceware-passphrase` npm package, ISC). The encoding itself is SnowHelp's own (docs/SPOT_WORDS.md).
 - **District reference points:** approximate public coordinates of the named towns or passes, used only to request the weather forecast.
 
 ## Libraries
@@ -31,3 +44,5 @@ Road data enters through the `RoadReportSource` interface in [`backend/src/sourc
 | AWS SDK for JavaScript v3 | Apache-2.0 | DynamoDB access |
 | React, Vite, vite-plugin-pwa | MIT | Frontend |
 | [MapLibre GL JS](https://maplibre.org/) | BSD-3-Clause | Drawing the Amazon Location maps |
+| [node-qrcode](https://github.com/soldair/node-qrcode) | MIT | QR relay code, made on the phone |
+| Workbox (via vite-plugin-pwa) | MIT | Offline cache and Background Sync queue |

@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchDistricts, fetchStatus, lastDistrict, loadTrip, rememberDistrict, storeTrip, tripApi, type SavedTrip } from './api';
 import { TripScreen } from './components/TripScreen';
 import { TrackPage } from './components/TrackPage';
+import { StrandedScreen } from './components/StrandedScreen';
+import { NumbersScreen } from './components/NumbersScreen';
+import { RelayPage } from './components/RelayPage';
+import { loadCurrent } from './lib/distress';
 import { currentPosition } from './location';
 import type { DistrictSummary, Status } from './types';
 import { EmergencyBar } from './components/EmergencyBar';
@@ -28,8 +32,11 @@ export default function App() {
     return () => window.removeEventListener('hashchange', h);
   }, []);
   const track = hash.match(/^#track=([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/);
+  const relay = hash.match(/^#relay=([A-Za-z0-9_-]+)$/);
 
-  const [tab, setTab] = useState<'roads' | 'trip'>(() => (loadTrip()?.trip.status === 'active' ? 'trip' : 'roads'));
+  const [tab, setTab] = useState<'roads' | 'trip' | 'sos' | 'numbers'>(() =>
+    loadCurrent() ? 'sos' : loadTrip()?.trip.status === 'active' ? 'trip' : 'roads',
+  );
   const [saved, setSaved] = useState<SavedTrip | null>(loadTrip);
   const savedRef = useRef(saved);
   savedRef.current = saved;
@@ -108,25 +115,41 @@ export default function App() {
 
       <header className="header">
         <h1>SnowHelp</h1>
-        <p>{track ? "Live location shared with you" : "Is my hill road safe today?"}</p>
+        <p>{relay ? 'SOS message relay' : track ? 'Live location shared with you' : 'Is my hill road safe today?'}</p>
       </header>
 
-      {track ? (
+      {relay ? (
+        <RelayPage data={relay[1]} />
+      ) : track ? (
         <TrackPage id={track[1]} viewKey={track[2]} />
       ) : (
       <>
       <nav className="tabs" aria-label="Sections">
         <button className={tab === 'roads' ? 'on' : ''} onClick={() => setTab('roads')} aria-current={tab === 'roads'}>
-          Road status
+          Roads
         </button>
         <button className={tab === 'trip' ? 'on' : ''} onClick={() => setTab('trip')} aria-current={tab === 'trip'}>
           My trip{saved && saved.trip.status !== 'safe' && <span className="dot" aria-label="(active)" />}
+        </button>
+        <button className={`tab-sos ${tab === 'sos' ? 'on' : ''}`} onClick={() => setTab('sos')} aria-current={tab === 'sos'}>
+          SOS
+        </button>
+        <button className={tab === 'numbers' ? 'on' : ''} onClick={() => setTab('numbers')} aria-current={tab === 'numbers'}>
+          Numbers
         </button>
       </nav>
 
       {!online && <div className="offline-banner">You are offline. Showing saved information.</div>}
 
-      {tab === 'trip' ? (
+      {tab === 'sos' ? (
+        <main className="trip-wrap sos-wrap">
+          <StrandedScreen online={online} />
+        </main>
+      ) : tab === 'numbers' ? (
+        <main className="trip-wrap">
+          <NumbersScreen />
+        </main>
+      ) : tab === 'trip' ? (
         <main className="trip-wrap">
           <TripScreen
             saved={saved}
