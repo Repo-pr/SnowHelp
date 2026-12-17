@@ -252,6 +252,20 @@ export async function checkReceived(id: string): Promise<{ received: boolean; no
   }
 }
 
+/** Can this phone reach SnowHelp right now, and does SnowHelp already have this SOS?
+ * A fresh address each time, so the offline copy kept by the service worker can't answer. */
+export async function probeDistress(id: string): Promise<'received' | 'not-received' | 'offline'> {
+  try {
+    const r = await fetch(`${API_URL}/api/distress/${encodeURIComponent(id)}?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
+    if (r.status === 404) return 'not-received';
+    if (!r.ok) return 'not-received';
+    const b = await r.json().catch(() => ({}));
+    return b.received ? 'received' : 'not-received';
+  } catch {
+    return 'offline';
+  }
+}
+
 /** A full Google Maps link that drops a pin on the exact spot. The https:// matters:
  * without it, QR scanners treat the text as a search and open google.com. */
 export function mapsLink(lat: number, lon: number): string {
