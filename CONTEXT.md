@@ -37,7 +37,7 @@ It is a PWA, so it installs on any Android phone without an app store and keeps 
 ## Tech stack
 
 - **Frontend:** React + Vite + TypeScript, PWA (service worker, manifest, offline cache), hosted on AWS Amplify Hosting.
-- **Backend:** AWS Lambda (Node.js 20, TypeScript), API Gateway HTTP API, DynamoDB on-demand, EventBridge schedules, SNS alerts, optional Amazon Bedrock for plain-language bulletin summaries. Infrastructure as code with AWS SAM (`backend/template.yaml`).
+- **Backend:** AWS Lambda (Node.js 22, TypeScript; see decisions log), API Gateway HTTP API, DynamoDB on-demand, EventBridge schedules, SNS alerts, optional Amazon Bedrock for plain-language bulletin summaries. Infrastructure as code with AWS SAM (`backend/template.yaml`).
 - **Data sources:** DGRE avalanche bulletins (via NDMA/DGRE), district daily road status reports, IMD forecasts, Open-Meteo (free, no key), optional NASA GIBS snow-cover tiles. Ingestion uses pluggable **source adapters**, and every record stores its source name and timestamp.
 - **SNS caveat:** SMS to Indian numbers needs sender registration, and new accounts start in the SNS sandbox. Demo alerts go to email subscribers and verified phone numbers only.
 
@@ -91,9 +91,13 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 
 ### 2026-12-17: Phase 1 (end-to-end slice)
 - Step 1: repo structure, CONTEXT.md, docs/API.md, .gitignore, licence. *(done)*
-- Step 2: SAM template (HTTP API, getStatus Lambda, DistrictStatus table). *(next)*
+- Step 2: SAM template (HTTP API, getStatus Lambda, DistrictStatus table). *(done; placeholder handler always answers `unknown`)*
+- Step 3: source adapters. *(next)*
 - Steps 3–8: source adapters, verdict engine + tests, 6 seeded districts, backend deploy, PWA frontend, Amplify deploy.
 
 ## Decisions log
 
 - 2026-12-17: MIT licence for our own code (owner may change before submission).
+- 2026-12-17: Lambda runtime is **Node.js 22** (`nodejs22.x`), not 20. Node 20 reached end of life in April 2026 and AWS is retiring it in Lambda; 22 is current and matches the dev laptop. Code is unchanged either way.
+- 2026-12-17: Lambdas run on arm64 (Graviton, cheaper). HTTP API throttled to 10 req/s (burst 20) as a cost guard. Log retention 14 days.
+- 2026-12-17: DynamoDB key design: partition `district` (slug), sort `record` (`meta`, `avalanche#<date>`, `roads#<date>`, ...).

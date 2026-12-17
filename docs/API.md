@@ -52,12 +52,13 @@ Returns the travel verdict for one district on one date.
 - `coverage.note` explains anything missing. Hand-entered demo data is labelled "demo data" in the source fields and in the UI.
 - `reports` are unverified user reports, always kept separate from official data.
 
-**Errors** *(to be finalised in step 2)*
+**Errors** (body: `{ "error": "<plain-language message>" }`)
 
 | Status | When |
 |--------|------|
-| 400 | `district` missing or malformed |
+| 400 | `district` missing or malformed, or `date` not `YYYY-MM-DD` |
 | 404 | Unknown district slug |
+| 429 | Too many requests (API throttle: 10/s, burst 20) |
 
 ---
 

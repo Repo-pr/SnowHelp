@@ -1,0 +1,95 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  SnowHelp backend: winter road-safety verdicts for Indian hill districts.
+  HTTP API -> Lambda -> DynamoDB. Region: ap-south-1.
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]       # Graviton: cheaper per ms than x86
+    MemorySize: 256
+    Timeout: 10
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref DistrictStatusTable
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  # ---------- API ----------
+  SnowHelpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']      # tightened to the Amplify domain once the frontend is deployed
+        AllowMethods: [GET, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        # Cost guard: caps requests so a runaway client cannot burn credits
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  # ---------- Data ----------
+  # One partition per district. Sort key holds the record type, e.g.
+  #   meta                    -> name, state, coordinates
+  #   avalanche#2026-12-17    -> bulletin for that date
+  #   roads#2026-12-17        -> road statuses for that date
+  DistrictStatusTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-DistrictStatus
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: district, AttributeType: S }
+        - { AttributeName: record, AttributeType: S }
+      KeySchema:
+        - { AttributeName: district, KeyType: HASH }
+        - { AttributeName: record, KeyType: RANGE }
+
+  # ---------- Functions ----------
+  GetStatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: GET /api/status - verdict for one district
+      CodeUri: ./
+      Handler: getStatus.handler
+      LoggingConfig:
+        LogGroup: !Ref GetStatusLogGroup
+      Policies:
+        # Least privilege: read-only, this table only, only the two calls it makes
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Query]
+              Resource: !GetAtt DistrictStatusTable.Arn
+      Events:
+        Status:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowHelpApi
+            Path: /api/status
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/getStatus.ts]
+        Target: es2022
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
+
+  GetStatusLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-getStatus
+      RetentionInDays: 14         # logs are not kept forever (cost)
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the SnowHelp API
+    Value: !Sub https://${SnowHelpApi}.execute-api.${AWS::Region}.amazonaws.com
+  StatusExample:
+    Description: Try this in a browser
+    Value: !Sub https://${SnowHelpApi}.execute-api.${AWS::Region}.amazonaws.com/api/status?district=lahaul-spiti
+  TableName:
+    Value: !Ref DistrictStatusTable
