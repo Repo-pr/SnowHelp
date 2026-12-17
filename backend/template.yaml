@@ -37,7 +37,9 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: ['*']      # no cookies are used; trip calls carry their own secret token
+        # Only the SnowHelp site (and local dev) may call the API from a browser.
+        # No cookies are used; trip calls carry their own secret token.
+        AllowOrigins: [!Ref AppUrl, 'http://localhost:5173', 'http://localhost:4173']
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [content-type, authorization]
         MaxAge: 600
@@ -187,6 +189,36 @@ Resources:
         External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
         Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
 
+  AwsInfoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: GET /api/aws - live proof of region, Lambda and a DynamoDB read
+      CodeUri: ./
+      Handler: awsInfo.handler
+      LoggingConfig:
+        LogGroup: !Ref AwsInfoLogGroup
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt DistrictStatusTable.Arn
+      Events:
+        Info:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/aws, Method: GET }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/awsInfo.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
   DepartureFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -262,6 +294,7 @@ Resources:
           TRIPS_TABLE: !Ref TripsTable
           ALERT_TOPIC_ARN: !Ref TripAlertsTopic
           APP_URL: !Ref AppUrl
+          COMMUNITY_TABLE: !Ref CommunityTable   # rate-limit counters only
       LoggingConfig:
         LogGroup: !Ref TripsLogGroup
       Policies:
@@ -270,6 +303,9 @@ Resources:
             - Effect: Allow
               Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem]
               Resource: !GetAtt TripsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt CommunityTable.Arn
             - Effect: Allow
               Action: [sns:Subscribe, sns:ListSubscriptionsByTopic, sns:Publish]
               Resource: !Ref TripAlertsTopic
@@ -314,6 +350,7 @@ Resources:
           DISTRESS_TABLE: !Ref DistressTable
           TRIPS_TABLE: !Ref TripsTable
           ALERT_TOPIC_ARN: !Ref TripAlertsTopic
+          COMMUNITY_TABLE: !Ref CommunityTable   # rate-limit counters only
       LoggingConfig:
         LogGroup: !Ref DistressLogGroup
       Policies:
@@ -324,6 +361,9 @@ Resources:
             - Effect: Allow
               Action: [dynamodb:GetItem]
               Resource: !GetAtt TripsTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt CommunityTable.Arn
             - Effect: Allow
               Action: [sns:Subscribe, sns:ListSubscriptionsByTopic, sns:Publish]
               Resource: !Ref TripAlertsTopic
@@ -555,6 +595,12 @@ Resources:
         Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
 
   # Logs are kept 14 days, not forever (cost)
+  AwsInfoLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-awsInfo
+      RetentionInDays: 14
+
   GetStatusLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:

@@ -20,6 +20,7 @@ import { RouteAlerts } from './components/RouteAlerts';
 import { NearbyScreen } from './components/NearbyScreen';
 import { BleScreen } from './components/BleScreen';
 import { isOn } from './lib/flags';
+import { AwsPage } from './components/AwsPage';
 
 type Load =
   | { state: 'idle' }
@@ -42,6 +43,7 @@ export default function App() {
   const track = hash.match(/^#track=([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/);
   const relay = relayDataFromHash(hash);
   const p2pJoin = hash.match(/^#p2p=(.+)$/);
+  const awsPage = hash === '#aws';
 
   const [tab, setTab] = useState<'roads' | 'trip' | 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble'>(() =>
     p2pJoin && isOn('p2p') ? 'nearby' : loadCurrent() ? 'sos' : loadTrip()?.trip.status === 'active' ? 'trip' : 'roads',
@@ -124,11 +126,15 @@ export default function App() {
 
       <header className="header">
         <h1>SnowHelp</h1>
-        <p>{relay ? 'SOS message relay' : track ? 'Live location shared with you' : 'Is my hill road safe today?'}</p>
+        <p>{relay ? 'SOS message relay' : track ? 'Live location shared with you' : awsPage ? 'How this runs on AWS' : 'Is my hill road safe today?'}</p>
       </header>
 
       {relay ? (
         <RelayPage data={relay} />
+      ) : awsPage ? (
+        <main className="trip-wrap">
+          <AwsPage onClose={() => { history.replaceState(null, '', location.pathname + location.search); setHash(''); }} />
+        </main>
       ) : track ? (
         <TrackPage id={track[1]} viewKey={track[2]} />
       ) : (
@@ -259,7 +265,7 @@ export default function App() {
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
             Open-Meteo.com
           </a>{' '}
-          (CC BY 4.0). Runs on AWS.
+          (CC BY 4.0). <a href="#aws">How this runs on AWS</a>.
         </p>
       </footer>
     </div>

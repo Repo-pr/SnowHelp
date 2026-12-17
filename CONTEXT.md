@@ -141,6 +141,15 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 
 **Architecture now:** HTTP API → `getStatus` / `departure` / `listDistricts` / `trips` (incl. `/api/track`) Lambdas; maps from **Amazon Location Service** (API key restricted to the app); EventBridge every 5 min → `checkTrips` → SNS email; → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + NDMA SACHET alerts + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
 
+### 2026-12-17: Phase 6 (AWS made visible, hardening)
+- **Architecture diagram:** `docs/ARCHITECTURE.md` (Mermaid, every AWS service and the four main flows).
+- **`docs/AWS_USAGE.md`:** each AWS service, what it does here and the feature it powers; every Lambda with its trigger; every table with its retention.
+- **"How this runs on AWS" page** (`#aws`, linked from the footer): calls new `GET /api/aws` (new `awsInfo` Lambda), which returns the region, the Lambda and API request ids, runtime, arm64, cold start, a timed DynamoDB read and the schedules. No account id or ARN. *(needs `sam deploy`)*
+- **Demo guide:** `docs/DEMO_AWS_CONSOLE.md` (console screens in order, what to click). **Checklist:** `docs/PRE_DEMO_CHECKLIST.md`.
+- **Hardening:** CORS now only the Amplify app and localhost (was `*`); `POST /api/trips` limited to 20 an hour per network; distress never refused, but new email contacts limited to 30 an hour per network (stops the API being used to send AWS confirmation emails to strangers); `nosniff` header on every response; map shows a message if tiles fail; `/api/aws` never cached by the service worker. Limits fail open if the table can't be reached.
+- **Secret scan:** working tree and all 27 commits: no AWS keys, secret keys, private keys, map keys, tokens or passwords. Only `frontend/.env.example` (placeholders) is committed. The map key is built into the public JS by design; it is a browser key limited to map tiles and the app's address.
+- Tests: 125 backend + 64 frontend. `cfn-lint` clean.
+
 ## Decisions log
 
 - 2026-12-17: MIT licence for our own code (owner may change before submission).

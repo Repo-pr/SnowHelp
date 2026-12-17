@@ -3,6 +3,7 @@ import { contactStates, emailContacts, ensureSubscribed } from '../lib/alerts';
 import { distressMessage, distressStatus, parseDistress } from '../lib/distress';
 import { getDistress, putDistressOnce, setNotifyResult } from '../lib/distressStore';
 import { json } from '../lib/http';
+import { NETWORK_LIMITS, withinLimit } from '../lib/limits';
 import { getTrip } from '../lib/tripStore';
 import { InputError, tokenMatches } from '../lib/trips';
 
@@ -46,8 +47,14 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       const before = await contactStates(d.contacts);
       result = await emailContacts(d.contacts, distressMessage(d));
       // Anyone not yet subscribed gets AWS's confirmation email, so they can receive the next one
+      // (limited per network, so the endpoint can't be used to spam strangers with AWS emails;
+      //  the SOS itself is always stored and sent to confirmed contacts)
       const unsubscribed = d.contacts.filter((e) => before[e] === 'not_subscribed');
-      contacts = { ...before, ...(unsubscribed.length ? await ensureSubscribed(unsubscribed) : {}) };
+      const allowed: string[] = [];
+      for (const e of unsubscribed) {
+        if (await withinLimit('newcontact', event.requestContext.http.sourceIp, NETWORK_LIMITS.newContactsPerHour)) allowed.push(e);
+      }
+      contacts = { ...before, ...(allowed.length ? await ensureSubscribed(allowed) : {}) };
       await setNotifyResult(d.id, result);
     }
     const confirmed = Object.values(contacts).filter((s) => s === 'confirmed').length;

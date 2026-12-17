@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { contactStates, emailContacts, ensureSubscribed } from '../lib/alerts';
 import { json } from '../lib/http';
+import { NETWORK_LIMITS, withinLimit } from '../lib/limits';
 import { getTrip, markSafe, putTrip, saveCheckIn } from '../lib/tripStore';
 import {
   InputError, KEEP_DAYS, TRAIL_MAX, allClearMessage, createTrip, parseCheckIn, publicTrip, tokenMatches, trackView,
@@ -24,6 +25,9 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
 
     if (route === 'POST /api/trips') {
       const { trip, token } = createTrip(body, now);
+      if (!(await withinLimit('trip', event.requestContext.http.sourceIp, NETWORK_LIMITS.tripsPerHour, now))) {
+        return json(429, { error: 'Too many trips started from this network in the last hour. Please try again later.' });
+      }
       await putTrip(trip);
       const contacts = await ensureSubscribed(trip.contacts.map((c) => c.email));
       return json(201, { trip: publicTrip(trip), token, contacts, tracking_url: trackingUrl(trip, process.env.APP_URL) });

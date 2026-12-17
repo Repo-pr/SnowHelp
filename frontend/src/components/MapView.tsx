@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature } from 'geojson';
@@ -44,6 +44,7 @@ export default function MapView({ trail, current, height = 300 }: Props) {
   const meMarker = useRef<maplibregl.Marker | null>(null);
   const fitted = useRef(false);
   const ready = useRef(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!STYLE || !box.current) return;
@@ -56,6 +57,8 @@ export default function MapView({ trail, current, height = 300 }: Props) {
       attributionControl: { compact: true },
     });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // The map style or tiles failed before the map ever loaded (no signal, or the key was refused)
+    m.on('error', () => { if (!ready.current) setFailed(true); });
     m.on('load', () => {
       m.addSource('trail', { type: 'geojson', data: line([]) });
       m.addLayer({
@@ -66,6 +69,7 @@ export default function MapView({ trail, current, height = 300 }: Props) {
       m.addSource('accuracy', { type: 'geojson', data: line([]) });
       m.addLayer({ id: 'accuracy', type: 'fill', source: 'accuracy', paint: { 'fill-color': '#1a73e8', 'fill-opacity': 0.15 } });
       ready.current = true;
+      setFailed(false);
       draw();
     });
     map.current = m;
@@ -114,6 +118,7 @@ export default function MapView({ trail, current, height = 300 }: Props) {
     <div className="map-wrap">
       <div ref={box} className="map" style={{ height }} role="img" aria-label="Map of the trip" />
       {!navigator.onLine && <p className="map-offline small">No signal: the map may not load, but the coordinates below are current.</p>}
+      {navigator.onLine && failed && <p className="map-offline small">The map could not load just now. The coordinates below are still current.</p>}
     </div>
   );
 }

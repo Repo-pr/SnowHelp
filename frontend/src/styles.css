@@ -500,3 +500,12 @@ h2.inline { display: inline; }
 .scanner textarea { width: 100%; font-family: monospace; font-size: 0.85rem; margin: 6px 0; }
 .msg-me { text-align: right; margin: 4px 0; }
 .msg-them { margin: 4px 0; }
+
+/* How this runs on AWS */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; overflow-wrap: anywhere; }
+.aws-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 8px 0 12px; }
+.aws-kv dt { font-weight: 700; color: var(--muted); }
+.aws-kv dd { margin: 0; }
+@media (max-width: 520px) { .aws-kv { grid-template-columns: 1fr; } .aws-kv dt { margin-top: 6px; } }
+.aws-services { margin: 6px 0; padding-left: 20px; }
+.aws-services li { margin: 4px 0; }

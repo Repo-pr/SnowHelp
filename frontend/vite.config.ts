@@ -52,6 +52,11 @@ export default defineConfig({
             options: { cacheName: 'snowhelp-map-code', expiration: { maxEntries: 6 } },
           },
           {
+            // Live AWS proof: never answer from a saved copy
+            urlPattern: ({ url }) => url.pathname === '/api/aws',
+            handler: 'NetworkOnly',
+          },
+          {
             // API: try the network first, fall back to the last saved answer when offline
             urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
             handler: 'NetworkFirst',

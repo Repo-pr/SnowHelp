@@ -256,6 +256,40 @@ Body: `{ "email": "a@b.com", "district": "leh" }` or `{ "email", "route": "manal
 
 The link at the bottom of every alert. `GET` shows a page with a "Stop alerts" button; only the `POST` from that button stops them, because mail scanners open links on their own. A wrong key changes nothing.
 
+### `GET /api/aws` (added 17 Dec 2026, Phase 6): live AWS proof
+
+Used by the app's "How this runs on AWS" page (footer link, or `#aws` on the app address). It runs one Lambda function that reads one DynamoDB item and reports how the request ran. It returns no account id, no ARN and nothing about the caller, and the app never caches it.
+
+```json
+{
+  "service": "SnowHelp API",
+  "region": "ap-southeast-2",
+  "request": { "lambda_request_id": "6f1c…", "api_request_id": "Xk2…=", "received_at": "2026-12-17T18:30:00.000Z" },
+  "lambda": {
+    "function_name": "snowhelp-AwsInfoFunction-AbC123", "version": "$LATEST", "runtime": "AWS_Lambda_nodejs22.x",
+    "architecture": "arm64", "memory_mb": 256, "cold_start": true,
+    "instance_started_at": "2026-12-17T18:29:59.500Z", "log_group": "/aws/lambda/snowhelp-awsInfo"
+  },
+  "dynamodb": {
+    "ok": true, "table": "snowhelp-DistrictStatus", "read": "GetItem lahaul-spiti / forecast#latest",
+    "read_ms": 14, "item_found": true, "forecast_fetched_at": "2026-12-17T23:00:00+05:30"
+  },
+  "schedules": [ { "job": "Ingest avalanche alerts and weather", "every": "1 hour", "by": "EventBridge" } ]
+}
+```
+
+If DynamoDB can't be read, `dynamodb` is `{ "ok": false, "table": "…", "error": "Could not read DynamoDB just now." }` and the status is still 200. The same request ids are logged as one JSON line (`"msg":"aws-info"`), so the request can be found in CloudWatch Logs.
+
+### Limits and errors (all endpoints)
+
+- Browsers may call the API only from the SnowHelp site (and `localhost:5173` / `4173` for development). CORS is not a security wall for scripts; the limits below are.
+- Whole API: 10 requests a second, bursts of 20 (API Gateway throttle). Over it: `429`.
+- `POST /api/trips`: 20 trips an hour per network address. Over it: `429` with a plain message.
+- `POST /api/distress`: never refused for volume. At most 30 new contact addresses an hour per network address get AWS's confirmation email; the SOS itself is always stored and sent to confirmed contacts.
+- `POST /api/reports`: 3 an hour per phone, 20 per network address. `POST /api/watch`: 5 an hour per phone, 20 per network address.
+- Bodies over 64 KB (2 KB for reports and watches) get `400 Request too large`. A body that isn't JSON gets `400 The request body must be JSON.` Every error is `{ "error": "<plain sentence>" }`; server faults never return stack traces.
+- Network addresses are stored only as a hash, in counters that delete themselves after 2 hours.
+
 ### Feature switches
 
 Each Phase 5 feature can be switched off without touching the rest.
