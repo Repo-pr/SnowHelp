@@ -10,7 +10,7 @@ import type { AvalancheReading, ForecastSummary, RoadEntry, Verdict } from '../s
 
 export interface VerdictInput {
   /** null = no current bulletin */
-  avalanche: Pick<AvalancheReading, 'danger_level' | 'level' | 'above_m'> | null;
+  avalanche: Pick<AvalancheReading, 'danger_level' | 'level' | 'above_m' | 'inferred'> | null;
   /** true if DGRE normally covers this district */
   avalancheCovered: boolean;
   /** null = no current road report */
@@ -48,6 +48,9 @@ function coverageFor(input: VerdictInput): VerdictResult['coverage'] {
         ? 'No current DGRE avalanche bulletin available.'
         : 'DGRE avalanche bulletins do not cover this district.',
     );
+  }
+  if (input.avalanche?.inferred) {
+    notes.push('No DGRE avalanche alert is in force for this district, so it is shown as level 1 (lowest danger).');
   }
   if (input.forecast === null) notes.push('Weather forecast unavailable.');
 

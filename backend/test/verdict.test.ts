@@ -101,6 +101,12 @@ describe('computeVerdict', () => {
     expect(r.coverage.note).toContain('Weather forecast unavailable');
   });
 
+  it('an inferred level 1 (no DGRE alert in force) allows open but is explained', () => {
+    const r = v({ avalanche: { danger_level: 1, level: 'green', above_m: null, inferred: true } });
+    expect(r.verdict).toBe('open');
+    expect(r.coverage.note).toContain('No DGRE avalanche alert is in force');
+  });
+
   it('demo road data is never "complete" and says so', () => {
     const r = v({ roadsAreDemo: true });
     expect(r.verdict).toBe('open');

@@ -22,6 +22,7 @@ The rules are checked **in order**, and the first one that matches decides the v
 | Source | Used only if… |
 |--------|---------------|
 | DGRE avalanche bulletin | The request time falls inside the bulletin's validity window (1700 IST to 1700 IST the next day) |
+| DGRE alert via NDMA SACHET | Same rule (alerts run 1730 IST to 1730 IST). A level DGRE actually stated always beats an inferred level 1. "No alert" counts as level 1 only when DGRE alerts for the same state are in force; otherwise the avalanche part is missing |
 | Official road report | Dated today or yesterday, and under 24 hours old |
 | Weather forecast (Open-Meteo) | Fetched within the last 12 hours, and it covers the next 24 hours |
 

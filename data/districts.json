@@ -1,47 +1,92 @@
 {
-  "_about": "REFERENCE DATA (not demo data). The districts SnowHelp covers. ref_point is an approximate public location used only to fetch the weather forecast for that district. dgre_name is the district name exactly as printed in DGRE avalanche warning bulletins (null if DGRE does not cover it).",
+  "_about": "REFERENCE DATA (not demo data). The districts SnowHelp covers. ref_point is an approximate public location used only to fetch the weather forecast for that district. dgre_name is the district name exactly as printed in DGRE avalanche warning bulletins (null if DGRE does not cover it). alert_names lists the spellings used in NDMA SACHET (CAP) avalanche alert area descriptions.",
   "districts": [
     {
       "slug": "lahaul-spiti",
       "name": "Lahaul-Spiti",
       "state": "Himachal Pradesh",
       "dgre_name": "Lahaul-Spiti",
-      "ref_point": { "name": "Keylong", "lat": 32.5716, "lon": 77.032 }
+      "ref_point": {
+        "name": "Keylong",
+        "lat": 32.5716,
+        "lon": 77.032
+      },
+      "alert_names": [
+        "Lahaul-Spiti",
+        "Lahaul and Spiti",
+        "Lahul and Spiti",
+        "Lahul-Spiti"
+      ]
     },
     {
       "slug": "shimla",
       "name": "Shimla",
       "state": "Himachal Pradesh",
       "dgre_name": "Shimla",
-      "ref_point": { "name": "Narkanda", "lat": 31.2577, "lon": 77.4592 }
+      "ref_point": {
+        "name": "Narkanda",
+        "lat": 31.2577,
+        "lon": 77.4592
+      },
+      "alert_names": [
+        "Shimla"
+      ]
     },
     {
       "slug": "uttarkashi",
       "name": "Uttarkashi",
       "state": "Uttarakhand",
       "dgre_name": "Uttarkashi",
-      "ref_point": { "name": "Uttarkashi town", "lat": 30.7268, "lon": 78.4354 }
+      "ref_point": {
+        "name": "Uttarkashi town",
+        "lat": 30.7268,
+        "lon": 78.4354
+      },
+      "alert_names": [
+        "Uttarkashi"
+      ]
     },
     {
       "slug": "chamoli",
       "name": "Chamoli",
       "state": "Uttarakhand",
       "dgre_name": "Chamoli",
-      "ref_point": { "name": "Joshimath", "lat": 30.555, "lon": 79.5643 }
+      "ref_point": {
+        "name": "Joshimath",
+        "lat": 30.555,
+        "lon": 79.5643
+      },
+      "alert_names": [
+        "Chamoli"
+      ]
     },
     {
       "slug": "ganderbal",
       "name": "Ganderbal",
       "state": "Jammu & Kashmir",
       "dgre_name": "Ganderbal",
-      "ref_point": { "name": "Sonamarg", "lat": 34.3036, "lon": 75.293 }
+      "ref_point": {
+        "name": "Sonamarg",
+        "lat": 34.3036,
+        "lon": 75.293
+      },
+      "alert_names": [
+        "Ganderbal"
+      ]
     },
     {
       "slug": "leh",
       "name": "Leh",
       "state": "Ladakh",
       "dgre_name": "Leh",
-      "ref_point": { "name": "Leh town", "lat": 34.1526, "lon": 77.5771 }
+      "ref_point": {
+        "name": "Leh town",
+        "lat": 34.1526,
+        "lon": 77.5771
+      },
+      "alert_names": [
+        "Leh"
+      ]
     }
   ]
 }

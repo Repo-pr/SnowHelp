@@ -1,6 +1,7 @@
 import { DISTRICTS } from '../lib/districts';
 import { hasRecord, saveAvalanche, saveForecast, saveRoads } from '../lib/store';
-import { addDays, todayIst } from '../lib/time';
+import { addDays, nowIst, todayIst } from '../lib/time';
+import { fetchSachetAlerts, readingsFromAlerts } from '../sources/sachetAvalanche';
 import { DgreBulletinSource } from '../sources/dgreBulletin';
 import { OpenMeteoSource } from '../sources/openMeteo';
 import { DemoRoadReportSource } from '../sources/roadReports';
@@ -67,6 +68,20 @@ export async function ingestAvalanche(source: AvalancheSource = avalancheSource)
   return log;
 }
 
+/**
+ * DGRE alerts via NDMA SACHET: works from AWS Sydney, so this is what keeps
+ * avalanche data current every day without anyone's laptop.
+ */
+export async function ingestSachet(now: Date = new Date()): Promise<string[]> {
+  const alerts = await fetchSachetAlerts();
+  const records = readingsFromAlerts(alerts, DISTRICTS, nowIst(now));
+  for (const r of records) await saveAvalanche(r.slug, r.key, r.reading);
+  const summary = records
+    .map((r) => `${r.slug}=${r.reading.inferred ? 'L1(no alert)' : `L${r.reading.danger_level}`}@${r.key.slice(7)}`)
+    .join(', ');
+  return [`sachet: ${alerts.length} DGRE avalanche alerts read; saved ${records.length} records: ${summary}`];
+}
+
 async function ingestRoads(): Promise<string[]> {
   const log: string[] = [];
   const known = new Set(DISTRICTS.map((d) => d.slug));
@@ -94,6 +109,7 @@ export async function handler() {
   const summary: string[] = [];
   for (const [name, step] of [
     ['avalanche', () => ingestAvalanche()],
+    ['sachet', () => ingestSachet()],
     ['roads', ingestRoads],
     ['weather', ingestWeather],
   ] as const) {

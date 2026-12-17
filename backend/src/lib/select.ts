@@ -14,12 +14,20 @@ export const ROAD_REPORT_MAX_AGE_H = 24;
 /** A forecast fetched longer ago than this is treated as missing */
 export const FORECAST_MAX_AGE_H = 12;
 
-/** The bulletin whose validity window contains `ref`, preferring the newest */
+/**
+ * The reading whose validity window contains `ref`. A level actually stated by
+ * DGRE (bulletin or alert) beats an inferred "no alert = level 1"; among
+ * those, the newest wins.
+ */
 export function pickAvalanche(readings: AvalancheReading[], ref: string): AvalancheReading | null {
   const t = Date.parse(ref);
   const valid = readings
     .filter((r) => Date.parse(r.issued_at) <= t && t <= Date.parse(r.valid_until))
-    .sort((a, b) => Date.parse(b.issued_at) - Date.parse(a.issued_at));
+    .sort(
+      (a, b) =>
+        Number(a.inferred ?? false) - Number(b.inferred ?? false) ||
+        Date.parse(b.issued_at) - Date.parse(a.issued_at),
+    );
   return valid[0] ?? null;
 }
 

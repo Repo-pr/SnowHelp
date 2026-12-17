@@ -28,6 +28,8 @@ export interface District {
   state: string;
   /** Name as printed in DGRE bulletins, or null if not covered */
   dgre_name: string | null;
+  /** Spellings used in CAP alert area descriptions (e.g. "Lahul and Spiti") */
+  alert_names?: string[];
   ref_point: { name: string; lat: number; lon: number };
 }
 
@@ -53,6 +55,8 @@ export interface AvalancheReading {
   issued_at: string;
   valid_until: string;
   url: string;
+  /** true = level 1 inferred from "no DGRE alert in force" (SACHET), not read from a bulletin */
+  inferred?: boolean;
 }
 
 export interface AvalancheSource {

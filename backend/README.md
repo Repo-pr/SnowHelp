@@ -32,7 +32,8 @@ EventBridge rate(1 hour) ──► ingest ──(PutItem)──► DynamoDB
 | `npm test` | Run unit tests |
 | `npm run typecheck` | TypeScript check |
 | `npm run smoke` | Fetch real DGRE and Open-Meteo data and print every district's verdict |
-| `npm run relay:dgre` | **India relay:** fetch today's DGRE bulletin from India and save it to AWS. Run daily after 17:00 IST (drdo.gov.in blocks connections from AWS Sydney) |
+| `npm run relay:dgre` | Optional backup: fetch today's DGRE PDF from a computer in India and save it to AWS (drdo.gov.in blocks AWS Sydney). Not needed day to day: the hourly Lambda gets the same warnings from NDMA SACHET |
+| `npm run compare:sachet` | Check that SACHET alerts agree with the DGRE PDF for every district (run from India) |
 | `npm run build` | `sam build`, then reinstall dev tools (`sam build` removes them) |
 | `sam deploy --guided` | First deploy (asks questions, then saves answers) |
 | `sam deploy` | Later deploys |

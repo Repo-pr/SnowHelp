@@ -100,7 +100,7 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - Step 8: Amplify Hosting app `d1mgdn23xn0huf`, live at **https://main.d1mgdn23xn0huf.amplifyapp.com**. Redeploy with `frontend/deploy.ps1`. Verified in headless Chrome: service worker active, and with the network off it shows the saved verdict and the offline banner. *(done)*
 - Budget: `snowhelp-20usd`, $20/month, credits excluded, email alerts at 50%, at 80% and when the forecast passes 100%. *(done)*
 
-**Daily operation:** run `npm run relay:dgre` in `backend/` once a day after 17:00 IST (needs `aws login`). Otherwise the avalanche part expires at 17:00 the next day and "open" districts drop to "caution".
+**Daily operation:** nothing. The hourly Lambda reads DGRE avalanche alerts from NDMA SACHET, which AWS Sydney can reach. Optional backup: `npm run relay:dgre` in `backend/` from any computer in India (needs `aws login`).
 
 **Architecture now:** HTTP API → `getStatus` / `listDistricts` Lambdas → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
 
@@ -117,5 +117,6 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - 2026-12-17: Frontend deployed to Amplify by manual zip upload ("Deploy without Git"), so Amplify needs no access to the private GitHub repo. Can switch to Git-connected later with the owner's OK.
 - 2026-12-17: **Region changed from ap-south-1 (Mumbai) to ap-southeast-2 (Sydney).** The AWS account is a "project" ("Sky is the Limit") that only allows Sydney. Users don't notice the extra distance (small JSON responses, and the PWA works offline). The data sources stay Indian.
 - 2026-12-17: drdo.gov.in refuses connections from outside India, so DGRE bulletins come in via an **India relay** script (`backend/scripts/relayDgre.ts`) run on the owner's laptop. It is still the same official data, parsed by the same code.
+- 2026-12-17: **Avalanche data is now automatic via NDMA SACHET** (no laptop). DGRE pushes the same warnings into SACHET as CAP alerts and SACHET is reachable from Sydney. A district with no alert counts as level 1 (marked `inferred`) only when alerts for the same state are in force; otherwise unknown. A stated level always beats an inferred one. Verified: all 6 districts matched the DGRE PDF on 17 Dec. The PDF relay stays as an optional backup.
 - 2026-12-17: Frontend deployed by CLI (`frontend/deploy.ps1`) as an Amplify manual deployment, with `Cache-Control: no-cache` on `sw.js` and `index.html` so updates reach phones.
 - 2026-12-17: `samconfig.toml` is committed (no secrets) and sets `build_in_source = true`, which esbuild needs to bundle `../data/*.json`.
