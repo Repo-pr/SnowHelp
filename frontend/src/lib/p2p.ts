@@ -82,6 +82,19 @@ export function decode(text: string): Compact {
 }
 
 /** Rebuild a minimal data-channel SDP from the compact form. */
+/** What a scanned code is: an offer (first code), an answer (reply code), or not ours. Accepts the #p2p= link too. */
+export function codeKind(text: string): 'offer' | 'answer' | null {
+  const raw = text.includes('#p2p=') ? decodeURIComponent(text.split('#p2p=')[1]) : text.trim();
+  try {
+    return decode(raw).type;
+  } catch {
+    return null;
+  }
+}
+
+/** The bare code inside a scanned QR (strips the #p2p= link form). */
+export const bareCode = (text: string) => (text.includes('#p2p=') ? decodeURIComponent(text.split('#p2p=')[1]) : text.trim());
+
 export function buildSdp(c: Compact): string {
   const lines = [
     'v=0',
@@ -210,7 +223,7 @@ export async function startOffer(): Promise<Link> {
 /** Phone B: answer phone A's code, and make the code A must scan back. */
 export async function answerOffer(offerCode: string): Promise<Link> {
   const offer = decode(offerCode);
-  if (offer.type !== 'offer') throw new Error('Scan the first code, from the phone that pressed Start.');
+  if (offer.type !== 'offer') throw new Error('That is a reply code, not a first code.');
   const pc = new RTCPeerConnection(config);
   const channel = new Promise<RTCDataChannel>((resolve) =>
     pc.addEventListener('datachannel', (e) => {
@@ -228,6 +241,6 @@ export async function answerOffer(offerCode: string): Promise<Link> {
 /** Phone A: finish with phone B's code. */
 export async function acceptAnswer(link: Link, answerCode: string) {
   const answer = decode(answerCode);
-  if (answer.type !== 'answer') throw new Error('Scan the code on the other phone (its second code).');
+  if (answer.type !== 'answer') throw new Error('That is a first code, not a reply code.');
   await link.pc.setRemoteDescription({ type: 'answer', sdp: buildSdp(answer) });
 }

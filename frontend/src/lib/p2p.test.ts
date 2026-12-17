@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSdp, decode, distanceAndBearing, encode, parseMessage, parseSdp } from './p2p';
+import { bareCode, buildSdp, codeKind, decode, distanceAndBearing, encode, parseMessage, parseSdp } from './p2p';
 
 // A data-channel offer in the shape Chrome produces (addresses and keys made up)
 const FP = 'A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90:01:12:23:34:45:56:67:78:89:9A:AB:BC:CD:DE:EF:F0';
@@ -48,6 +48,22 @@ describe('compact connection codes', () => {
     expect(() => decode('SH1|o|a|b|AAAA|x|1.2.3.4:5')).toThrow(/damaged/);
     const good = encode(parseSdp('offer', CHROME_OFFER));
     expect(() => decode(good.replace(':54321', ':99999'))).toThrow(/damaged/);
+  });
+});
+
+describe('telling scanned codes apart (one Connect button on both phones)', () => {
+  it('knows a first code from a reply, in either QR form', () => {
+    const offer = encode(parseSdp('offer', CHROME_OFFER));
+    const answer = encode({ ...parseSdp('offer', CHROME_OFFER), type: 'answer', setup: 'active' });
+    const link = `https://example.app/#p2p=${encodeURIComponent(offer)}`;
+    expect(codeKind(offer)).toBe('offer');
+    expect(codeKind(link)).toBe('offer');
+    expect(bareCode(link)).toBe(offer);
+    expect(codeKind(answer)).toBe('answer');
+  });
+  it('ignores QR codes that are not ours', () => {
+    expect(codeKind('https://www.google.com/maps/search/?api=1&query=32.2,77.1')).toBeNull();
+    expect(codeKind('SOS Priya STRANDED')).toBeNull();
   });
 });
 

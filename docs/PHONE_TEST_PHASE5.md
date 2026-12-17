@@ -39,9 +39,9 @@ Pass: confirm mail or welcome mail arrives; exactly one alert per change; the st
 
 1. A: Settings → Hotspot → turn it on. B: join A's hotspot in Wi-Fi settings. Turn mobile data off on both.
 2. Both: SnowHelp → SOS tab → **No signal, someone nearby?** → **Phone to phone**.
-3. A: **Start: show my code**. Allow the camera when asked (Chrome needs this to find the phone's own address, and the next step scans with it).
-4. B: **Join: scan the other phone**, allow the camera, scan A's code. B now shows its own code.
-5. A: **2. Now scan their code**, scan B's code.
+3. Both: press **Connect** and allow the camera. Each phone now shows its own code and a camera view at the same time.
+4. Point B's camera at A's screen. B switches to showing its reply code.
+5. Point A's camera at B's screen.
 6. Expect **Connected.** on both within about 20 seconds.
 7. On each phone check, under **The other phone**: name, people, injuries, fuel and note from its "I'm stranded" details, GPS position, spot words, and a distance and direction.
    - Walk 20 m apart with GPS on. The distance should grow within a minute (updates every 30 s).
@@ -57,7 +57,7 @@ Pass: steps 6 to 8 work with mobile data off.
 **What it can't do:** a web page cannot make a phone discoverable over Bluetooth, so two phones running SnowHelp cannot find each other, and there is no mesh. This screen only shows what Chrome's Bluetooth support can do today.
 
 1. A: Bluetooth on. SnowHelp → SOS → **No signal, someone nearby?** → **Bluetooth (experimental)**.
-2. Expect the **Experimental** tag and the line "This is not a way to call for help, and it is not a mesh."
+2. Expect the **Experimental** tag, the line "Bluetooth works with no phone signal." and the line saying it cannot send messages yet.
 3. Expect "Bluetooth works in this browser." (On Windows or iPhone it should say there is no Web Bluetooth.)
 4. Turn Bluetooth off on A, reopen the screen. Expect "Bluetooth is off or not available."
 5. Bluetooth on again. B: put B in pairing mode (Settings → Bluetooth, keep that screen open), or use earbuds in pairing mode.

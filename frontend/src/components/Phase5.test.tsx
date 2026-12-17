@@ -16,14 +16,14 @@ describe('phase 5 screens', () => {
     expect(html).toContain('Srinagar to Leh');
     expect(html).toContain('Email only');
   });
-  it('the Bluetooth screen says plainly it is experimental and not a mesh', () => {
+  it('the Bluetooth screen is labelled experimental and says it cannot send messages yet', () => {
     const html = renderToString(<BleScreen onClose={() => {}} />);
     expect(html).toContain('Experimental');
-    expect(html).toContain('it is not a mesh');
+    expect(html).toContain('cannot send messages yet');
   });
   it('phone to phone says one phone must turn on its hotspot', () => {
     const html = renderToString(<NearbyScreen onClose={() => {}} />);
-    expect(html).toContain('One phone turns on its Wi-Fi hotspot');
+    expect(html).toContain('One phone turns on its hotspot');
     expect(html).toContain('does not call for help');
   });
 });

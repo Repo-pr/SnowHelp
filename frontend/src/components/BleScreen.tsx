@@ -68,9 +68,12 @@ export function BleScreen({ onClose }: { onClose: () => void }) {
         <button className="btn btn-small btn-ghost back" onClick={onClose}>Back</button>
         <h2 id="ble-title">Bluetooth <span className="tag-unverified">Experimental</span></h2>
         <p>
-          <strong>This is not a way to call for help, and it is not a mesh.</strong> A web app can connect to a Bluetooth
-          device, but it cannot make your phone announce itself or pass messages on. So two phones running SnowHelp cannot
-          find each other over Bluetooth. To reach a phone next to you, use <strong>Phone to phone</strong> over a hotspot.
+          <strong>Bluetooth works with no phone signal.</strong> This screen shows Bluetooth devices around you, like
+          another traveller's phone, earbuds or car. Finding one is a sign someone may be close enough to help, so it is
+          worth shouting, using the light, or walking towards them if that is safe.
+        </p>
+        <p>
+          It cannot send messages yet. To send your SOS to a phone next to you, use <strong>Phone to phone</strong>.
         </p>
         <p className="small muted">Works only in Chrome on Android (and desktop Chrome), only while this screen is open.</p>
       </div>
@@ -83,8 +86,8 @@ export function BleScreen({ onClose }: { onClose: () => void }) {
           <>
             <p>Bluetooth works in this browser.</p>
             <button className="btn btn-wide" onClick={pick}>Show Bluetooth devices near me</button>
-            <p className="small muted">Chrome lists devices it can hear, such as phones, earbuds or cars. A device nearby does not mean a person who can help.</p>
-            {picked && <p role="status">You picked: <strong>{picked}</strong>. It is within Bluetooth range, usually a few tens of metres.</p>}
+            <p className="small muted">Chrome lists devices it can hear, such as phones, earbuds or cars. A device nearby may be a person, or may be a parked car with no one in it.</p>
+            {picked && <p role="status">You picked: <strong>{picked}</strong>. It is within Bluetooth range, usually a few tens of metres. Someone may be close.</p>}
             {bt()?.requestLEScan && (
               <>
                 <button className="btn btn-wide btn-ghost" disabled={scanning} onClick={scan}>

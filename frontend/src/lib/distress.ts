@@ -162,7 +162,7 @@ export function messageText(p: DistressPayload): string {
     ...(p.spot ? [`Spot words: ${p.spot}`] : []),
     `People ${p.people}. ${inj.length ? `Injured: ${inj.join(', ')}` : 'No injuries'}. Fuel ${p.fuel.replace('_', ' ')}.`,
     ...(p.note ? [p.note] : []),
-    ...(loc ? [`maps.google.com/?q=${loc.lat},${loc.lon}`] : []),
+    ...(loc ? [mapsLink(loc.lat, loc.lon)] : []),
     'Please call 112. Sent via SnowHelp',
   ].join('\n');
 }
@@ -232,4 +232,10 @@ export async function checkReceived(id: string): Promise<{ received: boolean; no
   } catch {
     return null;
   }
+}
+
+/** A full Google Maps link that drops a pin on the exact spot. The https:// matters:
+ * without it, QR scanners treat the text as a search and open google.com. */
+export function mapsLink(lat: number, lon: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lon}`;
 }

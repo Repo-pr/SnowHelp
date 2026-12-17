@@ -12,8 +12,16 @@ declare global {
 export const canScan = () => typeof window !== 'undefined' && !!window.BarcodeDetector && !!navigator.mediaDevices?.getUserMedia;
 
 /** Scans a QR code with the back camera (Chrome on Android has the scanner built in). Works offline. */
-export function QrScanner({ onCode, onCancel }: { onCode: (text: string) => void; onCancel: () => void }) {
+export function QrScanner({ onCode, onCancel, continuous = false }: {
+  onCode: (text: string) => void;
+  onCancel?: () => void;
+  /** keep scanning after a code (each new code reported once) */
+  continuous?: boolean;
+}) {
   const video = useRef<HTMLVideoElement>(null);
+  const handler = useRef(onCode);
+  handler.current = onCode;
+  const last = useRef('');
   const [error, setError] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
 
@@ -37,9 +45,11 @@ export function QrScanner({ onCode, onCancel }: { onCode: (text: string) => void
           if (stopped || !video.current) return;
           try {
             const found = await detector.detect(video.current);
-            if (found[0]?.rawValue) {
-              onCode(found[0].rawValue);
-              return;
+            const value = found[0]?.rawValue;
+            if (value && value !== last.current) {
+              last.current = value;
+              handler.current(value);
+              if (!continuous) return;
             }
           } catch {
             /* frame not ready yet */
@@ -63,9 +73,9 @@ export function QrScanner({ onCode, onCancel }: { onCode: (text: string) => void
       <details className="small">
         <summary>Paste the code instead</summary>
         <textarea rows={3} value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <button className="btn btn-small" disabled={!typed.trim()} onClick={() => onCode(typed.trim())}>Use this code</button>
+        <button className="btn btn-small" disabled={!typed.trim()} onClick={() => handler.current(typed.trim())}>Use this code</button>
       </details>
-      <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+      {onCancel && <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>}
     </div>
   );
 }

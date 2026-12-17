@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { INJURY_SHORT, getFix, loadCurrent, loadSettings, type Fix } from '../lib/distress';
 import { encodeSpot } from '../lib/spotWords';
 import {
-  acceptAnswer, answerOffer, describeCandidates, distanceAndBearing, parseMessage, startOffer,
+  acceptAnswer, answerOffer, bareCode, codeKind, describeCandidates, distanceAndBearing, parseMessage, startOffer,
   type Link, type PeerStatus,
 } from '../lib/p2p';
 import { QrScanner } from './QrScanner';
@@ -11,21 +11,19 @@ import { QrScanner } from './QrScanner';
 type Step =
   | { s: 'intro' }
   | { s: 'making' }
-  | { s: 'offer'; link: Link; qr: string; scanning: boolean }
-  | { s: 'answer'; link: Link; qr: string }
-  | { s: 'scan' }
-  | { s: 'joining' }
-  | { s: 'waiting'; link: Link }
+  | { s: 'pairing'; qr: string; replying: boolean; busy: string | null }
   | { s: 'connected'; link: Link; dc: RTCDataChannel }
   | { s: 'failed'; msg: string; detail?: string };
 
 const linkUrl = (code: string) => `${location.origin}${location.pathname}#p2p=${encodeURIComponent(code)}`;
 const qrOf = (text: string) => QRCode.toDataURL(text, { errorCorrectionLevel: 'L', margin: 2, width: 360 });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+const WAIT_MS = 90_000;
 
 /**
  * Phone to phone over a Wi-Fi hotspot, no internet (feature 8).
- * One phone turns on its hotspot, the other joins it, then they swap two QR codes.
+ * Both phones press the same button. Each shows a code and scans at the same time;
+ * whichever scans first replies, and the other scans the reply. No server is involved.
  */
 export function NearbyScreen({ joinCode, onClose }: { joinCode?: string; onClose: () => void }) {
   const [step, setStep] = useState<Step>({ s: 'intro' });
@@ -33,22 +31,43 @@ export function NearbyScreen({ joinCode, onClose }: { joinCode?: string; onClose
   const [texts, setTexts] = useState<{ me: boolean; text: string; at: string }[]>([]);
   const [draft, setDraft] = useState('');
   const [myFix, setMyFix] = useState<Fix | null>(null);
-  const linkRef = useRef<Link | null>(null);
+  const offerRef = useRef<Link | null>(null); // my own first code
+  const replyRef = useRef<Link | null>(null); // my reply to their first code
+  const acceptedRef = useRef(false);
+  const connectedRef = useRef(false);
+  const timerRef = useRef(0);
 
-  const fail = (e: unknown, detail?: string) => setStep({ s: 'failed', msg: (e as Error).message ?? String(e), detail });
+  const closeAll = () => {
+    window.clearTimeout(timerRef.current);
+    offerRef.current?.pc.close();
+    replyRef.current?.pc.close();
+    offerRef.current = replyRef.current = null;
+    acceptedRef.current = connectedRef.current = false;
+  };
+  useEffect(() => closeAll, []);
 
-  // Close the connection when leaving the screen
-  useEffect(() => () => linkRef.current?.pc.close(), []);
+  const fail = (e: unknown, detail?: string) => {
+    closeAll();
+    setStep({ s: 'failed', msg: (e as Error).message ?? String(e), detail });
+  };
 
-  const whenOpen = (link: Link, waitMs: number) => {
-    linkRef.current = link;
-    const timer = window.setTimeout(() => {
-      if (link.pc.connectionState !== 'connected') {
-        fail(new Error("The phones couldn't reach each other."), `This phone offered: ${describeCandidates(link.local)}. Connection: ${link.pc.connectionState}.`);
-      }
-    }, waitMs);
+  const armTimeout = () => {
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      if (connectedRef.current) return;
+      const mine = offerRef.current ?? replyRef.current;
+      fail(new Error("The phones couldn't reach each other."),
+        mine ? `This phone offered: ${describeCandidates(mine.local)}. Connection: ${mine.pc.connectionState}.` : undefined);
+    }, WAIT_MS);
+  };
+
+  // Whichever connection opens first is used; the other is closed.
+  const listen = (link: Link) => {
     link.channel.then((dc) => {
-      window.clearTimeout(timer);
+      if (connectedRef.current) return;
+      connectedRef.current = true;
+      window.clearTimeout(timerRef.current);
+      for (const other of [offerRef.current, replyRef.current]) if (other && other !== link) other.pc.close();
       dc.addEventListener('message', (e) => {
         const m = parseMessage(String(e.data));
         if (m?.t === 'status') setPeer(m);
@@ -58,46 +77,51 @@ export function NearbyScreen({ joinCode, onClose }: { joinCode?: string; onClose
     });
   };
 
-  const start = async () => {
+  const onScan = async (text: string) => {
+    const kind = codeKind(text);
+    if (!kind || connectedRef.current) return;
+    try {
+      if (kind === 'offer' && !replyRef.current) {
+        // They showed their first code: reply to it, and show the reply for them to scan.
+        setStep((st) => (st.s === 'pairing' ? { ...st, busy: 'Got their code. Making your reply…' } : st));
+        const reply = await answerOffer(bareCode(text));
+        replyRef.current = reply;
+        listen(reply);
+        armTimeout();
+        setStep({ s: 'pairing', qr: await qrOf(reply.code), replying: true, busy: null });
+      } else if (kind === 'answer' && offerRef.current && !acceptedRef.current) {
+        // They replied to my first code: that's all we need.
+        acceptedRef.current = true;
+        setStep((st) => (st.s === 'pairing' ? { ...st, busy: 'Got their reply. Connecting…' } : st));
+        await acceptAnswer(offerRef.current, bareCode(text));
+        armTimeout();
+      }
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const start = async (scanned?: string) => {
+    closeAll();
     setStep({ s: 'making' });
     try {
       // Asking for the camera first lets Chrome show this phone's real local address (it hides it otherwise),
       // and the camera is needed anyway to scan the other phone's code.
-      await navigator.mediaDevices?.getUserMedia({ video: true }).then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => {});
-      const link = await startOffer();
-      if (!link.local.candidates.length) throw new Error('This phone is not on any Wi-Fi or hotspot. Join or turn on the hotspot first.');
-      linkRef.current = link;
-      setStep({ s: 'offer', link, qr: await qrOf(linkUrl(link.code)), scanning: false });
+      await navigator.mediaDevices?.getUserMedia({ video: true }).then((st) => st.getTracks().forEach((t) => t.stop())).catch(() => {});
+      const offer = await startOffer();
+      if (!offer.local.candidates.length) throw new Error('This phone is not on any Wi-Fi or hotspot. Turn on the hotspot, or join the other phone\u2019s hotspot, first.');
+      offerRef.current = offer;
+      listen(offer);
+      setStep({ s: 'pairing', qr: await qrOf(linkUrl(offer.code)), replying: false, busy: null });
+      if (scanned) await onScan(scanned);
     } catch (e) {
       fail(e);
     }
   };
 
-  const join = async (code: string) => {
-    setStep({ s: 'joining' });
-    try {
-      const raw = code.includes('#p2p=') ? decodeURIComponent(code.split('#p2p=')[1]) : code;
-      const link = await answerOffer(raw);
-      if (!link.local.candidates.length) throw new Error('This phone is not on any Wi-Fi or hotspot. Join the other phone’s hotspot first.');
-      setStep({ s: 'answer', link, qr: await qrOf(link.code) });
-      whenOpen(link, 180_000); // the first phone still has to scan
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const finish = async (link: Link, code: string) => {
-    try {
-      await acceptAnswer(link, code);
-      setStep({ s: 'waiting', link });
-      whenOpen(link, 30_000);
-    } catch (e) {
-      fail(e);
-    }
-  };
-
+  // Opened from the other phone's QR with the camera app: start and reply straight away.
   useEffect(() => {
-    if (joinCode) join(joinCode);
+    if (joinCode) start(joinCode);
   }, [joinCode]);
 
   // Once connected: send my status now and every 30 seconds
@@ -156,55 +180,36 @@ export function NearbyScreen({ joinCode, onClose }: { joinCode?: string; onClose
       {step.s === 'intro' && (
         <div className="section">
           <ol className="steps">
-            <li><strong>One phone turns on its Wi-Fi hotspot</strong> (Settings, then Hotspot). It works with no signal.</li>
+            <li><strong>One phone turns on its hotspot</strong> (pull down the quick settings, tap Hotspot). It works with no signal.</li>
             <li><strong>The other phone joins that hotspot</strong> in its Wi-Fi settings.</li>
-            <li>Both open SnowHelp. One presses <strong>Start</strong>, the other presses <strong>Join</strong> and scans.</li>
+            <li><strong>Both press Connect</strong>, then point one phone&rsquo;s camera at the other&rsquo;s screen, and then the other way round.</li>
           </ol>
-          <button className="btn btn-wide" onClick={start}>Start: show my code</button>
-          <button className="btn btn-wide btn-ghost" onClick={() => setStep({ s: 'scan' })}>Join: scan the other phone</button>
+          <button className="btn btn-wide" onClick={() => start()}>Connect</button>
         </div>
       )}
 
       {step.s === 'making' && <p className="section">Getting this phone ready…</p>}
 
-      {step.s === 'scan' && (
-        <div className="section">
-          <p><strong>Scan the code on the phone that pressed Start.</strong></p>
-          <QrScanner onCode={join} onCancel={() => setStep({ s: 'intro' })} />
-        </div>
-      )}
-      {step.s === 'joining' && <p className="section">Reading the other phone’s code…</p>}
-
-      {step.s === 'offer' && !step.scanning && (
+      {step.s === 'pairing' && (
         <div className="section center">
-          <p><strong>1. Let the other phone scan this.</strong></p>
-          <img className="qr" src={step.qr} alt="Connection code for the other phone" />
-          <p className="small muted">They can scan it in SnowHelp (Join), or with their camera app.</p>
-          <button className="btn btn-wide" onClick={() => setStep({ ...step, scanning: true })}>2. Now scan their code</button>
+          <p>
+            <strong>{step.replying
+              ? 'Now let the other phone scan this.'
+              : 'Point this camera at the other phone\u2019s screen, or let it scan this one.'}</strong>
+          </p>
+          <img className="qr" src={step.qr} alt={step.replying ? 'Reply code for the other phone' : 'Connection code for the other phone'} />
+          {step.busy && <p className="small">{step.busy}</p>}
+          <p className="small muted">You connect as soon as each phone has scanned the other once.</p>
+          <QrScanner continuous onCode={onScan} />
         </div>
       )}
-      {step.s === 'offer' && step.scanning && (
-        <div className="section">
-          <p><strong>2. Scan the code now showing on the other phone.</strong></p>
-          <QrScanner onCode={(c) => finish(step.link, c)} onCancel={() => setStep({ ...step, scanning: false })} />
-        </div>
-      )}
-
-      {step.s === 'answer' && (
-        <div className="section center">
-          <p><strong>Show this to the first phone</strong> and let it scan. You will connect when it does.</p>
-          <img className="qr" src={step.qr} alt="Reply code for the first phone" />
-        </div>
-      )}
-
-      {step.s === 'waiting' && <p className="section">Connecting… keep both phones on the same hotspot.</p>}
 
       {step.s === 'failed' && (
         <div className="section" role="alert">
           <p className="error-text"><strong>{step.msg}</strong></p>
           {step.detail && <p className="small muted">{step.detail}</p>}
           <p className="small">Check that both phones are on the same hotspot, keep the screens on, and try again.</p>
-          <button className="btn btn-wide" onClick={() => { linkRef.current?.pc.close(); setStep({ s: 'intro' }); }}>Start again</button>
+          <button className="btn btn-wide" onClick={() => { closeAll(); setStep({ s: 'intro' }); }}>Start again</button>
         </div>
       )}
 
