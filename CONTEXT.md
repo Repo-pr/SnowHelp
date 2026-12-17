@@ -114,6 +114,14 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - **Spot words** (feature 20): own reversible 3-word encoding, ~5 m cells over 6–38°N, 66–98°E, offline, 8 tests. *(done)*
 - Tests: 94 backend + 8 frontend.
 
+### 2026-12-17: Phase 4 (rest of Tier 1)
+- **Survive tab** (new 5th tab, works offline): *(done)*
+  - Feature 17, **CO alarm**: says "switch the engine off" after 10 minutes of running and "check the exhaust pipe" every 30 minutes. Full-screen flashing alarm, beep and vibration, Wake Lock. Clock-based, so an alarm that came due while the app was closed rings when it reopens. Says plainly that phones may silence web apps when locked, so also set the phone's own alarm.
+  - Feature 16, **fuel calculator**: litres (or gauge position and tank size) minus a reserve, at Argonne National Laboratory idling rates "with load", running 10 minutes an hour. Answers "heat for about X".
+  - Feature 11, **survival guide**: snowed-in car, carbon monoxide, hypothermia, frostbite. Every line cites NWS, CDC, CDC NIOSH or NDMA (tested).
+- Feature 12, **dead-zone warning**: Roads tab (full) and My trip (short). Shows only gaps that TRAI measured in its drive tests (`data/coverage-gaps.json`). Today that is Leh (3 Ladakh routes, Aug 2026). Every other district says TRAI has not tested its roads, and SnowHelp doesn't guess. The offline cache half of feature 12 was done in phase 1. *(done)*
+- Tests: 94 backend + 28 frontend.
+
 **Daily operation:** nothing. The hourly Lambda reads DGRE avalanche alerts from NDMA SACHET, which AWS Sydney can reach. Optional backup: `npm run relay:dgre` in `backend/` from any computer in India (needs `aws login`).
 
 **Architecture now:** HTTP API → `getStatus` / `departure` / `listDistricts` / `trips` (incl. `/api/track`) Lambdas; maps from **Amazon Location Service** (API key restricted to the app); EventBridge every 5 min → `checkTrips` → SNS email; → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + NDMA SACHET alerts + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
@@ -148,3 +156,6 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - 2026-12-17: **Emergency numbers: only ones found on an official source.** J&K and Sikkim have no verified state number online, so the app says "use 112" there. 1070 is a state number (HP, Uttarakhand), not national.
 - 2026-12-17: **Satellite SOS is guidance only and marked "not available"**: Apple's and Google's lists do not include India.
 - 2026-12-17: SOS flash pattern is never faster than 2 changes per second (below the 3 Hz photosensitive-seizure threshold).
+- 2026-12-17: CO alarm runs the engine 10 minutes in each hour (NWS and CDC advice), with a separate exhaust-pipe check every 30 minutes. A 30-minute engine run, as first briefed, would go against that advice.
+- 2026-12-17: Fuel calculator uses Argonne idling rates "with load" (heater on): petrol up to ~2 L 1.1 L/h, small diesel 1.48 L/h, large engine 2.23 L/h, or the user's own figure.
+- 2026-12-17: Dead-zone data is official TRAI drive-test figures only. TRAI's tests for HP (Una–Mandi), J&K (Srinagar–Gulmarg/Pahalgam), Sikkim (NH 310) and Uttarakhand (Haridwar/Rishikesh) are not on roads in SnowHelp's districts, so they are left out rather than stretched to fit. OpenCelliD (crowd data, needs a sign-up) was not used.

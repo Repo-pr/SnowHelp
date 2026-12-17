@@ -34,6 +34,14 @@ Road data enters through the `RoadReportSource` interface in [`backend/src/sourc
   - The briefing's "1070 (disaster relief)" is a **state** number (HP, Uttarakhand), not national, so the app lists it per state.
 - **Satellite SOS availability** (checked 17 Dec 2026): India is not on Apple's list (https://support.apple.com/en-in/101573) or Google's Pixel Satellite SOS list (https://support.google.com/pixelphone/answer/7055029). The app says SnowHelp cannot use satellites and that these features do not work in India.
 - **Spot words list:** EFF Large Wordlist (7,776 words) by the Electronic Frontier Foundation, CC BY 3.0 US, https://www.eff.org/dice. Bundled as `frontend/src/lib/spotwords.json` (copied from the `eff-diceware-passphrase` npm package, ISC). The encoding itself is SnowHelp's own (docs/SPOT_WORDS.md).
+- **Survival guide** (checked 17 Dec 2026; every line in the app links its source):
+  - US National Weather Service, winter safety: https://www.weather.gov/safety/winter-during
+  - CDC, staying safe during a winter storm: https://www.cdc.gov/winter-weather/safety/stay-safe-during-after-a-winter-storm-safety.html
+  - CDC, carbon monoxide: https://www.cdc.gov/carbon-monoxide/about/index.html and CDC NIOSH: https://www.cdc.gov/niosh/carbon-monoxide/about/index.html
+  - CDC, avoid, spot and treat frostbite (PDF): https://www.cdc.gov/winter-weather/media/pdf/avoid-spot-treat-frostbite.pdf
+  - NDMA, cold wave: https://ndma.gov.in/Resources/awareness/Cold_Wave
+- **Fuel use while idling:** Argonne National Laboratory idling worksheet, "with load" figures (0.29 / 0.39 / 0.59 US gal/h): https://www.anl.gov/sites/www/files/2018-02/idling_worksheet.pdf
+- **Mobile signal gaps (dead-zone warning):** TRAI independent drive test, Ladakh, 17–21 Aug 2026, released 30 Oct 2026: https://pib.gov.in/PressReleasePage.aspx?PRID=2330377. Percentages are worked out from the published sample counts, stored in `data/coverage-gaps.json`. Other TRAI tests checked but not on roads in our districts: HP Una–Mandi (https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2341750), Sikkim NH 310 to Nathu La (https://www.pib.gov.in/PressReleasePage.aspx?PRID=2280639), J&K Srinagar–Gulmarg/Pahalgam (TRAI press release 110 of 2026).
 - **District reference points:** approximate public coordinates of the named towns or passes, used only to request the weather forecast.
 
 ## Libraries

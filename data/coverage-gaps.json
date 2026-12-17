@@ -1,0 +1,28 @@
+{
+  "_about": "REFERENCE DATA (not demo data). Mobile signal gaps measured by TRAI (Telecom Regulatory Authority of India) independent drive tests, copied from TRAI's press releases on pib.gov.in. coverage_gap_pct = share of drive-test readings where signal was below TRAI's minimum (below -110 dBm for 4G/5G, -90 dBm for 3G, -85 dBm for 2G), worked out from the published sample counts (poor samples / total samples). Only routes inside a SnowHelp district are listed. A district with no entry has no published TRAI highway test: SnowHelp says so and does not guess.",
+  "demo_data": false,
+  "checked_on": "2026-12-17",
+  "tests": [
+    {
+      "district": "leh",
+      "source": "TRAI independent drive test, Ladakh, 17-21 Aug 2026 (press release 30 Oct 2026)",
+      "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=2330377",
+      "tested": "2026-08",
+      "routes": [
+        {
+          "name": "Leh to Nubra Valley (via Khardung La)",
+          "samples": { "Airtel": [4040, 11146], "BSNL": [3361, 11313], "Jio": [3530, 9209] }
+        },
+        {
+          "name": "Nubra Valley to Pangong",
+          "samples": { "Airtel": [4950, 12272], "BSNL": [3203, 12041], "Jio": [5105, 9930] }
+        },
+        {
+          "name": "Sakti to Sangam (via Karu, Thiksey, Shey)",
+          "samples": { "Airtel": [800, 6295], "BSNL": [2140, 6252], "Jio": [893, 5597] }
+        }
+      ],
+      "note": "Vi (Vodafone Idea) was not tested on these routes."
+    }
+  ]
+}

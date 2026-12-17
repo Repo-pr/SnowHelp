@@ -4,6 +4,8 @@ import { TripScreen } from './components/TripScreen';
 import { TrackPage } from './components/TrackPage';
 import { StrandedScreen } from './components/StrandedScreen';
 import { NumbersScreen } from './components/NumbersScreen';
+import { SurvivalScreen } from './components/SurvivalScreen';
+import { SignalWarning } from './components/SignalWarning';
 import { RelayPage } from './components/RelayPage';
 import { loadCurrent } from './lib/distress';
 import { currentPosition } from './location';
@@ -34,7 +36,7 @@ export default function App() {
   const track = hash.match(/^#track=([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/);
   const relay = hash.match(/^#relay=([A-Za-z0-9_-]+)$/);
 
-  const [tab, setTab] = useState<'roads' | 'trip' | 'sos' | 'numbers'>(() =>
+  const [tab, setTab] = useState<'roads' | 'trip' | 'sos' | 'survive' | 'numbers'>(() =>
     loadCurrent() ? 'sos' : loadTrip()?.trip.status === 'active' ? 'trip' : 'roads',
   );
   const [saved, setSaved] = useState<SavedTrip | null>(loadTrip);
@@ -134,6 +136,9 @@ export default function App() {
         <button className={`tab-sos ${tab === 'sos' ? 'on' : ''}`} onClick={() => setTab('sos')} aria-current={tab === 'sos'}>
           SOS
         </button>
+        <button className={tab === 'survive' ? 'on' : ''} onClick={() => setTab('survive')} aria-current={tab === 'survive'}>
+          Survive
+        </button>
         <button className={tab === 'numbers' ? 'on' : ''} onClick={() => setTab('numbers')} aria-current={tab === 'numbers'}>
           Numbers
         </button>
@@ -145,12 +150,17 @@ export default function App() {
         <main className="trip-wrap sos-wrap">
           <StrandedScreen online={online} />
         </main>
+      ) : tab === 'survive' ? (
+        <main className="trip-wrap">
+          <SurvivalScreen />
+        </main>
       ) : tab === 'numbers' ? (
         <main className="trip-wrap">
           <NumbersScreen />
         </main>
       ) : tab === 'trip' ? (
         <main className="trip-wrap">
+          {slug && <SignalWarning slug={slug} compact />}
           <TripScreen
             saved={saved}
             online={online}
@@ -188,6 +198,7 @@ export default function App() {
         {slug && load.state !== 'error' && (
           <div className="col-side">
             <TripPlanner slug={slug} online={online} />
+            {load.state === 'ready' && <SignalWarning slug={slug} />}
           </div>
         )}
       </main>

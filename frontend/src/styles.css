@@ -416,3 +416,42 @@ h2.inline { display: inline; }
 .dial-name { font-weight: 700; }
 @media (min-width: 900px) { .numbers { grid-template-columns: 1fr 1fr; } }
 .spot-input { font: inherit; font-size: 1.1rem; padding: 10px; width: 100%; border: 2px solid var(--line); border-radius: 10px; }
+
+/* ---------- Survive tab: CO alarm, fuel, guide ---------- */
+@media (max-width: 420px) { .tabs { padding: 0 4px; gap: 0; } .tabs button { font-size: 0.92rem; padding: 12px 2px; } }
+.co-status { border-radius: 12px; padding: 12px 14px; margin: 8px 0 10px; color: #fff; }
+.co-status.co-on { background: var(--sos); }
+.co-status.co-off { background: var(--navy); }
+.co-status .plan-label { opacity: 0.85; }
+.co-big { font-size: 1.6rem; font-weight: 900; line-height: 1.2; }
+.co-alarm {
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 24px; text-align: center; background: var(--closed); color: #fff;
+  animation: co-flash 1s steps(1) infinite; /* 1 change a second: well under the 3-per-second seizure level */
+}
+@keyframes co-flash { 50% { background: #7f1010; } }
+@media (prefers-reduced-motion: reduce) { .co-alarm { animation: none; } }
+.co-alarm-title { font-size: 2.2rem; font-weight: 900; line-height: 1.1; }
+.co-alarm p { font-size: 1.2rem; max-width: 520px; margin: 0; }
+.co-alarm-btn {
+  width: min(100%, 420px); min-height: 80px; border: 0; border-radius: 18px; background: #fff; color: #000;
+  font-size: 1.5rem; font-weight: 900; cursor: pointer;
+}
+.fuel-result { background: #eaf4ec; border: 2px solid var(--open); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+.fuel-result .co-big { color: var(--open); }
+.guide { border: 2px solid var(--line); border-radius: 12px; margin: 10px 0; background: #fff; }
+.guide summary { cursor: pointer; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; list-style: none; }
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after { content: 'Open ▾'; font-size: 0.85rem; color: #0b57d0; font-weight: 700; }
+.guide[open] summary::after { content: 'Close ▴'; }
+.guide-title { font-weight: 900; font-size: 1.1rem; }
+.guide-gist { font-size: 0.95rem; color: var(--muted); }
+.guide-block { padding: 0 14px 10px; }
+.guide-block h3 { font-size: 1rem; margin: 6px 0; }
+.guide-block ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.guide-src { font-size: 0.8rem; color: var(--muted); }
+
+/* Dead-zone warning */
+.signal h2 { font-size: 1.05rem; }
+.signal-routes { padding-left: 1.1rem; margin: 0.4rem 0; }
+.signal-routes li { margin: 0.35rem 0; line-height: 1.4; }

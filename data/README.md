@@ -6,3 +6,9 @@ Every file here is either:
 - **reference data**: real, sourced facts (for example district coordinates or emergency numbers), each with its source and the date it was checked.
 
 Nothing in this folder is presented as live official data.
+
+## Files
+
+- `districts.json`: reference data, the districts SnowHelp covers.
+- `demo-roads.json`: **demo data**, hand-entered road scenarios.
+- `coverage-gaps.json`: reference data, mobile signal gaps measured by TRAI drive tests (source and date inside).
