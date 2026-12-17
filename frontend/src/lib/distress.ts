@@ -158,7 +158,7 @@ export function messageText(p: DistressPayload): string {
   const loc = p.location;
   return [
     `SOS ${p.name} STRANDED`,
-    loc ? `GPS ${loc.lat},${loc.lon} (±${loc.accuracy_m}m) ${ist(loc.at)}` : 'GPS: no fix',
+    loc ? `GPS ${loc.lat},${loc.lon} (+/-${loc.accuracy_m}m) ${ist(loc.at)}` : 'GPS: no fix',
     ...(p.spot ? [`Spot words: ${p.spot}`] : []),
     `People ${p.people}. ${inj.length ? `Injured: ${inj.join(', ')}` : 'No injuries'}. Fuel ${p.fuel.replace('_', ' ')}.`,
     ...(p.note ? [p.note] : []),
@@ -238,4 +238,10 @@ export async function checkReceived(id: string): Promise<{ received: boolean; no
  * without it, QR scanners treat the text as a search and open google.com. */
 export function mapsLink(lat: number, lon: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lon}`;
+}
+
+/** QR in the standard SMSTO format. Phone cameras (Android and iPhone) offer to open the
+ * messaging app with this text typed in; the person who scanned still presses Send. */
+export function smsQr(number: string | undefined, text: string): string {
+  return `SMSTO:${(number ?? '').replace(/[^\d+]/g, '')}:${text}`;
 }

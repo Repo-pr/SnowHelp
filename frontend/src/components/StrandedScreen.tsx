@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   FUEL_OPTIONS, INJURY_OPTIONS, buildPayload, checkReceived, getFix, hasBackgroundSync, lastFix, loadCurrent, loadSettings,
-  messageText, relayUrl, saveCurrent, saveSettings, sendDistress, smsLink, type CurrentDistress, type LayerState, type SosSettings,
+  messageText, relayUrl, smsQr, saveCurrent, saveSettings, sendDistress, smsLink, type CurrentDistress, type LayerState, type SosSettings,
 } from '../lib/distress';
 import { SosBeacon, type BeaconReport } from './SosBeacon';
 import { SatelliteGuide } from './SatelliteGuide';
@@ -242,7 +242,7 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
   const send = current.send as CurrentDistress['send'] & { queued?: boolean };
   const text = messageText(p);
   const [smsOpened, setSmsOpened] = useState(false);
-  const [qrMode, setQrMode] = useState<'text' | 'link'>('text');
+  const [qrMode, setQrMode] = useState<'sms' | 'text' | 'link'>('sms');
   const [qr, setQr] = useState<string | null>(null);
   const [beacon, setBeacon] = useState<{ light: boolean; sound: boolean } | null>(null);
   const [light, setLight] = useState(true);
@@ -251,10 +251,10 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    QRCode.toDataURL(qrMode === 'text' ? text : relayUrl(p), { errorCorrectionLevel: 'M', margin: 2, width: 360 })
+    QRCode.toDataURL(qrMode === 'sms' ? smsQr(settings.smsNumbers[0], text) : qrMode === 'text' ? text : relayUrl(p), { errorCorrectionLevel: 'M', margin: 2, width: 360 })
       .then(setQr)
       .catch(() => setQr(null));
-  }, [qrMode, text, p]);
+  }, [qrMode, text, p, settings.smsNumbers]);
 
   const bState: LayerState = send.state === 'queued' ? 'queued' : send.queued && send.state === 'worked' ? 'worked' : send.state === 'worked' ? 'idle' : send.state === 'failed' ? 'unsupported' : 'idle';
   const loc = p.location;
@@ -339,13 +339,16 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
         <Layer n="d" title="QR code for a passing vehicle" state={qr ? 'ready' : 'unsupported'}>
           <p className="small">Show this to anyone who passes. They scan it with their phone camera and carry your message out. No network needed to show it.</p>
           <div className="seg">
+            <button className={qrMode === 'sms' ? 'on' : ''} onClick={() => setQrMode('sms')}>Text message</button>
             <button className={qrMode === 'text' ? 'on' : ''} onClick={() => setQrMode('text')}>Plain text</button>
             <button className={qrMode === 'link' ? 'on' : ''} onClick={() => setQrMode('link')}>SnowHelp link</button>
           </div>
           {qr && <img className="qr" src={qr} alt="QR code with your SOS message" />}
           <p className="source">
-            {qrMode === 'text'
-              ? 'Plain text: readable on any phone, even with no signal. They can then call 112 or forward it.'
+            {qrMode === 'sms'
+              ? `Text message: their camera offers to open Messages with your SOS already typed${settings.smsNumbers[0] ? `, addressed to ${settings.smsNumbers[0]}` : ''}. They press Send once they have signal. Works with the built-in camera on Android and iPhone.`
+              : qrMode === 'text'
+              ? 'Plain text: their camera shows the words to read or copy. Some cameras (iPhone) show nothing for plain text; use Text message for those.'
               : 'Link: when their phone has signal, it opens a SnowHelp page that sends your SOS to your contacts and helps them call 112.'}
           </p>
         </Layer>
