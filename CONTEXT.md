@@ -74,7 +74,7 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 
 **Tier 2:** 4 Background Sync auto-send · 6 QR emergency relay · 10 Satellite SOS guidance (guidance only) · 13 Avalanche golden-hour countdown · 18 Hypothermia/frostbite risk calculator · 19 Pressure-drop storm warning (server-side Open-Meteo) · 20 Spot words (our own reversible offline encoding, not what3words)
 
-**Tier 3, stretch:** 7 BLE mesh (Chrome Android, foreground only) · 8 WebRTC local P2P · 14 Route subscription + SNS alerts · 15 Crowd reports (unverified, labelled)
+**Tier 3, stretch:** 7 BLE mesh (Chrome Android, foreground only; built as an experimental screen, a browser cannot make a mesh) · 8 WebRTC local P2P · 14 Route subscription + SNS alerts · 15 Crowd reports (unverified, labelled). All four built in Phase 5 behind feature switches.
 
 **Ruled out, do not suggest again:** Web NFC, WiFi Direct, direct satellite APIs, auto-SOS to authorities.
 
@@ -127,6 +127,16 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - **Storm warning fix (17 Dec, after the first deploy):** the live API said "warning" for Leh (7.5 hPa in 3 h from 2 PM). The raw rule counted the normal afternoon pressure dip. It now subtracts the usual 3-hour change for that hour of day, learned from 7 past days (`past_days=7`) plus the 3 forecast days. New additive fields `usual_fall_hpa_3h`, `beyond_usual_hpa_3h`. Deployed 17 Dec 20:41 IST: all 6 districts now `none` (Leh: 7.5 hPa fall, 5.1 usual, 2.4 beyond).
 - Tests: 103 backend + 41 frontend.
 
+### 2026-12-17: Phase 5 (Tier 3 extras, each behind a feature switch)
+- Before starting: Tier 1 and 2 checked against the live API (all 6 districts, departure, input errors) and all tests. Nothing found broken. Not yet checked on a phone: the phase 3 checklist (distress email, Background Sync, SMS, flashlight and beacon, QR relay).
+- **Feature switches:** backend parameters `CrowdReports` and `RouteAlerts` (`on`/`off`), frontend `VITE_FLAG_*` and a `localStorage` override; each screen in its own error boundary (docs/API.md, "Feature switches").
+- Feature 15, **crowd reports**: `GET`/`POST /api/reports`, new DynamoDB table `snowhelp-Community`. Kinds (blocked, snow, ice, landslide, stuck, open, other), 140-character note, no links or phone numbers, 3 an hour per phone and 20 per network. Shown in a separate dashed card marked "Unverified" under the verdict; also in `status.reports` (one line per kind, count of phones). Never changes the verdict. *(done, needs `sam deploy`)*
+- Feature 14, **route alerts**: `POST /api/watch` for a district or a route (`data/routes.json`), email only through the existing SNS topic. `checkWatches` every 15 minutes compares each district's verdict with the last one and emails on a change. Stop link with a confirm button. *(done, needs `sam deploy`)*
+- Feature 8, **phone to phone (WebRTC)**: SOS tab → "No signal, someone nearby?". One phone shares its hotspot; the phones swap two QR codes (no server, no internet) and then share name, people, injuries, fuel, GPS, spot words and short messages every 30 s, with distance and direction. Not testable here: needs two phones. *(built, untested on phones)*
+- Feature 7, **Bluetooth (experimental)**: a browser can connect to a Bluetooth device but cannot advertise, so two phones running SnowHelp can't find each other and a mesh is impossible. The screen says so, checks whether Bluetooth is available and lists nearby devices; it is labelled experimental and is not a way to call for help. *(experimental, as briefed)*
+- Two-device test plans: `docs/PHONE_TEST_PHASE5.md`.
+- Tests: 121 backend + 55 frontend. `cfn-lint` clean.
+
 **Daily operation:** nothing. The hourly Lambda reads DGRE avalanche alerts from NDMA SACHET, which AWS Sydney can reach. Optional backup: `npm run relay:dgre` in `backend/` from any computer in India (needs `aws login`).
 
 **Architecture now:** HTTP API → `getStatus` / `departure` / `listDistricts` / `trips` (incl. `/api/track`) Lambdas; maps from **Amazon Location Service** (API key restricted to the app); EventBridge every 5 min → `checkTrips` → SNS email; → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + NDMA SACHET alerts + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
@@ -167,3 +177,10 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - 2026-12-17: Cold risk is raised one level for wet clothes or wind over 50 km/h. SnowHelp's own rule, based on Environment Canada's notes; stated on screen.
 - 2026-12-17: Storm warning uses Met Office pressure tendency terms (3.6 / 6.0 hPa in 3 hours) over the next 48 hours, applied to the fall beyond the usual daily change for that hour (median of 7 past + 3 forecast days; our own correction after Sen 1951). Additive only; the verdict rules are unchanged.
 - 2026-12-17: Dead-zone data is official TRAI drive-test figures only, not "approximate" stretches: approximate stretches would be invented data. TRAI's tests for HP (Una–Mandi), J&K (Srinagar–Gulmarg/Pahalgam), Sikkim (NH 310) and Uttarakhand (Haridwar/Rishikesh) are not on roads in SnowHelp's districts, so they are left out rather than stretched to fit. OpenCelliD (crowd data, needs a sign-up) was not used.
+- 2026-12-17: **Phase 5 features sit behind switches** (backend SAM parameters, frontend build flags) and error boundaries, so a failure in an extra can't break Tier 1 or 2. `status.reports` gives up after 1.5 s and returns `[]`.
+- 2026-12-17: **One `snowhelp-Community` table** for reports, rate-limit counters and route watches (keys `report#`, `limit#`, `watch#`), with TTL. Only hashes of device ids and IPs are stored.
+- 2026-12-17: **Crowd reports refuse links and phone numbers** and are capped per phone and per network: a public board on a safety app is an easy target for spam and scams.
+- 2026-12-17: **Route alerts ignore `unknown`.** A missing source would otherwise send "now unknown" and then "open again" mails. Checker runs every 15 minutes (the brief's limit). Routes list only covered districts; the rest are named as not covered.
+- 2026-12-17: **Stop links need a button press**, because mail scanners open links automatically.
+- 2026-12-17: **WebRTC with no server at all:** no STUN or TURN, host addresses only, offer and answer squeezed into short QR codes and rebuilt on the other phone. The app asks for camera access first (it needs it to scan anyway), because Chrome hides the phone's local address until a camera or microphone permission is given.
+- 2026-12-17: **BLE is experimental, not a mesh.** Web Bluetooth has no advertising (peripheral) role and its scanning API is behind a flag, so phones can't discover each other. We say so rather than fake it.

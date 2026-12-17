@@ -14,6 +14,12 @@ import { EmergencyBar } from './components/EmergencyBar';
 import { DistrictPicker } from './components/DistrictPicker';
 import { VerdictCard } from './components/VerdictCard';
 import { TripPlanner } from './components/TripPlanner';
+import { FeatureBoundary } from './components/FeatureBoundary';
+import { CrowdReports } from './components/CrowdReports';
+import { RouteAlerts } from './components/RouteAlerts';
+import { NearbyScreen } from './components/NearbyScreen';
+import { BleScreen } from './components/BleScreen';
+import { isOn } from './lib/flags';
 
 type Load =
   | { state: 'idle' }
@@ -35,9 +41,10 @@ export default function App() {
   }, []);
   const track = hash.match(/^#track=([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/);
   const relay = hash.match(/^#relay=([A-Za-z0-9_-]+)$/);
+  const p2pJoin = hash.match(/^#p2p=(.+)$/);
 
-  const [tab, setTab] = useState<'roads' | 'trip' | 'sos' | 'survive' | 'numbers'>(() =>
-    loadCurrent() ? 'sos' : loadTrip()?.trip.status === 'active' ? 'trip' : 'roads',
+  const [tab, setTab] = useState<'roads' | 'trip' | 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble'>(() =>
+    p2pJoin && isOn('p2p') ? 'nearby' : loadCurrent() ? 'sos' : loadTrip()?.trip.status === 'active' ? 'trip' : 'roads',
   );
   const [saved, setSaved] = useState<SavedTrip | null>(loadTrip);
   const savedRef = useRef(saved);
@@ -133,7 +140,7 @@ export default function App() {
         <button className={tab === 'trip' ? 'on' : ''} onClick={() => setTab('trip')} aria-current={tab === 'trip'}>
           My trip{saved && saved.trip.status !== 'safe' && <span className="dot" aria-label="(active)" />}
         </button>
-        <button className={`tab-sos ${tab === 'sos' ? 'on' : ''}`} onClick={() => setTab('sos')} aria-current={tab === 'sos'}>
+        <button className={`tab-sos ${tab === 'sos' || tab === 'nearby' || tab === 'ble' ? 'on' : ''}`} onClick={() => setTab('sos')} aria-current={tab === 'sos'}>
           SOS
         </button>
         <button className={tab === 'survive' ? 'on' : ''} onClick={() => setTab('survive')} aria-current={tab === 'survive'}>
@@ -146,9 +153,35 @@ export default function App() {
 
       {!online && <div className="offline-banner">You are offline. Showing saved information.</div>}
 
-      {tab === 'sos' ? (
+      {tab === 'nearby' ? (
+        <main className="trip-wrap">
+          <FeatureBoundary name="Phone to phone">
+            <NearbyScreen
+              joinCode={p2pJoin ? decodeURIComponent(p2pJoin[1]) : undefined}
+              onClose={() => { if (p2pJoin) history.replaceState(null, '', location.pathname); setTab('sos'); }}
+            />
+          </FeatureBoundary>
+        </main>
+      ) : tab === 'ble' ? (
+        <main className="trip-wrap">
+          <FeatureBoundary name="Bluetooth">
+            <BleScreen onClose={() => setTab('sos')} />
+          </FeatureBoundary>
+        </main>
+      ) : tab === 'sos' ? (
         <main className="trip-wrap sos-wrap">
           <StrandedScreen online={online} />
+          {(isOn('p2p') || isOn('ble')) && (
+            <section className="card section">
+              <h2>No signal, someone nearby?</h2>
+              {isOn('p2p') && (
+                <button className="btn btn-wide" onClick={() => setTab('nearby')}>Phone to phone over a hotspot</button>
+              )}
+              {isOn('ble') && (
+                <button className="btn btn-wide btn-ghost" onClick={() => setTab('ble')}>Bluetooth (experimental)</button>
+              )}
+            </section>
+          )}
         </main>
       ) : tab === 'survive' ? (
         <main className="trip-wrap">
@@ -193,12 +226,22 @@ export default function App() {
             onRefresh={() => refresh(slug)}
           />
         )}
+        {load.state === 'ready' && isOn('crowdReports') && (
+          <FeatureBoundary name="Traveller reports">
+            <CrowdReports slug={slug} online={online} />
+          </FeatureBoundary>
+        )}
         </div>
 
         {slug && load.state !== 'error' && (
           <div className="col-side">
             <TripPlanner slug={slug} online={online} />
             {load.state === 'ready' && <SignalWarning slug={slug} />}
+            {load.state === 'ready' && isOn('routeAlerts') && (
+              <FeatureBoundary name="Email alerts">
+                <RouteAlerts slug={slug} districtName={load.status.district} online={online} />
+              </FeatureBoundary>
+            )}
           </div>
         )}
       </main>

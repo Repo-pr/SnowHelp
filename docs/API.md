@@ -74,7 +74,7 @@ Returns the travel verdict for one district on one date. How the verdict is deci
 - `verdict` is exactly one of `open | caution | closed | unknown`.
 - `avalanche` is `null` when no DGRE bulletin is valid at that time. `forecast` is `null` when no current forecast exists. `roads` is `[]` when there is no road report.
 - `coverage.note` explains anything missing. Demo data is labelled in `roads[].source`, `roads[].demo_data`, the top-level `demo_data` and `coverage.note`.
-- `reports` holds unverified user reports, always kept separate from official data (empty until the crowd-reports feature is built).
+- `reports` holds unverified traveller reports, always kept separate from official data and never used for the verdict. Filled since Phase 5 (17 Dec 2026): one entry per kind of report in the last 24 hours, newest first, `{ "text": "Road blocked", "verified": false, "count": 2, "at": "...", "kind": "blocked" }`. `text` is the kind's label (the free notes are only in `GET /api/reports`), `count` is how many different phones reported it, `kind` is additive. Empty when crowd reports are switched off or cannot be read in 1.5 s, so the verdict never waits on them.
 
 **Additive fields** (added 17 Dec 2026; the original contract fields are unchanged): `date`, `avalanche.danger_level`, `avalanche.above_m`, `roads[].demo_data`, the forecast fields `snowfall_cm_24h`, `temp_min_c`, `wind_max_kmh`, `pressure_change_hpa_24h` and `as_of`, the top-level `demo_data`, and `ref_point`.
 
@@ -230,6 +230,40 @@ Emails go through the same SNS topic as trip alerts: only contacts who have conf
 ### `GET /api/distress/{id}` (added 17 Dec 2026)
 Delivery status only, no personal data: `{ "id", "received": true, "received_at", "notified" }`, or `404 { "received": false }`. The app uses it to show "delivered" after an offline message is sent by Background Sync.
 
+### `GET /api/reports?district=<slug>` and `POST /api/reports` (added 17 Dec 2026, feature 15): crowd reports
+
+Unverified reports from travellers. They never change `verdict`, and the app shows them in their own card marked "Unverified".
+
+`GET` returns `{ "district", "verified": false, "note", "summary": [...same as status.reports], "reports": [{ "id", "kind", "label", "text", "at", "verified": false }] }`, newest first, last 24 hours (stored 7 days, then deleted by TTL).
+
+`POST` body: `{ "district": "leh", "kind": "blocked", "text": "optional, max 140 characters", "device": "<random id the app keeps>" }`.
+
+- `kind` is one of `blocked`, `snow`, `ice`, `landslide`, `stuck`, `open`, `other` (`other` needs text).
+- Text with a link or a phone number is refused, so reports can't be used for spam or scams.
+- Limits: 3 reports an hour per phone, 20 an hour per network (IP). Over the limit: `429` with a plain message.
+- Only a hash of the device id and of the IP is stored, never the raw values.
+- `201 { "report", "note" }`; `400` for bad input; `404` when the feature is switched off.
+
+### `POST /api/watch` (added 17 Dec 2026, feature 14): email me when the verdict changes
+
+Body: `{ "email": "a@b.com", "district": "leh" }` or `{ "email", "route": "manali-leh" }`, plus `"device"`. Routes are listed in `data/routes.json`; a route only watches the districts SnowHelp covers on it (`not_covered` lists the rest).
+
+- Uses the same SNS topic and one-subscription-per-email filter as trip alerts. A new email address gets AWS's "Confirm subscription" mail first; nothing arrives until it is confirmed.
+- Limits: 5 a hour per phone, 20 per network.
+- `201 { "id", "watching", "districts", "email_state": "confirmed" | "pending", "note" }`.
+
+### `GET` and `POST /api/watch/{id}/off?k=<key>`: stop alerts
+
+The link at the bottom of every alert. `GET` shows a page with a "Stop alerts" button; only the `POST` from that button stops them, because mail scanners open links on their own. A wrong key changes nothing.
+
+### Feature switches
+
+Each Phase 5 feature can be switched off without touching the rest.
+
+- Backend: `sam deploy --parameter-overrides CrowdReports=off RouteAlerts=off` (either one). Switched-off endpoints return `404`, `status.reports` is `[]`, and the checker does nothing.
+- Frontend: `VITE_FLAG_CROWD_REPORTS`, `VITE_FLAG_ROUTE_ALERTS`, `VITE_FLAG_P2P`, `VITE_FLAG_BLE` set to `off` in `frontend/.env.production.local`, then `.\deploy.ps1`. On one phone for testing: in the browser console, `localStorage.setItem('snowhelp:flags', '{"ble":false}')`.
+- Each feature's screen sits inside its own error boundary, so if it crashes the rest of the app keeps working.
+
 ## Background jobs (not HTTP endpoints)
 
 **`IngestFunction`** runs every hour (EventBridge schedule) and can be run by hand. It pulls the DGRE bulletin (today's and yesterday's, if not already stored), the road reports and the Open-Meteo forecasts into DynamoDB, and returns a summary such as `["avalanche 2026-12-16: bulletin 2026-27/45 saved for 6 districts", ...]`.
@@ -239,3 +273,8 @@ Delivery status only, no personal data: `{ "id", "received": true, "received_at"
 2. **Claim** each one with a conditional write: `active → alerting`, only if it is still active and due. If two runs overlap, only one claim succeeds, so only one alert is sent.
 3. Email every contact (SNS, one message each, filtered to that address), then mark the trip `alerted`.
 4. If sending fails, the trip stays `alerting`. Ten minutes later the claim counts as stale and the next run retries, because a lost alert is worse than a late one.
+
+### `checkWatches`: every 15 minutes (feature 14)
+1. For each district with at least one watch, build today's verdict exactly as `GET /api/status` does.
+2. Compare it with the verdict saved at the last run. An `unknown` verdict is never alerted on and never saved, so a missing data source can't cause a flood of "now unknown / now open again" mails.
+3. On a real change (for example `caution` → `closed`), email each watcher through SNS, with a "Stop these alerts" link. The first run for a district only saves the verdict.

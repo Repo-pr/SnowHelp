@@ -1,6 +1,8 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { findDistrict } from '../lib/districts';
 import { json } from '../lib/http';
+import { listReports } from '../lib/communityStore';
+import { SHOW_HOURS, summarise } from '../lib/reports';
 import { buildStatus } from '../lib/status';
 import { loadDistrict } from '../lib/store';
 import { isValidDate, isValidSlug, todayIst } from '../lib/time';
@@ -22,5 +24,26 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   }
 
   const records = await loadDistrict(slug);
-  return json(200, buildStatus(district, date, records));
+  const status = buildStatus(district, date, records);
+  status.reports = await crowdSummary(slug);
+  return json(200, status);
+}
+
+/**
+ * Unverified crowd reports, summarised (feature 15). Behind the CrowdReports switch.
+ * Any failure or a slow answer gives an empty list: the verdict never waits on this.
+ */
+async function crowdSummary(slug: string): Promise<unknown[]> {
+  if (process.env.REPORTS_ENABLED !== 'on' || !process.env.COMMUNITY_TABLE) return [];
+  const now = Date.now();
+  try {
+    const reports = await Promise.race([
+      listReports(slug, new Date(now - SHOW_HOURS * 3_600_000).toISOString()),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('reports timed out')), 1500)),
+    ]);
+    return summarise(reports, now);
+  } catch (e) {
+    console.warn('crowd reports skipped:', (e as Error).message);
+    return [];
+  }
 }

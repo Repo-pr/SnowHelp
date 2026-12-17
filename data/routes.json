@@ -1,0 +1,70 @@
+{
+  "_about": "REFERENCE DATA (not demo data). Named hill roads for route alerts. Each route lists only the SnowHelp districts it passes through, in travel order. Districts SnowHelp does not cover are listed in not_covered: SnowHelp has no verdict for them and does not alert on them.",
+  "source": "The districts each national highway passes through (highway numbers per route below). Compiled 2026-12-17.",
+  "demo_data": false,
+  "routes": [
+    {
+      "id": "manali-leh",
+      "name": "Manali to Leh (Manali-Leh highway)",
+      "highway": "NH 3",
+      "districts": [
+        "lahaul-spiti",
+        "leh"
+      ],
+      "not_covered": [
+        "Kullu"
+      ]
+    },
+    {
+      "id": "srinagar-leh",
+      "name": "Srinagar to Leh (via Zoji La)",
+      "highway": "NH 1",
+      "districts": [
+        "ganderbal",
+        "leh"
+      ],
+      "not_covered": [
+        "Srinagar",
+        "Kargil"
+      ]
+    },
+    {
+      "id": "shimla-kaza",
+      "name": "Shimla to Kaza (via Kinnaur)",
+      "highway": "NH 5 and NH 505",
+      "districts": [
+        "shimla",
+        "lahaul-spiti"
+      ],
+      "not_covered": [
+        "Kinnaur"
+      ]
+    },
+    {
+      "id": "rishikesh-badrinath",
+      "name": "Rishikesh to Badrinath",
+      "highway": "NH 7",
+      "districts": [
+        "chamoli"
+      ],
+      "not_covered": [
+        "Dehradun",
+        "Tehri Garhwal",
+        "Pauri Garhwal",
+        "Rudraprayag"
+      ]
+    },
+    {
+      "id": "rishikesh-gangotri",
+      "name": "Rishikesh to Gangotri",
+      "highway": "NH 34",
+      "districts": [
+        "uttarkashi"
+      ],
+      "not_covered": [
+        "Dehradun",
+        "Tehri Garhwal"
+      ]
+    }
+  ]
+}

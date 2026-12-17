@@ -471,3 +471,29 @@ h2.inline { display: inline; }
 .storm { margin: 0.6rem 0 0; padding: 8px 10px; border-radius: 8px; background: #f2f5f8; font-size: 0.95rem; }
 .storm-watch { background: #fff1e0; }
 .storm-warning { background: #fde4e4; }
+
+/* ---------- Phase 5: crowd reports (always visibly separate from official data) ---------- */
+.card.crowd { border: 2px dashed #9aa4b2; box-shadow: none; background: #f7f8fa; }
+.tag-unverified {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+  background: #fff3cd; color: #7a5a00; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.5px; vertical-align: middle;
+  text-transform: uppercase;
+}
+.crowd-list { list-style: none; margin: 0; padding-top: 0; }
+.crowd-list li { padding: 8px 0; border-bottom: 1px solid #e3e6ea; }
+.crowd-list li:last-child { border-bottom: 0; }
+
+/* ---------- Phase 5: phone to phone and Bluetooth ---------- */
+.nearby .center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.nearby h3, .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.back { width: auto; margin: 0 0 10px; }
+.steps { padding-left: 1.2rem; margin: 0 0 14px; }
+.steps li { margin-bottom: 8px; }
+.ok-text { color: var(--open); }
+.peer { list-style: none; padding: 0; margin: 0; }
+.peer li { padding: 4px 0; }
+.scanner { display: flex; flex-direction: column; gap: 10px; }
+.scanner-video { width: 100%; max-height: 60vh; border-radius: 12px; background: #000; object-fit: cover; }
+.scanner textarea { width: 100%; font-family: monospace; font-size: 0.85rem; margin: 6px 0; }
+.msg-me { text-align: right; margin: 4px 0; }
+.msg-them { margin: 4px 0; }

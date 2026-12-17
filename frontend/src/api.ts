@@ -119,3 +119,36 @@ export function storeTrip(t: SavedTrip | null) {
   if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(t));
   else localStorage.removeItem(TRIP_KEY);
 }
+
+// ---------- Crowd reports (unverified, feature 15) ----------
+export interface CrowdReport {
+  id: string;
+  kind: string;
+  label: string;
+  text: string;
+  at: string;
+  verified: false;
+}
+export const REPORT_KINDS: { id: string; label: string }[] = [
+  { id: 'blocked', label: 'Road blocked' },
+  { id: 'snow', label: 'Heavy snow on the road' },
+  { id: 'ice', label: 'Ice or black ice' },
+  { id: 'landslide', label: 'Landslide or falling rocks' },
+  { id: 'stuck', label: 'Vehicles stuck' },
+  { id: 'open', label: 'Road open, traffic moving' },
+  { id: 'other', label: 'Other' },
+];
+export const reportsApi = {
+  list: (slug: string) =>
+    getJson<{ note: string; reports: CrowdReport[]; summary: { text: string; count: number; at: string }[] }>(
+      `/api/reports?district=${encodeURIComponent(slug)}`,
+    ),
+  add: (body: { district: string; kind: string; text: string; device: string }) =>
+    send<{ report: CrowdReport }>('POST', '/api/reports', body),
+};
+
+// ---------- Route alerts (feature 14) ----------
+export const watchApi = {
+  add: (body: { email: string; district?: string; route?: string; device: string }) =>
+    send<{ id: string; watching: string; email_state: ContactState; note: string }>('POST', '/api/watch', body),
+};

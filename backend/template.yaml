@@ -9,6 +9,16 @@ Parameters:
     Type: String
     Default: https://main.d1mgdn23xn0huf.amplifyapp.com
     Description: Public URL of the SnowHelp web app (used in tracking links and to restrict the map key)
+  CrowdReports:
+    Type: String
+    Default: 'on'
+    AllowedValues: ['on', 'off']
+    Description: Feature switch for crowd reports (feature 15). 'off' makes /api/reports answer 404 and /api/status return no reports.
+  RouteAlerts:
+    Type: String
+    Default: 'on'
+    AllowedValues: ['on', 'off']
+    Description: Feature switch for route alerts (feature 14). 'off' stops sign-ups and the 15-minute checker.
 
 Globals:
   Function:
@@ -95,6 +105,23 @@ Resources:
         AttributeName: expires_at
         Enabled: true
 
+  # Community features (crowd reports, route alerts, their rate limits).
+  # pk + sk keys are explained in backend/src/lib/communityStore.ts. Rows delete themselves (TTL).
+  CommunityTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-Community
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
   # One topic for all alert emails. Each contact subscribes once with a filter
   # policy on their own address, so a message reaches only the intended person.
   TripAlertsTopic:
@@ -128,14 +155,18 @@ Resources:
       Description: GET /api/status - verdict for one district
       CodeUri: ./
       Handler: getStatus.handler
+      Environment:
+        Variables:
+          COMMUNITY_TABLE: !Ref CommunityTable
+          REPORTS_ENABLED: !Ref CrowdReports
       LoggingConfig:
         LogGroup: !Ref GetStatusLogGroup
       Policies:
-        # Least privilege: read-only, this table only, only the call it makes
+        # Least privilege: read-only, only the call it makes
         - Statement:
             - Effect: Allow
               Action: [dynamodb:Query]
-              Resource: !GetAtt DistrictStatusTable.Arn
+              Resource: [!GetAtt DistrictStatusTable.Arn, !GetAtt CommunityTable.Arn]
       Events:
         Status:
           Type: HttpApi
@@ -395,6 +426,136 @@ Resources:
         External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
         Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
 
+  ReportsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Crowd reports (unverified) - GET and POST /api/reports
+      CodeUri: ./
+      Handler: reports.handler
+      Environment:
+        Variables:
+          COMMUNITY_TABLE: !Ref CommunityTable
+          REPORTS_ENABLED: !Ref CrowdReports
+      LoggingConfig:
+        LogGroup: !Ref ReportsLogGroup
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt CommunityTable.Arn
+      Events:
+        List:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/reports, Method: GET }
+        Add:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/reports, Method: POST }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/reports.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
+  WatchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Route alerts - sign up and stop
+      CodeUri: ./
+      Handler: watch.handler
+      Timeout: 30
+      Environment:
+        Variables:
+          COMMUNITY_TABLE: !Ref CommunityTable
+          WATCH_ENABLED: !Ref RouteAlerts
+          ALERT_TOPIC_ARN: !Ref TripAlertsTopic
+          APP_URL: !Ref AppUrl
+          API_URL: !Sub https://${SnowHelpApi}.execute-api.${AWS::Region}.amazonaws.com
+      LoggingConfig:
+        LogGroup: !Ref WatchLogGroup
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+              Resource: !GetAtt CommunityTable.Arn
+            - Effect: Allow
+              Action: [sns:Subscribe, sns:ListSubscriptionsByTopic, sns:Publish]
+              Resource: !Ref TripAlertsTopic
+      Events:
+        Add:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/watch, Method: POST }
+        StopPage:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/watch/{id}/off', Method: GET }
+        Stop:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/watch/{id}/off', Method: POST }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/watch.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
+  CheckWatchesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Every 15 minutes - email route-alert subscribers when a verdict changes
+      CodeUri: ./
+      Handler: checkWatches.handler
+      Timeout: 60
+      Environment:
+        Variables:
+          COMMUNITY_TABLE: !Ref CommunityTable
+          WATCH_ENABLED: !Ref RouteAlerts
+          ALERT_TOPIC_ARN: !Ref TripAlertsTopic
+          APP_URL: !Ref AppUrl
+          API_URL: !Sub https://${SnowHelpApi}.execute-api.${AWS::Region}.amazonaws.com
+      LoggingConfig:
+        LogGroup: !Ref CheckWatchesLogGroup
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt DistrictStatusTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:PutItem]
+              Resource: !GetAtt CommunityTable.Arn
+            - Effect: Allow
+              Action: [sns:ListSubscriptionsByTopic, sns:Publish]
+              Resource: !Ref TripAlertsTopic
+      Events:
+        Every15Min:
+          Type: Schedule
+          Properties:
+            Schedule: rate(15 minutes)
+            Description: Route alerts checker
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/checkWatches.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
   # Logs are kept 14 days, not forever (cost)
   GetStatusLogGroup:
     Type: AWS::Logs::LogGroup
@@ -432,6 +593,22 @@ Resources:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-ingest
       RetentionInDays: 14
 
+  ReportsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-reports
+      RetentionInDays: 14
+  WatchLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-watch
+      RetentionInDays: 14
+  CheckWatchesLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-checkWatches
+      RetentionInDays: 14
+
 Outputs:
   ApiUrl:
     Description: Base URL of the SnowHelp API (put this in the frontend's VITE_API_URL)
@@ -444,6 +621,11 @@ Outputs:
     Value: !Ref IngestFunction
   TableName:
     Value: !Ref DistrictStatusTable
+  CommunityTableName:
+    Value: !Ref CommunityTable
+  CheckWatchesFunctionName:
+    Description: Run once after deploying to record today's verdicts (route alerts start from there)
+    Value: !Ref CheckWatchesFunction
   TripsTableName:
     Value: !Ref TripsTable
   TripAlertsTopicArn:
