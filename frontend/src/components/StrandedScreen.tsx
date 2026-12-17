@@ -242,7 +242,7 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
   const send = current.send as CurrentDistress['send'] & { queued?: boolean };
   const text = messageText(p);
   const [smsOpened, setSmsOpened] = useState(false);
-  const [qrMode, setQrMode] = useState<'sms' | 'text' | 'link'>('sms');
+  const [qrMode, setQrMode] = useState<'sms' | 'text' | 'link'>('link');
   const [qr, setQr] = useState<string | null>(null);
   const [beacon, setBeacon] = useState<{ light: boolean; sound: boolean } | null>(null);
   const [light, setLight] = useState(true);
@@ -339,9 +339,9 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
         <Layer n="d" title="QR code for a passing vehicle" state={qr ? 'ready' : 'unsupported'}>
           <p className="small">Show this to anyone who passes. They scan it with their phone camera and carry your message out. No network needed to show it.</p>
           <div className="seg">
+            <button className={qrMode === 'link' ? 'on' : ''} onClick={() => setQrMode('link')}>SnowHelp link</button>
             <button className={qrMode === 'sms' ? 'on' : ''} onClick={() => setQrMode('sms')}>Text message</button>
             <button className={qrMode === 'text' ? 'on' : ''} onClick={() => setQrMode('text')}>Plain text</button>
-            <button className={qrMode === 'link' ? 'on' : ''} onClick={() => setQrMode('link')}>SnowHelp link</button>
           </div>
           {qr && <img className="qr" src={qr} alt="QR code with your SOS message" />}
           <p className="source">
@@ -349,7 +349,7 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
               ? `Text message: their camera offers to open Messages with your SOS already typed${settings.smsNumbers[0] ? `, addressed to ${settings.smsNumbers[0]}` : ''}. They press Send once they have signal. Works with the built-in camera on Android and iPhone.`
               : qrMode === 'text'
               ? 'Plain text: their camera shows the words to read or copy. Some cameras (iPhone) show nothing for plain text; use Text message for those.'
-              : 'Link: when their phone has signal, it opens a SnowHelp page that sends your SOS to your contacts and helps them call 112.'}
+              : 'SnowHelp link: opens a page with your SOS, a map link and a Call 112 button. With no internet it opens only on phones that have used SnowHelp before; any other phone needs signal. Once they have signal, one tap on that page emails your SOS to your contacts.'}
           </p>
         </Layer>
 
