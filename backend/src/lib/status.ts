@@ -2,6 +2,7 @@ import type { District } from '../sources/types';
 import type { DistrictRecords } from './store';
 import { pickAvalanche, pickRoads, summariseForecast } from './select';
 import { computeVerdict } from './verdict';
+import { stormWarning } from './pressure';
 import { nowIst, referenceTime } from './time';
 
 /**
@@ -38,5 +39,6 @@ export function buildStatus(district: District, date: string, records: DistrictR
     reports: [] as unknown[],
     demo_data: roadReport?.demo_data ?? false,
     ref_point: district.ref_point,
+    storm_warning: stormWarning(records.forecast, ref, nowIso),
   };
 }

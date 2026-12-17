@@ -151,6 +151,7 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
         ) : (
           <p className="muted">Weather forecast unavailable.</p>
         )}
+        {s.storm_warning && <StormLine w={s.storm_warning} />}
       </div>
 
       {/* Coverage */}
@@ -169,5 +170,21 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
         </button>
       </div>
     </section>
+  );
+}
+
+/** Feature 19: pressure-drop storm warning, shown under the 24-hour weather */
+function StormLine({ w }: { w: NonNullable<Status['storm_warning']> }) {
+  const icon = { warning: '⛈️', watch: '⚠️', none: '✓', unknown: '❓' }[w.level];
+  const when =
+    w.at && (w.level === 'warning' || w.level === 'watch')
+      ? ` From about ${new Date(w.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit' })}.`
+      : '';
+  return (
+    <p className={`storm storm-${w.level}`}>
+      <strong>{icon} Storm check (next {w.window_hours} h):</strong> {w.text}
+      {when}
+      {w.source && <span className="source"> Pressure from {w.source}.</span>}
+    </p>
   );
 }

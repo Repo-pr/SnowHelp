@@ -10,12 +10,12 @@ const clock = (ms: number) =>
 
 const ALARM_TEXT: Record<AlarmKind, { title: string; body: string; button: string }> = {
   engine_off: {
-    title: 'TURN THE ENGINE OFF',
-    body: 'It has run for 10 minutes. Switch it off now to limit carbon monoxide.',
+    title: 'TURN ENGINE OFF',
+    body: 'Check the exhaust pipe for snow. The engine has run 10 minutes: switch it off now to limit carbon monoxide.',
     button: 'Engine is off',
   },
   exhaust: {
-    title: 'CHECK THE EXHAUST PIPE',
+    title: 'CHECK THE EXHAUST PIPE FOR SNOW',
     body: 'Clear any snow from the exhaust pipe. If the engine is running, keep one window open a little.',
     button: 'Pipe is clear',
   },

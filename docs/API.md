@@ -54,7 +54,16 @@ Returns the travel verdict for one district on one date. How the verdict is deci
   "coverage": { "complete": false, "note": "Road status is demo data (hand-entered scenario, not an official report)." },
   "reports": [],
   "demo_data": true,
-  "ref_point": { "name": "Keylong", "lat": 32.5716, "lon": 77.032 }
+  "ref_point": { "name": "Keylong", "lat": 32.5716, "lon": 77.032 },
+  "storm_warning": {
+    "level": "watch",
+    "max_fall_hpa_3h": 4.2,
+    "at": "2026-12-18T05:00:00+05:30",
+    "window_hours": 48,
+    "text": "Pressure is forecast to fall quickly (4.2 hPa in 3 hours). Weather may turn. Check again before you set out.",
+    "source": "Open-Meteo forecast",
+    "as_of": "2026-12-17T16:00:00+05:30"
+  }
 }
 ```
 
@@ -66,6 +75,12 @@ Returns the travel verdict for one district on one date. How the verdict is deci
 - `reports` holds unverified user reports, always kept separate from official data (empty until the crowd-reports feature is built).
 
 **Additive fields** (added 17 Dec 2026; the original contract fields are unchanged): `date`, `avalanche.danger_level`, `avalanche.above_m`, `roads[].demo_data`, the forecast fields `snowfall_cm_24h`, `temp_min_c`, `wind_max_kmh`, `pressure_change_hpa_24h` and `as_of`, the top-level `demo_data`, and `ref_point`.
+
+**Additive field `storm_warning`** (added 17 Dec 2026, feature 19; does not change the verdict):
+
+- From the Open-Meteo surface-pressure forecast for the district's reference point, SnowHelp finds the biggest fall over any 3 hours in the next 48 hours (`max_fall_hpa_3h`, positive = falling) and when it starts (`at`).
+- `level`: `warning` when the fall is more than 6.0 hPa in 3 hours (Met Office "falling very rapidly"), `watch` for 3.6 to 6.0 hPa ("falling quickly"), `none` below that, `unknown` when the forecast is missing, more than 12 hours old or covers too little of the window. `text` explains it in plain language, including why it is `unknown`.
+- Older clients ignore it; the app treats it as optional.
 
 **Errors** (body: `{ "error": "<plain-language message>" }`)
 

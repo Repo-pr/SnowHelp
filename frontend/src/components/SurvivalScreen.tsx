@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { AvalancheTimer } from './AvalancheTimer';
 import { CoTimer } from './CoTimer';
-import { ENGINE_MIN_PER_HOUR, ENGINE_OPTIONS, GAUGE_OPTIONS, formatHours, fuelRuntime, type EngineClass } from '../lib/fuel';
-import { GUIDE, SURVIVAL_CHECKED_ON, SURVIVAL_SOURCES } from '../lib/survival';
+import { ColdRisk } from './ColdRisk';
+import { OfflineReady } from './OfflineReady';
+import { ENGINE_MIN_PER_HOUR, ENGINE_OPTIONS, GAUGE_OPTIONS, SAFETY_MARGIN, formatHours, fuelRuntime, type EngineClass } from '../lib/fuel';
+import { GUIDE, GUIDE_UI, SURVIVAL_CHECKED_ON, SURVIVAL_SOURCES, type GuideLang } from '../lib/survival';
 
 /**
  * "Survive" tab: the third layer of SnowHelp, for while you wait for help.
@@ -16,9 +19,19 @@ export function SurvivalScreen() {
           Tools for the two dangers of waiting in a stuck car: <strong>carbon monoxide</strong> from the engine, and the{' '}
           <strong>cold</strong>. They work with no signal. <strong>If you can call 112, call 112 first.</strong>
         </p>
+        <OfflineReady />
+        <nav className="row-links jump" aria-label="Tools on this page">
+          <a href="#co-alarm">CO alarm</a>
+          <a href="#fuel">Fuel</a>
+          <a href="#cold">Cold risk</a>
+          <a href="#avalanche">Avalanche</a>
+          <a href="#guide">Guide · हिंदी</a>
+        </nav>
       </div>
-      <CoTimer />
+      <div id="co-alarm"><CoTimer /></div>
       <FuelCalculator />
+      <ColdRisk />
+      <AvalancheTimer />
       <SurvivalGuide />
       <div className="section">
         <p className="source">
@@ -65,7 +78,7 @@ function FuelCalculator() {
     : null;
 
   return (
-    <div className="section">
+    <div className="section" id="fuel">
       <h2>How long will my fuel keep us warm?</h2>
       <div className="form">
         <label>
@@ -120,14 +133,26 @@ function FuelCalculator() {
             Run it only about {ENGINE_MIN_PER_HOUR} minutes each hour (official advice), and that covers about{' '}
             <strong>{formatHours(r.waitHours)}</strong> of waiting.
           </p>
+          {r.engineHours > 0 && (
+            <p className="small">
+              <strong>Plan:</strong> run the engine {ENGINE_MIN_PER_HOUR} minutes, then off for {60 - ENGINE_MIN_PER_HOUR} minutes.
+              Repeat each hour. The CO alarm above keeps time for you.
+            </p>
+          )}
           {r.engineHours === 0 && <p className="small"><strong>No fuel to spare for heat.</strong> Rely on layers, blankets and staying close together.</p>}
         </div>
       )}
 
+      <p className="small"><strong>What this assumes:</strong></p>
+      <ul className="source">
+        <li>Idling uses {opt.litresPerHour !== null ? `${opt.litresPerHour} L/h (${opt.basis})` : 'the figure you entered'}.</li>
+        <li>To stay on the safe side, SnowHelp adds {Math.round((SAFETY_MARGIN - 1) * 100)}% to that, for a cold engine, the heater fan or an older car. Your real time may be longer.</li>
+        <li>The engine runs {ENGINE_MIN_PER_HOUR} minutes in each hour, as the US National Weather Service and CDC advise.</li>
+        <li>The gauge reading is rough. Near E, the real amount can be less than it shows.</li>
+      </ul>
       <p className="source">
-        Rough estimate. {opt.litresPerHour !== null && <>Uses {opt.litresPerHour} L/h ({opt.basis}). </>}
-        Figures are from US Department of Energy (Argonne National Laboratory) tests of cars idling with accessories on; a cold,
-        old or larger engine can use more. Sources:{' '}
+        Rough estimate. Idling figures are from US Department of Energy (Argonne National Laboratory) tests of cars idling with
+        accessories on. Sources:{' '}
         <a href="https://www.anl.gov/sites/www/files/2018-02/idling_worksheet.pdf" target="_blank" rel="noreferrer">Argonne idling worksheet</a>,{' '}
         <a href="https://www.weather.gov/safety/winter-during" target="_blank" rel="noreferrer">US National Weather Service</a>.
         Clear the exhaust pipe before every run.
@@ -138,27 +163,37 @@ function FuelCalculator() {
 
 // ---------------- Feature 11: survival guide ----------------
 
+const LANG_KEY = 'snowhelp:guide-lang';
+
 function SurvivalGuide() {
+  const [lang, setLang] = useState<GuideLang>(() => (localStorage.getItem(LANG_KEY) === 'hi' ? 'hi' : 'en'));
+  useEffect(() => localStorage.setItem(LANG_KEY, lang), [lang]);
+  const ui = GUIDE_UI[lang];
+  const hi = lang === 'hi';
   return (
-    <div className="section">
-      <h2>Survival guide</h2>
-      <p className="small">Tap a topic. Works offline.</p>
+    <div className="section" id="guide" lang={lang}>
+      <h2>{ui.title}</h2>
+      <div className="seg" role="group" aria-label="Language">
+        <button className={!hi ? 'on' : ''} onClick={() => setLang('en')} lang="en">English</button>
+        <button className={hi ? 'on' : ''} onClick={() => setLang('hi')} lang="hi">हिंदी</button>
+      </div>
+      <p className="small"><strong>{ui.general}</strong> {ui.tap}</p>
       {GUIDE.map((t) => (
         <details className="guide" key={t.id}>
           <summary>
-            <span className="guide-title">{t.title}</span>
-            <span className="guide-gist">{t.gist}</span>
+            <span className="guide-title">{hi ? t.titleHi : t.title}</span>
+            <span className="guide-gist">{hi ? t.gistHi : t.gist}</span>
           </summary>
           {t.blocks.map((b) => (
             <div key={b.heading} className="guide-block">
-              <h3>{b.heading}</h3>
+              <h3>{hi ? b.headingHi : b.heading}</h3>
               <ul>
                 {b.lines.map((l) => (
                   <li key={l.text}>
-                    {l.text}
+                    {hi ? l.hi : l.text}
                     <span className="guide-src">
                       {' '}
-                      {l.ours ? 'SnowHelp advice, based on ' : ''}
+                      {l.ours ? ui.ours : ''}
                       {l.src.map((id, i) => (
                         <span key={id}>
                           {i > 0 && ', '}

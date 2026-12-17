@@ -10,13 +10,13 @@ describe('fuel runtime', () => {
     expect(r.custom).toBeNull();
   });
 
-  it('keeps back the reserve and applies 10 minutes per hour', () => {
+  it('keeps back the reserve, adds the 25% safety margin and applies 10 minutes per hour', () => {
     const r = fuelRuntime({ fuelLitres: 16, keepLitres: 5, litresPerHour: 1.1 });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.usableLitres).toBe(11);
-    expect(r.engineHours).toBeCloseTo(10, 5);
-    expect(r.waitHours).toBeCloseTo(60, 5);
+    expect(r.engineHours).toBeCloseTo(8, 5); // 11 / (1.1 * 1.25)
+    expect(r.waitHours).toBeCloseTo(48, 5);
   });
 
   it('never goes negative when the reserve is more than the fuel', () => {

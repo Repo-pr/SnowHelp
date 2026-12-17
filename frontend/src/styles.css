@@ -455,3 +455,19 @@ h2.inline { display: inline; }
 .signal h2 { font-size: 1.05rem; }
 .signal-routes { padding-left: 1.1rem; margin: 0.4rem 0; }
 .signal-routes li { margin: 0.35rem 0; line-height: 1.4; }
+
+/* Phase 4 additions */
+.offline-ready { padding: 8px 12px; border-radius: 8px; font-size: 0.92rem; margin: 0.5rem 0; }
+.offline-ready.ok { background: #e7f6ec; color: #135c2e; }
+.offline-ready.no { background: #fff4e0; color: #7a4a00; }
+.jump { flex-wrap: wrap; gap: 6px 14px; }
+.check { display: flex; align-items: center; gap: 8px; }
+.cold-result, .aval-box { border-radius: 10px; padding: 12px; margin: 0.75rem 0; background: #f2f5f8; }
+.cold-high, .cold-very_high { background: #fff1e0; }
+.cold-severe, .cold-extreme { background: #fde4e4; }
+.aval-target, .aval-survival { background: #fde4e4; }
+.aval-asphyxia { background: #fff1e0; }
+.aval-steps li { margin: 0.3rem 0; }
+.storm { margin: 0.6rem 0 0; padding: 8px 10px; border-radius: 8px; background: #f2f5f8; font-size: 0.95rem; }
+.storm-watch { background: #fff1e0; }
+.storm-warning { background: #fde4e4; }

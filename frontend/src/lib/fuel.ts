@@ -71,6 +71,12 @@ export const GAUGE_OPTIONS: [string, number][] = [
 /** Minutes of engine per hour that NWS and CDC advise */
 export const ENGINE_MIN_PER_HOUR = 10;
 
+/**
+ * SnowHelp's own safety margin, so the answer errs on the short side: we assume the
+ * engine uses 25% more than the measured figure (cold engine, heater fan, older car).
+ */
+export const SAFETY_MARGIN = 1.25;
+
 export interface FuelInput {
   /** litres in the tank now */
   fuelLitres: number;
@@ -98,7 +104,7 @@ export function fuelRuntime(i: FuelInput): FuelResult {
   if (!Number.isFinite(i.litresPerHour) || i.litresPerHour < 0.2 || i.litresPerHour > 10)
     return { ok: false, error: 'Idling use should be between 0.2 and 10 litres per hour.' };
   const usableLitres = Math.max(0, i.fuelLitres - i.keepLitres);
-  const engineHours = usableLitres / i.litresPerHour;
+  const engineHours = usableLitres / (i.litresPerHour * SAFETY_MARGIN);
   const waitHours = engineHours * (60 / ENGINE_MIN_PER_HOUR);
   return { ok: true, usableLitres, engineHours, waitHours };
 }

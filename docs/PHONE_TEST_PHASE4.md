@@ -1,18 +1,39 @@
-# Phone test: phase 4 (Survive tab and dead-zone warning)
+# Phone test: phase 4 (offline survival toolkit)
 
-Open https://main.d1mgdn23xn0huf.amplifyapp.com on your phone after deploying.
+Deploy first (backend with `sam deploy`, then `frontend\deploy.ps1`), then open
+https://main.d1mgdn23xn0huf.amplifyapp.com on your phone **with signal** once.
 
-## Survive tab
-1. Tap **Survive**. The page opens with "call 112 first", then the CO alarm, fuel calculator and guide.
-2. CO alarm: tap **Start: engine is ON**. You see a 10:00 countdown to switch off and a 30:00 exhaust check.
-3. Lock the phone for a minute, unlock: the timer has kept counting.
-4. Close the app, reopen it: the timer is still running.
-5. To hear the alarm quickly, tap **I switched the engine off**, then **I switched the engine on** (confirm). The full-screen alarm needs 10 minutes; check that the beep and vibration work at least once.
-6. Fuel: pick "Half" of a 35 L tank, keep 5 L. You should see a figure in hours or days, and the Argonne source line.
-7. Guide: open each of the four topics. Every line has a source link.
-8. Airplane mode on: reload. The Survive tab still works.
+## Offline
+1. Open the **Survive** tab. The green badge says "Saved on this phone".
+2. Turn on airplane mode, close the app, open it again. Every tool below still works.
 
-## Dead-zone warning
-1. Roads tab, pick **Leh**: under the trip planner, "You may lose signal on this road" lists 3 routes with percentages and a TRAI source link.
-2. Pick **Chamoli**: the card says TRAI has not published a drive test there. No percentages.
-3. My trip tab: the short version of the card shows above the trip form.
+## CO alarm (feature 17)
+1. Tap **Start: engine is ON**. You see a 10:00 countdown to switch off and a 30:00 exhaust check.
+2. Reload the page: the timer keeps counting.
+3. Wait 10 minutes (screen on): full screen **TURN ENGINE OFF**, "Check the exhaust pipe for snow", beep and vibration. Tap **Engine is off**.
+4. Tap **Stop the alarm timer** to end it.
+
+## Fuel (feature 16)
+1. Petrol car, 35 L tank, gauge Half, keep 5 L: shows "Heat for about …", the plan "run the engine 10 minutes, then off for 50", and the list of assumptions.
+2. Pick "I know my car's idling fuel use" and enter 1.5: the answer changes.
+
+## Cold risk (feature 18)
+1. −20 °C, 30 km/h, 15 minutes: "FEELS LIKE −33°C · RISK: HIGH", "Frostbite is likely in that time".
+2. Tick **Wet skin or clothes**: risk goes up to VERY HIGH, with the reason shown.
+3. With signal, tap **Fill in the weather here** and allow location: numbers fill in, with the Open-Meteo note.
+
+## Avalanche timer (feature 13)
+1. Tap **Start timer: someone is buried**. The time counts up; after 10 minutes the message changes.
+2. Reload: it keeps counting. **Stop the timer** ends it.
+
+## Survival guide (feature 11)
+1. Tap **हिंदी**: all four topics show in Hindi. Tap **English** to switch back.
+2. Every line has a source link.
+
+## Storm check (feature 19, needs the new backend)
+1. Roads tab, any district: under "Next 24 hours" there is a "Storm check (next 48 h)" line.
+
+## Dead-zone warning (feature 12)
+1. Roads tab, **Leh**: "You may lose signal on this road" lists 3 routes with TRAI percentages.
+2. **Chamoli**: says TRAI has not published a drive test there.
+3. My trip tab: the short card is above the trip form.

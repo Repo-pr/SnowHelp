@@ -38,6 +38,17 @@ export interface Forecast {
   as_of?: string;
 }
 
+/** Feature 19: pressure-drop storm warning (additive field on /api/status) */
+export interface StormWarning {
+  level: 'none' | 'watch' | 'warning' | 'unknown';
+  max_fall_hpa_3h: number | null;
+  at: string | null;
+  window_hours: number;
+  text: string;
+  source: string | null;
+  as_of: string | null;
+}
+
 export interface Status {
   district: string;
   state: string;
@@ -51,6 +62,8 @@ export interface Status {
   coverage: { complete: boolean; note: string };
   reports: { text: string; verified: boolean; count: number; at: string }[];
   demo_data?: boolean;
+  /** optional: older saved copies and an older backend do not have it */
+  storm_warning?: StormWarning;
 }
 
 export type Confidence = 'low' | 'medium' | 'high';
