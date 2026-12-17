@@ -60,7 +60,8 @@ export function AwsPage({ onClose }: { onClose: () => void }) {
       setLoad({ state: 'error', message: err.name === 'TimeoutError' ? 'The API did not answer within 10 seconds. Try again.' : err.message || 'Could not reach the API.' });
     }
   };
-  useEffect(() => { void run(); }, []);
+  // Opened from the footer link: start at the top of the page, not where the footer was
+  useEffect(() => { window.scrollTo(0, 0); void run(); }, []);
 
   return (
     <section className="card aws-page">
