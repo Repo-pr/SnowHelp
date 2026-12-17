@@ -1,0 +1,91 @@
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import type { AvalancheReading, ForecastSeries, RoadReport } from '../sources/types';
+
+/**
+ * DynamoDB access. Table DistrictStatus:
+ *   district (partition key) = slug, e.g. "lahaul-spiti"
+ *   record   (sort key)      = "avalanche#<issue date>" | "roads#<date|demo>" | "forecast#latest"
+ * Every item carries its source and a timestamp. Items with expires_at are
+ * removed automatically by DynamoDB TTL.
+ */
+
+const TABLE = process.env.TABLE_NAME!;
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
+  marshallOptions: { removeUndefinedValues: true },
+});
+
+const DAY_S = 24 * 60 * 60;
+const epoch = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+
+export interface DistrictRecords {
+  avalanche: AvalancheReading[];
+  roads: RoadReport[];
+  forecast: ForecastSeries | null;
+}
+
+export async function loadDistrict(slug: string): Promise<DistrictRecords> {
+  const out: DistrictRecords = { avalanche: [], roads: [], forecast: null };
+  let startKey: Record<string, unknown> | undefined;
+  do {
+    const res = await db.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'district = :d',
+        ExpressionAttributeValues: { ':d': slug },
+        ExclusiveStartKey: startKey,
+      }),
+    );
+    for (const item of res.Items ?? []) {
+      const rec = String(item.record);
+      if (rec.startsWith('avalanche#')) out.avalanche.push(item.data as AvalancheReading);
+      else if (rec.startsWith('roads#')) out.roads.push(item.data as RoadReport);
+      else if (rec === 'forecast#latest') out.forecast = item.data as ForecastSeries;
+    }
+    startKey = res.LastEvaluatedKey;
+  } while (startKey);
+  return out;
+}
+
+export async function hasRecord(slug: string, record: string): Promise<boolean> {
+  const res = await db.send(new GetCommand({ TableName: TABLE, Key: { district: slug, record } }));
+  return Boolean(res.Item);
+}
+
+export async function saveAvalanche(slug: string, issueDate: string, reading: AvalancheReading) {
+  await db.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: {
+        district: slug,
+        record: `avalanche#${issueDate}`,
+        data: reading,
+        expires_at: epoch(reading.valid_until) + 30 * DAY_S,
+      },
+    }),
+  );
+}
+
+export async function saveRoads(report: RoadReport) {
+  await db.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: {
+        district: report.district,
+        record: `roads#${report.date}`,
+        data: report,
+        // demo scenarios stay until replaced; real reports expire after 30 days
+        expires_at: report.demo_data ? undefined : epoch(report.as_of) + 30 * DAY_S,
+      },
+    }),
+  );
+}
+
+export async function saveForecast(slug: string, series: ForecastSeries) {
+  await db.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: { district: slug, record: 'forecast#latest', data: series },
+    }),
+  );
+}

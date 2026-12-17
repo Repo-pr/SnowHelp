@@ -1,0 +1,44 @@
+{
+  "_about": "DEMO DATA. Hand-entered road-status scenarios for the hackathon demo. These are NOT official road reports and must never be shown without a 'demo data' label. No machine-readable official district road report was found (see docs/SOURCES.md). Ganderbal is deliberately left out to show how SnowHelp answers 'unknown' when there is no road report.",
+  "demo_data": true,
+  "source": "demo data: hand-entered scenario, not an official report",
+  "entered_at": "2026-12-17T15:00:00+05:30",
+  "reports": [
+    {
+      "district": "lahaul-spiti",
+      "roads": [
+        { "name": "Rohtang Pass-Gramphu", "status": "closed", "reason": "snowfall" },
+        { "name": "Darcha-Shinku La", "status": "closed", "reason": "snowfall" },
+        { "name": "Manali-Keylong via Atal Tunnel", "status": "caution", "reason": "snow on road, 4x4 advised" }
+      ]
+    },
+    {
+      "district": "shimla",
+      "roads": [
+        { "name": "Shimla-Narkanda (NH-5)", "status": "open", "reason": null },
+        { "name": "Narkanda-Rampur (NH-5)", "status": "open", "reason": null }
+      ]
+    },
+    {
+      "district": "uttarkashi",
+      "roads": [
+        { "name": "Rishikesh-Uttarkashi (NH-34)", "status": "open", "reason": null },
+        { "name": "Uttarkashi-Harsil", "status": "open", "reason": null }
+      ]
+    },
+    {
+      "district": "chamoli",
+      "roads": [
+        { "name": "Chamoli-Joshimath (NH-7)", "status": "open", "reason": null },
+        { "name": "Joshimath-Auli", "status": "caution", "reason": "snow and ice, chains advised" }
+      ]
+    },
+    {
+      "district": "leh",
+      "roads": [
+        { "name": "Leh-Khardung La", "status": "caution", "reason": "icy stretches, chains required" },
+        { "name": "Leh-Karu (NH-3)", "status": "open", "reason": null }
+      ]
+    }
+  ]
+}

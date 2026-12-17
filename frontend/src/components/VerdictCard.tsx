@@ -1,0 +1,173 @@
+import type { Road, Status, Verdict } from '../types';
+
+const VERDICT_TEXT: Record<Verdict, { label: string; icon: string; advice: string }> = {
+  open: {
+    label: 'OPEN',
+    icon: '✓',
+    advice: 'Roads are reported open. Mountain weather changes fast, so check again just before you leave.',
+  },
+  caution: {
+    label: 'CAUTION',
+    icon: '!',
+    advice:
+      'Travel only if you need to. Carry snow chains, warm clothes, food, water and a full tank. Start early and tell someone your route.',
+  },
+  closed: {
+    label: 'CLOSED',
+    icon: '✕',
+    advice: 'Do not travel on the closed roads. Wait for them to reopen. Never try to drive past a closure.',
+  },
+  unknown: {
+    label: 'UNKNOWN',
+    icon: '?',
+    advice:
+      'We have no current official road report. Do not assume the road is open. Ask the local police or district control room before you leave.',
+  },
+};
+
+const ROAD_LABEL: Record<Road['status'], string> = { open: 'Open', caution: 'Caution', closed: 'Closed' };
+
+const AVALANCHE_ADVICE: Record<number, string> = {
+  1: 'Generally safe. Take care on snow-loaded slopes.',
+  2: 'Avoid snow-loaded slopes. Stay on valley roads.',
+  3: 'Unsafe. Move only on safer valley routes, with extreme care.',
+  4: 'Highly unsafe. DGRE advises suspending all movement.',
+  5: 'Extremely unsafe. Stay out of avalanche areas.',
+};
+
+function time(iso: string): string {
+  return new Date(iso).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+interface Props {
+  status: Status;
+  savedAt: string;
+  offline: boolean;
+  onRefresh: () => void;
+}
+
+export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
+  const v = VERDICT_TEXT[s.verdict];
+  const demo = s.demo_data || s.roads.some((r) => r.demo_data);
+
+  return (
+    <section className="card verdict-card" aria-live="polite">
+      <div className={`verdict verdict-${s.verdict}`}>
+        <div className="verdict-top">
+          <span className="verdict-icon" aria-hidden="true">
+            {v.icon}
+          </span>
+          <span className="verdict-label">{v.label}</span>
+        </div>
+        <div className="verdict-place">
+          {s.district}, {s.state}
+        </div>
+        <div className="verdict-headline">{s.headline}</div>
+      </div>
+
+      <p className="advice">{v.advice}</p>
+
+      {demo && (
+        <div className="demo-flag">
+          <strong>DEMO DATA</strong>: road status below is a hand-entered example, not an official report.
+        </div>
+      )}
+
+      {/* Roads */}
+      <div className="section">
+        <h2>Roads</h2>
+        {s.roads.length === 0 ? (
+          <p className="muted">No road report available.</p>
+        ) : (
+          <ul className="roads">
+            {s.roads.map((r) => (
+              <li key={r.name}>
+                <span className={`chip chip-${r.status}`}>{ROAD_LABEL[r.status]}</span>
+                <span className="road-name">
+                  {r.name}
+                  {r.reason && <span className="muted">: {r.reason}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Avalanche */}
+      <div className="section">
+        <h2>Avalanche danger</h2>
+        {s.avalanche ? (
+          <>
+            <p>
+              <span className={`chip chip-av-${s.avalanche.level}`}>
+                Level {s.avalanche.danger_level} · {s.avalanche.level}
+              </span>{' '}
+              {s.avalanche.above_m ? `above ${s.avalanche.above_m} m` : 'whole district'}
+            </p>
+            <p className="small">{AVALANCHE_ADVICE[s.avalanche.danger_level]}</p>
+            <p className="source">
+              {s.avalanche.source} {s.avalanche.bulletin_id}, valid until {time(s.avalanche.valid_until)} ·{' '}
+              <a href={s.avalanche.url} target="_blank" rel="noreferrer">
+                original PDF
+              </a>
+            </p>
+          </>
+        ) : (
+          <p className="muted">No current avalanche bulletin.</p>
+        )}
+      </div>
+
+      {/* Weather */}
+      <div className="section">
+        <h2>Next 24 hours</h2>
+        {s.forecast ? (
+          <>
+            <div className="stats">
+              <div>
+                <span className="stat">{s.forecast.snowfall_cm_24h ?? 0} cm</span>
+                <span className="stat-label">snow</span>
+              </div>
+              {s.forecast.temp_min_c != null && (
+                <div>
+                  <span className="stat">{Math.round(s.forecast.temp_min_c)}°C</span>
+                  <span className="stat-label">lowest</span>
+                </div>
+              )}
+              {s.forecast.wind_max_kmh != null && (
+                <div>
+                  <span className="stat">{Math.round(s.forecast.wind_max_kmh)} km/h</span>
+                  <span className="stat-label">max wind</span>
+                </div>
+              )}
+            </div>
+            <p className="source">{s.forecast.source} (model forecast)</p>
+          </>
+        ) : (
+          <p className="muted">Weather forecast unavailable.</p>
+        )}
+      </div>
+
+      {/* Coverage */}
+      <div className={`coverage ${s.coverage.complete ? 'complete' : ''}`}>
+        <strong>{s.coverage.complete ? 'All sources current.' : 'What we don’t know:'}</strong>{' '}
+        {!s.coverage.complete && s.coverage.note}
+      </div>
+
+      <div className="updated">
+        <span>
+          {offline ? 'Saved' : 'Updated'} {time(offline ? savedAt : s.as_of)}
+          {offline && ' (offline)'}
+        </span>
+        <button className="btn btn-small" onClick={onRefresh}>
+          Refresh
+        </button>
+      </div>
+    </section>
+  );
+}

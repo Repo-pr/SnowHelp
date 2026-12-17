@@ -1,0 +1,18 @@
+# SAM CLI settings. No secrets in here: safe to commit.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "snowhelp"
+region = "ap-south-1"
+
+[default.build.parameters]
+# Build in place so esbuild can bundle the JSON files in ../data
+build_in_source = true
+
+[default.deploy.parameters]
+stack_name = "snowhelp"
+region = "ap-south-1"
+resolve_s3 = true
+s3_prefix = "snowhelp"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true

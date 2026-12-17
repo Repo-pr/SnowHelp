@@ -1,6 +1,6 @@
 # SnowHelp API
 
-Base URL: set after the first deploy (the SAM output named `ApiUrl`). Region: ap-south-1.
+Base URL: the SAM output `ApiUrl` after deploy, e.g. `https://abc123.execute-api.ap-south-1.amazonaws.com`. Region: ap-south-1.
 
 All times are ISO 8601 with the IST offset (`+05:30`). Every piece of data carries its `source` and a timestamp.
 
@@ -8,14 +8,14 @@ All times are ISO 8601 with the IST offset (`+05:30`). Every piece of data carri
 
 ## `GET /api/status` (frozen contract)
 
-Returns the travel verdict for one district on one date.
+Returns the travel verdict for one district on one date. How the verdict is decided: [VERDICT_RULES.md](VERDICT_RULES.md).
 
 **Query parameters**
 
 | Name | Required | Example | Notes |
 |------|----------|---------|-------|
-| `district` | yes | `lahaul-spiti` | District slug (lower-case, hyphenated) |
-| `date` | no | `2026-12-17` | Defaults to today in IST |
+| `district` | yes | `lahaul-spiti` | District slug (see `/api/districts`) |
+| `date` | no | `2026-12-17` | Defaults to today in IST. For today the verdict is "as of now"; for other dates, as of 12:00 IST that day |
 
 **Response 200**
 
@@ -23,34 +23,49 @@ Returns the travel verdict for one district on one date.
 {
   "district": "Lahaul-Spiti",
   "state": "Himachal Pradesh",
-  "as_of": "2026-12-17T06:30:00+05:30",
+  "date": "2026-12-17",
+  "as_of": "2026-12-17T16:30:00+05:30",
   "verdict": "closed",
-  "headline": "Rohtang Pass and Shinku La closed",
+  "headline": "Rohtang Pass-Gramphu and Darcha-Shinku La closed",
   "avalanche": {
-    "level": "orange",
+    "level": "yellow",
+    "danger_level": 2,
+    "above_m": 2900,
     "source": "DGRE Avalanche Warning Bulletin",
-    "bulletin_id": "2026-27/142",
+    "bulletin_id": "2026-27/45",
     "issued_at": "2026-12-16T17:00:00+05:30",
     "valid_until": "2026-12-17T17:00:00+05:30",
-    "url": "https://..."
+    "url": "https://drdo.gov.in/drdo/sites/default/files/avalanche_warning_bulletin/DGRE_AWB_16-Dec-2026.pdf"
   },
   "roads": [
     { "name": "Rohtang Pass-Gramphu", "status": "closed", "reason": "snowfall",
-      "source": "district daily road status report", "as_of": "2026-12-17T06:00:00+05:30" }
+      "source": "demo data: hand-entered scenario, not an official report",
+      "as_of": "2026-12-17T15:00:00+05:30", "demo_data": true }
   ],
-  "forecast": { "snow_next_24h": true, "source": "IMD" },
-  "coverage": { "complete": false, "note": "No official road report published for this district today" },
-  "reports": [
-    { "text": "Turned back at Jalori Jot, deep snow", "verified": false, "count": 3, "at": "2026-12-17T08:10:00+05:30" }
-  ]
+  "forecast": {
+    "snow_next_24h": false,
+    "snowfall_cm_24h": 0,
+    "temp_min_c": -22.9,
+    "wind_max_kmh": 14.2,
+    "pressure_change_hpa_24h": -1.3,
+    "source": "Open-Meteo forecast",
+    "as_of": "2026-12-17T16:00:00+05:30"
+  },
+  "coverage": { "complete": false, "note": "Road status is demo data (hand-entered scenario, not an official report)." },
+  "reports": [],
+  "demo_data": true,
+  "ref_point": { "name": "Keylong", "lat": 32.5716, "lon": 77.032 }
 }
 ```
 
 **Field rules**
 
-- `verdict` is exactly one of `open | caution | closed | unknown`. When the data is missing or stale, the verdict is `unknown`; we never guess.
-- `coverage.note` explains anything missing. Hand-entered demo data is labelled "demo data" in the source fields and in the UI.
-- `reports` are unverified user reports, always kept separate from official data.
+- `verdict` is exactly one of `open | caution | closed | unknown`.
+- `avalanche` is `null` when no DGRE bulletin is valid at that time. `forecast` is `null` when no current forecast exists. `roads` is `[]` when there is no road report.
+- `coverage.note` explains anything missing. Demo data is labelled in `roads[].source`, `roads[].demo_data`, the top-level `demo_data` and `coverage.note`.
+- `reports` holds unverified user reports, always kept separate from official data (empty until the crowd-reports feature is built).
+
+**Additive fields** (added 17 Dec 2026; the original contract fields are unchanged): `date`, `avalanche.danger_level`, `avalanche.above_m`, `roads[].demo_data`, the forecast fields `snowfall_cm_24h`, `temp_min_c`, `wind_max_kmh`, `pressure_change_hpa_24h` and `as_of`, the top-level `demo_data`, and `ref_point`.
 
 **Errors** (body: `{ "error": "<plain-language message>" }`)
 
@@ -64,4 +79,20 @@ Returns the travel verdict for one district on one date.
 
 ## Additional endpoints
 
-*None yet. Every new endpoint is added here the moment it is created.*
+### `GET /api/districts` (added 17 Dec 2026)
+
+Lists the districts SnowHelp covers, for the district picker. Cached for 5 minutes.
+
+```json
+{
+  "districts": [
+    { "slug": "lahaul-spiti", "name": "Lahaul-Spiti", "state": "Himachal Pradesh" }
+  ]
+}
+```
+
+---
+
+## Background job (not an HTTP endpoint)
+
+**`IngestFunction`** runs every hour (EventBridge schedule) and can be run by hand. It pulls the DGRE bulletin (today's and yesterday's, if not already stored), the road reports and the Open-Meteo forecasts into DynamoDB, and returns a summary such as `["avalanche 2026-12-16: bulletin 2026-27/45 saved for 6 districts", ...]`.

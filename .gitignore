@@ -7,9 +7,6 @@ build/
 .aws-sam/
 coverage/
 
-# Local SAM deploy settings can hold account-specific values
-samconfig.toml
-
 # Secrets and environment files: never commit
 .env
 .env.*
@@ -24,3 +21,9 @@ credentials
 .DS_Store
 Thumbs.db
 *.log
+
+# Local Claude Code settings
+.claude/
+
+# Deploy bundles
+*.zip

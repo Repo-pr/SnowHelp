@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
   SnowHelp backend: winter road-safety verdicts for Indian hill districts.
-  HTTP API -> Lambda -> DynamoDB. Region: ap-south-1.
+  HTTP API -> Lambda -> DynamoDB, plus an hourly ingest job. Region: ap-south-1.
 
 Globals:
   Function:
@@ -21,7 +21,7 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: ['*']      # tightened to the Amplify domain once the frontend is deployed
+        AllowOrigins: ['*']      # read-only public data; tighten to the Amplify domain later if wanted
         AllowMethods: [GET, OPTIONS]
         AllowHeaders: [content-type]
         MaxAge: 600
@@ -31,10 +31,10 @@ Resources:
         ThrottlingRateLimit: 10
 
   # ---------- Data ----------
-  # One partition per district. Sort key holds the record type, e.g.
-  #   meta                    -> name, state, coordinates
-  #   avalanche#2026-12-17    -> bulletin for that date
-  #   roads#2026-12-17        -> road statuses for that date
+  # Partition key = district slug. Sort key = record type:
+  #   avalanche#2026-12-16   DGRE bulletin issued that day (this district's row)
+  #   roads#2026-12-17       road report for that date   (roads#demo = labelled demo scenario)
+  #   forecast#latest        latest Open-Meteo hourly forecast
   DistrictStatusTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -46,6 +46,9 @@ Resources:
       KeySchema:
         - { AttributeName: district, KeyType: HASH }
         - { AttributeName: record, KeyType: RANGE }
+      TimeToLiveSpecification:   # old records delete themselves
+        AttributeName: expires_at
+        Enabled: true
 
   # ---------- Functions ----------
   GetStatusFunction:
@@ -57,10 +60,10 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref GetStatusLogGroup
       Policies:
-        # Least privilege: read-only, this table only, only the two calls it makes
+        # Least privilege: read-only, this table only, only the call it makes
         - Statement:
             - Effect: Allow
-              Action: [dynamodb:GetItem, dynamodb:Query]
+              Action: [dynamodb:Query]
               Resource: !GetAtt DistrictStatusTable.Arn
       Events:
         Status:
@@ -73,23 +76,105 @@ Resources:
       BuildMethod: esbuild
       BuildProperties:
         EntryPoints: [src/handlers/getStatus.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
         Target: es2022
+        Platform: node
         Minify: false
         Sourcemap: true
         External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
 
+  ListDistrictsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: GET /api/districts - districts SnowHelp covers
+      CodeUri: ./
+      Handler: listDistricts.handler
+      LoggingConfig:
+        LogGroup: !Ref ListDistrictsLogGroup
+      # No data permissions at all: the list is bundled with the code
+      Events:
+        Districts:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowHelpApi
+            Path: /api/districts
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/listDistricts.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Hourly - pulls DGRE, road and Open-Meteo data into DistrictStatus
+      CodeUri: ./
+      Handler: ingest.handler
+      MemorySize: 512            # PDF parsing needs a bit more memory
+      Timeout: 120
+      LoggingConfig:
+        LogGroup: !Ref IngestLogGroup
+      Policies:
+        # Least privilege: write records and check if one exists, this table only
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:GetItem]
+              Resource: !GetAtt DistrictStatusTable.Arn
+      Events:
+        Hourly:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 hour)
+            Description: Refresh SnowHelp source data
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/ingest.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
+  # Logs are kept 14 days, not forever (cost)
   GetStatusLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-getStatus
-      RetentionInDays: 14         # logs are not kept forever (cost)
+      RetentionInDays: 14
+  ListDistrictsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-listDistricts
+      RetentionInDays: 14
+  IngestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-ingest
+      RetentionInDays: 14
 
 Outputs:
   ApiUrl:
-    Description: Base URL of the SnowHelp API
+    Description: Base URL of the SnowHelp API (put this in the frontend's VITE_API_URL)
     Value: !Sub https://${SnowHelpApi}.execute-api.${AWS::Region}.amazonaws.com
   StatusExample:
-    Description: Try this in a browser
+    Description: Open this in a browser to test
     Value: !Sub https://${SnowHelpApi}.execute-api.${AWS::Region}.amazonaws.com/api/status?district=lahaul-spiti
+  IngestFunctionName:
+    Description: Run this once after deploying to load data
+    Value: !Ref IngestFunction
   TableName:
     Value: !Ref DistrictStatusTable

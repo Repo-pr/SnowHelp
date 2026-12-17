@@ -1,0 +1,110 @@
+import type { AvalancheReading, ForecastSummary, RoadEntry, Verdict } from '../sources/types';
+
+/**
+ * The verdict engine. A pure function: same input, same output, no I/O.
+ * Rules are documented for humans in docs/VERDICT_RULES.md. Keep both in sync.
+ *
+ * Principle: unknown beats guessing. "open" is only given when every source
+ * is present and clean.
+ */
+
+export interface VerdictInput {
+  /** null = no current bulletin */
+  avalanche: Pick<AvalancheReading, 'danger_level' | 'level' | 'above_m'> | null;
+  /** true if DGRE normally covers this district */
+  avalancheCovered: boolean;
+  /** null = no current road report */
+  roads: Pick<RoadEntry, 'name' | 'status' | 'reason'>[] | null;
+  roadsAreDemo: boolean;
+  /** null = forecast unavailable */
+  forecast: Pick<ForecastSummary, 'snow_next_24h' | 'snowfall_cm_24h'> | null;
+}
+
+export interface VerdictResult {
+  verdict: Verdict;
+  headline: string;
+  coverage: { complete: boolean; note: string };
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function listNames(names: string[]): string {
+  if (names.length <= 2) return names.join(' and ');
+  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+}
+
+function avalanchePhrase(a: NonNullable<VerdictInput['avalanche']>): string {
+  const where = a.above_m ? ` above ${a.above_m} m` : '';
+  return `Avalanche danger ${cap(a.level)}${where}`;
+}
+
+function coverageFor(input: VerdictInput): VerdictResult['coverage'] {
+  const notes: string[] = [];
+  if (input.roads === null) notes.push('No official road report for this district today.');
+  else if (input.roadsAreDemo) notes.push('Road status is demo data (hand-entered scenario, not an official report).');
+  if (input.avalanche === null) {
+    notes.push(
+      input.avalancheCovered
+        ? 'No current DGRE avalanche bulletin available.'
+        : 'DGRE avalanche bulletins do not cover this district.',
+    );
+  }
+  if (input.forecast === null) notes.push('Weather forecast unavailable.');
+
+  const complete =
+    input.roads !== null && !input.roadsAreDemo && input.avalanche !== null && input.forecast !== null;
+  return { complete, note: notes.length ? notes.join(' ') : 'All sources current.' };
+}
+
+export function computeVerdict(input: VerdictInput): VerdictResult {
+  const coverage = coverageFor(input);
+  const out = (verdict: Verdict, headline: string): VerdictResult => ({ verdict, headline, coverage });
+  const av = input.avalanche;
+
+  // R1: DGRE Red/Black means "suspend all movement" -> closed, whatever the roads say
+  if (av && av.danger_level >= 4) {
+    return out('closed', `${avalanchePhrase(av)}: DGRE advises no movement`);
+  }
+
+  // R2: no current road report -> unknown (never assume a road is open)
+  if (input.roads === null || input.roads.length === 0) {
+    const extra = av && av.danger_level >= 2 ? `. ${avalanchePhrase(av)}` : '';
+    return out('unknown', `No current road report${extra}`);
+  }
+
+  // R3: any road closed -> closed
+  const closed = input.roads.filter((r) => r.status === 'closed');
+  if (closed.length) {
+    return out('closed', `${listNames(closed.map((r) => r.name))} closed`);
+  }
+
+  // R4: any road flagged caution -> caution
+  const careful = input.roads.filter((r) => r.status === 'caution');
+  if (careful.length) {
+    const first = careful[0];
+    const why = careful.length === 1 && first.reason ? `: ${first.reason}` : '';
+    return out('caution', `Take care on ${listNames(careful.map((r) => r.name))}${why}`);
+  }
+
+  // R5: avalanche Yellow/Orange -> caution
+  if (av && av.danger_level >= 2) {
+    return out('caution', `Roads open. ${avalanchePhrase(av)}`);
+  }
+
+  // R6: snow forecast in the next 24 hours -> caution
+  if (input.forecast?.snow_next_24h) {
+    const cm = Math.round(input.forecast.snowfall_cm_24h);
+    return out('caution', `Roads open, but snow is forecast (about ${cm} cm in 24 h)`);
+  }
+
+  // R7: a safety source is missing -> we can't say "open" with confidence
+  if (av === null && input.avalancheCovered) {
+    return out('caution', 'Roads reported open, but no current avalanche bulletin');
+  }
+  if (input.forecast === null) {
+    return out('caution', 'Roads reported open, but the weather forecast is unavailable');
+  }
+
+  // R8: everything present and clean
+  return out('open', 'Roads reported open');
+}

@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { computeVerdict, type VerdictInput } from '../src/lib/verdict';
+
+const open = (name: string) => ({ name, status: 'open' as const, reason: null });
+const green = { danger_level: 1 as const, level: 'green' as const, above_m: null };
+const noSnow = { snow_next_24h: false, snowfall_cm_24h: 0 };
+
+/** A fully clean, fully covered, official input */
+const clean: VerdictInput = {
+  avalanche: green,
+  avalancheCovered: true,
+  roads: [open('NH-5')],
+  roadsAreDemo: false,
+  forecast: noSnow,
+};
+const v = (patch: Partial<VerdictInput>) => computeVerdict({ ...clean, ...patch });
+
+describe('computeVerdict', () => {
+  it('R8: open only when every source is present and clean', () => {
+    const r = v({});
+    expect(r.verdict).toBe('open');
+    expect(r.headline).toBe('Roads reported open');
+    expect(r.coverage).toEqual({ complete: true, note: 'All sources current.' });
+  });
+
+  it('R1: avalanche Red closes the district even if roads are open', () => {
+    const r = v({ avalanche: { danger_level: 4, level: 'red', above_m: 3000 } });
+    expect(r.verdict).toBe('closed');
+    expect(r.headline).toBe('Avalanche danger Red above 3000 m: DGRE advises no movement');
+  });
+
+  it('R1: avalanche Black also closes', () => {
+    expect(v({ avalanche: { danger_level: 5, level: 'black', above_m: null } }).verdict).toBe('closed');
+  });
+
+  it('R2: no road report means unknown, never open', () => {
+    const r = v({ roads: null });
+    expect(r.verdict).toBe('unknown');
+    expect(r.headline).toBe('No current road report');
+    expect(r.coverage.complete).toBe(false);
+    expect(r.coverage.note).toContain('No official road report');
+  });
+
+  it('R2: unknown headline still mentions a raised avalanche level', () => {
+    const r = v({ roads: null, avalanche: { danger_level: 3, level: 'orange', above_m: 2700 } });
+    expect(r.verdict).toBe('unknown');
+    expect(r.headline).toBe('No current road report. Avalanche danger Orange above 2700 m');
+  });
+
+  it('R2: an empty road list is treated as no report', () => {
+    expect(v({ roads: [] }).verdict).toBe('unknown');
+  });
+
+  it('R3: any closed road closes the verdict and is named', () => {
+    const r = v({
+      roads: [open('A'), { name: 'Rohtang Pass-Gramphu', status: 'closed', reason: 'snowfall' }, { name: 'Shinku La', status: 'closed', reason: null }],
+    });
+    expect(r.verdict).toBe('closed');
+    expect(r.headline).toBe('Rohtang Pass-Gramphu and Shinku La closed');
+  });
+
+  it('R3: long lists are shortened', () => {
+    const closed = ['A', 'B', 'C', 'D'].map((name) => ({ name, status: 'closed' as const, reason: null }));
+    expect(v({ roads: closed }).headline).toBe('A, B and 2 more closed');
+  });
+
+  it('R4: a caution road gives caution with its reason', () => {
+    const r = v({ roads: [open('A'), { name: 'Joshimath-Auli', status: 'caution', reason: 'snow and ice' }] });
+    expect(r.verdict).toBe('caution');
+    expect(r.headline).toBe('Take care on Joshimath-Auli: snow and ice');
+  });
+
+  it('R5: avalanche Yellow with open roads gives caution', () => {
+    const r = v({ avalanche: { danger_level: 2, level: 'yellow', above_m: 2900 } });
+    expect(r.verdict).toBe('caution');
+    expect(r.headline).toBe('Roads open. Avalanche danger Yellow above 2900 m');
+  });
+
+  it('R6: snow in the forecast gives caution', () => {
+    const r = v({ forecast: { snow_next_24h: true, snowfall_cm_24h: 7.6 } });
+    expect(r.verdict).toBe('caution');
+    expect(r.headline).toBe('Roads open, but snow is forecast (about 8 cm in 24 h)');
+  });
+
+  it('R7: missing avalanche bulletin blocks "open"', () => {
+    const r = v({ avalanche: null });
+    expect(r.verdict).toBe('caution');
+    expect(r.coverage.note).toContain('No current DGRE avalanche bulletin');
+  });
+
+  it('R7: district outside DGRE coverage can still be open', () => {
+    const r = v({ avalanche: null, avalancheCovered: false });
+    expect(r.verdict).toBe('open');
+    expect(r.coverage.complete).toBe(false);
+    expect(r.coverage.note).toContain('do not cover this district');
+  });
+
+  it('R7: missing forecast blocks "open"', () => {
+    const r = v({ forecast: null });
+    expect(r.verdict).toBe('caution');
+    expect(r.coverage.note).toContain('Weather forecast unavailable');
+  });
+
+  it('demo road data is never "complete" and says so', () => {
+    const r = v({ roadsAreDemo: true });
+    expect(r.verdict).toBe('open');
+    expect(r.coverage.complete).toBe(false);
+    expect(r.coverage.note).toContain('demo data');
+  });
+
+  it('closed beats caution beats open', () => {
+    const r = v({
+      roads: [{ name: 'A', status: 'caution', reason: null }, { name: 'B', status: 'closed', reason: null }],
+      forecast: { snow_next_24h: true, snowfall_cm_24h: 20 },
+    });
+    expect(r.verdict).toBe('closed');
+  });
+});

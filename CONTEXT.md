@@ -91,13 +91,25 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 
 ### 2026-12-17: Phase 1 (end-to-end slice)
 - Step 1: repo structure, CONTEXT.md, docs/API.md, .gitignore, licence. *(done)*
-- Step 2: SAM template (HTTP API, getStatus Lambda, DistrictStatus table). *(done; placeholder handler always answers `unknown`)*
-- Step 3: source adapters. *(next)*
-- Steps 3–8: source adapters, verdict engine + tests, 6 seeded districts, backend deploy, PWA frontend, Amplify deploy.
+- Step 2: SAM template (HTTP API, getStatus Lambda, DistrictStatus table). *(done)*
+- Step 3: source adapters. *(done)* DGRE is **live** (real-text PDF, parsed automatically). Open-Meteo is **live**. District road status has no machine-readable source, so it is **demo data** from `data/demo-roads.json`. IMD is not used (its API needs IP whitelisting). Details: `docs/SOURCES.md`.
+- Step 4: verdict engine, a pure function with 32 unit tests. Rules: `docs/VERDICT_RULES.md`. *(done)*
+- Step 5: 6 districts: Lahaul-Spiti and Shimla (HP), Uttarkashi and Chamoli (UK), Ganderbal (J&K), Leh (Ladakh). Live smoke test on 17 Dec gave closed / open / open / caution / unknown / caution. *(done)*
+- Step 6: backend deploy. *(code ready, `sam build` verified locally; owner deploys)*
+- Step 7: PWA frontend: district picker, verdict card, 112 bar, offline cache. Verified on a 375 px mobile viewport against a local stand-in API. *(done)*
+- Step 8: Amplify Hosting manual (zip) deploy. *(instructions ready; owner deploys)*
+
+**Architecture now:** HTTP API → `getStatus` / `listDistricts` Lambdas → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
 
 ## Decisions log
 
 - 2026-12-17: MIT licence for our own code (owner may change before submission).
 - 2026-12-17: Lambda runtime is **Node.js 22** (`nodejs22.x`), not 20. Node 20 reached end of life in April 2026 and AWS is retiring it in Lambda; 22 is current and matches the dev laptop. Code is unchanged either way.
 - 2026-12-17: Lambdas run on arm64 (Graviton, cheaper). HTTP API throttled to 10 req/s (burst 20) as a cost guard. Log retention 14 days.
-- 2026-12-17: DynamoDB key design: partition `district` (slug), sort `record` (`meta`, `avalanche#<date>`, `roads#<date>`, ...).
+- 2026-12-17: DynamoDB key design: partition `district` (slug), sort `record` (`avalanche#<issue date>`, `roads#<date>` / `roads#demo`, `forecast#latest`). District names and coordinates live in `data/districts.json`, bundled into the Lambdas, not in the table.
+- 2026-12-17: The API reads only normalised DynamoDB records; adapters feed them via the hourly `ingest` Lambda. Swapping a source never touches the API.
+- 2026-12-17: Demo road scenarios apply to any date (they are a labelled scenario, not dated reports) and keep their real entry time in `as_of`. A fresh official report, once a real adapter exists, always wins over demo data.
+- 2026-12-17: "Open" requires roads + avalanche + forecast all present and clean; a missing bulletin or forecast caps the verdict at caution.
+- 2026-12-17: Additive API fields added (`date`, `demo_data`, `ref_point`, `avalanche.danger_level/above_m`, extra forecast fields) plus a new endpoint `GET /api/districts`. Original contract fields unchanged.
+- 2026-12-17: Frontend deployed to Amplify by manual zip upload ("Deploy without Git"), so Amplify needs no access to the private GitHub repo. Can switch to Git-connected later with the owner's OK.
+- 2026-12-17: `samconfig.toml` is committed (no secrets) and sets `build_in_source = true`, which esbuild needs to bundle `../data/*.json`.
