@@ -150,6 +150,8 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - **Secret scan:** working tree and all 27 commits: no AWS keys, secret keys, private keys, map keys, tokens or passwords. Only `frontend/.env.example` (placeholders) is committed. The map key is built into the public JS by design; it is a browser key limited to map tiles and the app's address.
 - Tests: 125 backend + 64 frontend. `cfn-lint` clean.
 
+- **Recheck of phases 1 to 6 (18 Dec, 00:15 IST):** all 125 backend and 64 frontend tests pass, `cfn-lint` clean; every live endpoint answers correctly, including bad input (400), unknown ids (404) and oversized bodies. Hard rules hold: 112 line on every screen, nothing sent to emergency services by itself, demo road data labelled, `unknown` with a reason for Ganderbal, satellite guidance says SnowHelp cannot use satellites. Fixed: README (it claimed Sikkim and listed docs that don't exist; now lists the six districts, AWS services and deploy steps), phone test plan step 1 (five tabs) and step 9 (big text under the QR), AWS page now opens at the top. Not covered: no Sikkim district.
+
 ## Decisions log
 
 - 2026-12-17: MIT licence for our own code (owner may change before submission).

@@ -5,7 +5,7 @@ Use an Android phone with Chrome. It takes about 20 minutes. A second phone (any
 ## Before you start (with internet)
 
 1. **Load the new version.** Open https://main.d1mgdn23xn0huf.amplifyapp.com in Chrome (or the installed app). Close it fully and open it again.
-   **Expect:** four tabs: **Roads, My trip, SOS, Numbers**. If you only see two, close and reopen once more.
+   **Expect:** five tabs: **Roads, My trip, SOS, Survive, Numbers**. If you see fewer, add `?v=` and a new number to the address and open it again.
 2. **Setup.** SOS tab → *Setup: who gets my SOS* → your name, **your own phone number** (with +91), and **your email** (the one you confirmed for trip alerts) → **Save**.
    **Expect:** the button changes to "✓ Saved".
 3. **Online test (layer a).** Press **I'm stranded** → allow location when Chrome asks.
@@ -37,7 +37,7 @@ Use an Android phone with Chrome. It takes about 20 minutes. A second phone (any
 8. **Layer c (SMS).** Tap **Text +91…**.
    **Expect:** your SMS app opens with the message filled in: SOS, your name, GPS, spot words, people 2, hypothermia, fuel quarter, a map link, "Please call 112". **Don't send it** (it can't go in airplane mode anyway). Go back to SnowHelp.
 9. **Layer d (QR).**
-   **Expect:** one QR code. Scan it with a second phone's camera: it shows a link starting with `https://main.d1mgdn23xn0huf.amplifyapp.com/#sos=HELP_<name>_STRANDED_GPS-...`, readable before you open it.
+   **Expect:** one QR code, with the SOS message in big text right under it in the same white box (for a helper to photograph). Scan it with a second phone's camera: it shows a link starting with `https://main.d1mgdn23xn0huf.amplifyapp.com/#sos=HELP_<name>_STRANDED_GPS-...`, readable before you open it.
    - Second phone online: it opens "SOMEONE NEEDS HELP".
    - Second phone has opened SnowHelp before, then internet off: the same page opens and says "No internet on this phone yet". Leave it open and turn internet back on: within a few seconds it shows "Their SOS has reached SnowHelp" and the contacts get the email, with no tap.
 10. **Layer e (beacon).** Keep **Flashlight** and **Sound** ticked → **Start SOS beacon** → allow the camera if asked.
