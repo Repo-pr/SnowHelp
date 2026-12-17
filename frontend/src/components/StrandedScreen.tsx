@@ -341,8 +341,10 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
           <ul className="small">
             <li><strong>Their phone has internet:</strong> it opens your SOS with a map link and a Call 112 button, and emails your contacts straight away.</li>
             <li><strong>No internet, but they have used SnowHelp before:</strong> the same page opens offline and checks for internet every half second. While it stays open, it emails your contacts as soon as there is signal.</li>
-            <li><strong>No internet and no SnowHelp:</strong> the page can't open, but their camera shows the link, which starts with your name, GPS and number of people in plain words.</li>
+            <li><strong>No internet and no SnowHelp:</strong> their phone shows Chrome's no-internet page. Ask them to take a photo of your screen instead: your message is below, in big letters.</li>
           </ul>
+          <p className="small"><strong>Photo of this screen works on any phone, with no internet:</strong></p>
+          <pre className="sms-text sms-big">{text}</pre>
         </Layer>
 
         <Layer n="e" title="SOS light, sound and screen beacon" state={beaconReport ? 'worked' : 'ready'}>
