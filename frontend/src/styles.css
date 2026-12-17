@@ -257,3 +257,57 @@ main { padding: 16px; }
   .footer { padding: 8px 24px 32px; max-width: 760px; }
   .verdict-label { font-size: 3rem; }
 }
+
+/* ---------- Tabs ---------- */
+.tabs { display: flex; background: var(--navy); padding: 0 12px; gap: 4px; }
+.tabs button {
+  flex: 1; background: transparent; color: #cfd8e3; border: 0; border-bottom: 4px solid transparent;
+  padding: 12px 8px; font-weight: 800; font-size: 1.02rem; cursor: pointer; min-height: 48px;
+}
+.tabs button.on { color: #fff; border-bottom-color: var(--sos); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--sos); margin-left: 8px; vertical-align: middle; }
+.narrow { padding: 16px; max-width: 720px; margin: 0 auto; }
+.narrow > .card:first-child { margin-top: 0; }
+
+/* ---------- Departure slider ---------- */
+.duration { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-top: 10px; }
+.duration select { font: inherit; padding: 10px; min-height: 48px; border: 2px solid var(--line); border-radius: 10px; background: #fff; flex: 1; }
+.strip { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+.strip-cell { flex: 1; border: 0; padding: 0; cursor: pointer; min-width: 0; }
+.strip-cell.sel { outline: 3px solid var(--text); outline-offset: -3px; }
+.v-open { background: var(--open); color: #fff; }
+.v-caution { background: var(--caution); color: #1a1a1a; }
+.v-closed { background: var(--closed); color: #fff; }
+.v-unknown { background: var(--unknown); color: #fff; }
+.v-navy { background: var(--navy); color: #fff; }
+.slider { width: 100%; margin: 10px 0 2px; height: 32px; accent-color: var(--navy); }
+.strip-scale { display: flex; justify-content: space-between; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.legend span { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.8rem; }
+.btn-light { background: #fff; color: var(--text); margin-top: 10px; }
+.reasons li.sev-danger { font-weight: 600; }
+
+/* ---------- Trip (dead man's switch) ---------- */
+.form { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 0.95rem; }
+.form input, .form select, .late input {
+  font: inherit; font-size: 1.05rem; padding: 10px; min-height: 48px; width: 100%; min-width: 0;
+  border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--text);
+}
+.form label.check { flex-direction: row; align-items: center; font-weight: 600; }
+.form label.check input { width: 24px; min-height: 24px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+fieldset { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; }
+legend { font-weight: 800; padding: 0 6px; }
+.contact-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.btn-ghost { background: transparent; color: var(--navy); border: 2px solid var(--navy); margin-top: 10px; width: 100%; }
+.btn-safe { background: var(--open); width: 100%; font-size: 1.35rem; min-height: 68px; border-radius: 14px; }
+.trip-banner { padding: 18px; }
+.trip-banner .plan-label { margin: 4px 0; }
+.contacts { list-style: none; padding: 0; margin: 0 0 10px; }
+.contacts li { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--line); word-break: break-all; }
+.state-confirmed { color: var(--open); font-weight: 700; }
+.state-pending { color: #8a5a00; }
+.state-not_subscribed { color: var(--closed); }
+.explain ol { padding-left: 20px; line-height: 1.5; }
+@media (max-width: 480px) { .two, .contact-row { grid-template-columns: 1fr; } }

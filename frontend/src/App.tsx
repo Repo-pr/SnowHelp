@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { fetchDistricts, fetchStatus, lastDistrict, rememberDistrict } from './api';
+import { useEffect, useRef, useState } from 'react';
+import { fetchDistricts, fetchStatus, lastDistrict, loadTrip, rememberDistrict, storeTrip, tripApi, type SavedTrip } from './api';
+import { TripScreen } from './components/TripScreen';
+import { currentPosition } from './location';
 import type { DistrictSummary, Status } from './types';
 import { EmergencyBar } from './components/EmergencyBar';
 import { DistrictPicker } from './components/DistrictPicker';
@@ -18,6 +20,39 @@ export default function App() {
   const [slug, setSlug] = useState<string>(lastDistrict() ?? '');
   const [load, setLoad] = useState<Load>({ state: 'idle' });
   const [online, setOnline] = useState(navigator.onLine);
+  const [tab, setTab] = useState<'roads' | 'trip'>(() => (loadTrip()?.trip.status === 'active' ? 'trip' : 'roads'));
+  const [saved, setSaved] = useState<SavedTrip | null>(loadTrip);
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
+
+  const updateTrip = (t: SavedTrip | null) => {
+    storeTrip(t);
+    setSaved(t);
+  };
+
+  // Automatic check-in: every 10 minutes and whenever signal returns, while a trip is open.
+  // It only updates the last known location; it never postpones the alert.
+  useEffect(() => {
+    const ping = async () => {
+      const s = savedRef.current;
+      if (!s || s.trip.status === 'safe' || !navigator.onLine) return;
+      try {
+        const perm = await navigator.permissions?.query({ name: 'geolocation' as PermissionName }).catch(() => null);
+        const location = perm?.state === 'granted' ? await currentPosition() : null; // never pops a prompt by itself
+        const r = await tripApi.checkIn(s.trip.tripId, s.token, location ? { location } : {});
+        if (savedRef.current?.trip.tripId === s.trip.tripId) updateTrip({ ...savedRef.current, trip: r.trip, syncedAt: new Date().toISOString() });
+      } catch {
+        /* no signal or trip ended: try again later */
+      }
+    };
+    const timer = window.setInterval(ping, 10 * 60_000);
+    window.addEventListener('online', ping);
+    ping();
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', ping);
+    };
+  }, [saved?.trip.tripId]);
 
   useEffect(() => {
     const up = () => setOnline(true);
@@ -67,8 +102,28 @@ export default function App() {
         <p>Is my hill road safe today?</p>
       </header>
 
+      <nav className="tabs" aria-label="Sections">
+        <button className={tab === 'roads' ? 'on' : ''} onClick={() => setTab('roads')} aria-current={tab === 'roads'}>
+          Road status
+        </button>
+        <button className={tab === 'trip' ? 'on' : ''} onClick={() => setTab('trip')} aria-current={tab === 'trip'}>
+          My trip{saved && saved.trip.status !== 'safe' && <span className="dot" aria-label="(active)" />}
+        </button>
+      </nav>
+
       {!online && <div className="offline-banner">You are offline. Showing saved information.</div>}
 
+      {tab === 'trip' ? (
+        <main className="narrow">
+          <TripScreen
+            saved={saved}
+            online={online}
+            destination={load.state === 'ready' ? `${load.status.district}, ${load.status.state}` : ''}
+            district={slug}
+            onChange={updateTrip}
+          />
+        </main>
+      ) : (
       <main className="layout">
         <div className="col-main">
         <DistrictPicker districts={districts} value={slug} onChange={choose} error={districtsError} />
@@ -100,6 +155,7 @@ export default function App() {
           </div>
         )}
       </main>
+      )}
 
       <footer className="footer">
         <p>

@@ -53,19 +53,60 @@ export interface Status {
   demo_data?: boolean;
 }
 
-export type Plan = 'ok' | 'caution' | 'risky' | 'closed' | 'unknown';
+export type Confidence = 'low' | 'medium' | 'high';
+
+export interface Reason {
+  kind: string;
+  severity: 'danger' | 'caution' | 'missing' | 'info';
+  text: string;
+}
+
+export interface Slot {
+  start: string;
+  arrive: string;
+  verdict: Verdict;
+  confidence: Confidence;
+  summary: string;
+}
 
 export interface Departure {
   district: string;
-  plan: Plan;
-  summary: string;
-  depart: string;
+  start: string;
   arrive: string;
+  duration_min: number;
+  verdict_on_arrival: Verdict;
+  confidence: Confidence;
+  summary: string;
+  reasons: Reason[];
   leave_before: string | null;
-  heavy_snow_from: string | null;
-  snow_during_trip_cm: number | null;
-  sunset: string | null;
-  reasons: { kind: string; text: string }[];
+  wait_until: string | null;
+  timeline: Slot[];
   demo_data?: boolean;
   note: string;
+}
+
+export type TripStatus = 'active' | 'alerting' | 'alerted' | 'safe';
+export type ContactState = 'confirmed' | 'pending' | 'not_subscribed';
+
+export interface Contact {
+  email: string;
+  phone?: string;
+}
+
+export interface Trip {
+  tripId: string;
+  name: string;
+  destination: string;
+  district: string | null;
+  contacts: Contact[];
+  eta: string;
+  graceMinutes: number;
+  deadline: string;
+  status: TripStatus;
+  createdAt: string;
+  lastCheckIn: string | null;
+  lastKnownLocation: { lat: number; lon: number; accuracy_m: number | null; at: string } | null;
+  checkIns: number;
+  alertedAt?: string;
+  endedAt?: string;
 }

@@ -1,176 +1,295 @@
-import type { AvalancheReading, ForecastSeries, Verdict } from '../sources/types';
+import type { AvalancheReading, ForecastSeries, RoadEntry, Verdict } from '../sources/types';
 import { sunTimes } from './sun';
-import { addHours } from './time';
+import { nowIst } from './time';
 
 /**
- * Departure window (feature 2): "if I leave at X and the drive takes N hours,
- * will I get there before the road turns dangerous? Leave before Y."
+ * Departure window (feature 2): "If I leave at X and the drive takes N minutes,
+ * will the road still be open when I get there?"
  *
- * What we can honestly predict:
- *  - when the weather model expects heavy snow at the destination (Open-Meteo, hourly)
- *  - when it gets dark (astronomy)
- *  - whether the avalanche warning runs out before you arrive (DGRE validity)
- * What we cannot predict: official road closures. Today's road status is used
- * as it is; if it is closed or unknown, we say so and don't invent a window.
+ * Evidence used, and only this:
+ *  - today's road status and DGRE avalanche level (as /api/status picks them)
+ *  - the DGRE warning's valid_until (after that, the danger level is unknown)
+ *  - hourly snowfall from the Open-Meteo forecast for the district
+ *  - sunrise and sunset (calculated)
+ * Two closure patterns are applied as SnowHelp's own conservative rules of thumb
+ * (documented in docs/VERDICT_RULES.md, not official data):
+ *  - roads are often closed during heavy snow, and stay blocked for some hours
+ *    after it stops until they are cleared;
+ *  - driving hill roads in the dark is far riskier (black ice, no help passing).
+ * Road closures themselves are never predicted: a road closed now stays "closed".
  */
 
-/** Hourly snowfall at or above this is treated as "heavy" (roads close or need chains) */
-export const HEAVY_SNOW_CM_PER_H = 1;
+export const HEAVY_SNOW_CM_PER_H = 1; // an hour with this much snow is "heavy"
+export const CLEARING_HOURS = 6; // assume a road may stay blocked this long after heavy snow stops
+const HOUR = 3_600_000;
 
-export type Plan = 'ok' | 'caution' | 'risky' | 'closed' | 'unknown';
+export type Confidence = 'low' | 'medium' | 'high';
+export type Severity = 'danger' | 'caution' | 'missing' | 'info';
 
-export interface DepartureInput {
-  roadVerdict: Verdict; // the /api/status verdict for the departure date
-  headline: string;
-  depart: string; // ISO
-  hours: number; // travel time
-  forecast: ForecastSeries | null; // null = unavailable or stale
-  avalanche: Pick<AvalancheReading, 'valid_until'> | null;
+export interface Reason {
+  kind:
+    | 'road_closed' | 'road_unknown' | 'road_caution' | 'avalanche' | 'avalanche_missing' | 'avalanche_expires'
+    | 'heavy_snow' | 'recent_snow' | 'light_snow' | 'dark' | 'no_forecast' | 'old_forecast' | 'far_ahead' | 'demo_data';
+  severity: Severity;
+  text: string;
+}
+
+/** What /api/status says for one date: road reports and the avalanche reading */
+export interface DayPicture {
+  roads: Pick<RoadEntry, 'name' | 'status' | 'reason'>[] | null; // null = no road report
+  roadsAreDemo: boolean;
+  avalanche: Pick<AvalancheReading, 'danger_level' | 'level' | 'above_m' | 'valid_until'> | null;
+  avalancheCovered: boolean;
+}
+
+export interface DepartureContext {
+  now: string; // ISO
+  day: (date: string) => DayPicture; // date = YYYY-MM-DD (IST)
+  forecast: ForecastSeries | null;
   lat: number;
   lon: number;
 }
 
-export interface Reason {
-  kind: 'road_closed' | 'road_unknown' | 'road_caution' | 'snow' | 'light_snow' | 'dark' | 'avalanche_update' | 'no_forecast' | 'before_sunrise';
-  text: string;
-}
-
-export interface DeparturePlan {
-  plan: Plan;
-  summary: string;
-  depart: string;
+export interface Assessment {
+  start: string;
   arrive: string;
-  leave_before: string | null;
+  verdict_on_arrival: Verdict;
+  confidence: Confidence;
+  summary: string;
+  reasons: Reason[];
   heavy_snow_from: string | null;
   snow_during_trip_cm: number | null;
   sunset: string | null;
-  reasons: Reason[];
 }
 
-const fmt = (iso: string) => {
-  const d = new Date(Date.parse(iso) + 5.5 * 3_600_000);
-  let h = d.getUTCHours();
-  const m = String(d.getUTCMinutes()).padStart(2, '0');
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return `${h}:${m} ${ampm}`;
-};
-const dayOf = (iso: string) => iso.slice(0, 10);
-const round = (x: number) => Math.round(x * 10) / 10;
+export interface DeparturePlan extends Assessment {
+  leave_before: string | null;
+  wait_until: string | null;
+  timeline: { start: string; arrive: string; verdict: Verdict; confidence: Confidence; summary: string }[];
+}
 
-export function planDeparture(input: DepartureInput): DeparturePlan {
-  const { depart, hours } = input;
-  const arrive = addHours(depart, hours);
+// ---------- helpers ----------
+const t = (iso: string) => Date.parse(iso);
+const iso = (ms: number) => nowIst(new Date(ms));
+const dateOf = (x: string) => x.slice(0, 10);
+const RANK: Record<Verdict, number> = { open: 0, caution: 1, unknown: 2, closed: 3 };
+const LEVELS: Confidence[] = ['low', 'medium', 'high'];
+
+/** "2:30 PM", or "Fri 2:30 PM" when not on `sameDayAs` */
+export function clock(x: string, sameDayAs?: string): string {
+  const d = new Date(t(x) + 5.5 * HOUR);
+  const h = d.getUTCHours();
+  const s = `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+  if (!sameDayAs || dateOf(x) === dateOf(sameDayAs)) return s;
+  return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${s}`;
+}
+
+function listNames(names: string[]) {
+  return names.length <= 2 ? names.join(' and ') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+}
+
+/** Hourly snowfall as [hourStartMs, cm] pairs (Open-Meteo values are totals for the hour ENDING at `time`) */
+function snowHours(f: ForecastSeries): [number, number][] {
+  return f.hourly.time.map((x, i) => [t(x) - HOUR, f.hourly.snowfall_cm[i] ?? 0]);
+}
+
+// ---------- one departure time ----------
+export function assess(ctx: DepartureContext, start: string, durationMin: number): Assessment {
+  const s = t(start);
+  const a = s + durationMin * 60_000;
+  const arrive = iso(a);
   const reasons: Reason[] = [];
-  const base = { depart, arrive, heavy_snow_from: null, snow_during_trip_cm: null } as const;
+  let verdict = 'open' as Verdict; // widened: worse() changes it
+  const worse = (v: Verdict) => {
+    if (RANK[v] > RANK[verdict]) verdict = v;
+  };
+  let conf = 2 as number; // index into LEVELS
+  const down = (n = 1) => (conf = Math.max(0, conf - n));
 
-  // Sunset on the arrival day (and the departure day, for "leave before dark")
-  const sun = sunTimes(dayOf(arrive), input.lat, input.lon);
-  const sunset = sun?.sunset ?? null;
-
-  if (input.roadVerdict === 'closed') {
-    return {
-      ...base, plan: 'closed', leave_before: null, sunset,
-      summary: 'Do not go. A road on this route is closed now.',
-      reasons: [{ kind: 'road_closed', text: `${input.headline}. Wait for it to be reopened; we can't predict when.` }],
-    };
+  // 1. Road status and avalanche level (today's official picture for the arrival date)
+  const day = ctx.day(dateOf(arrive));
+  if (day.roads === null) {
+    worse('unknown');
+    reasons.push({ kind: 'road_unknown', severity: 'missing', text: 'There is no current official road report for this district, so we cannot say if the road is open.' });
+  } else {
+    const closed = day.roads.filter((r) => r.status === 'closed');
+    const caution = day.roads.filter((r) => r.status === 'caution');
+    if (closed.length) {
+      worse('closed');
+      reasons.push({
+        kind: 'road_closed', severity: 'danger',
+        text: `${listNames(closed.map((r) => r.name))} ${closed.length > 1 ? 'are' : 'is'} closed now. We cannot predict when ${closed.length > 1 ? 'they' : 'it'} will reopen, so plan as if ${closed.length > 1 ? 'they are' : 'it is'} still closed.`,
+      });
+    }
+    if (caution.length) {
+      worse('caution');
+      reasons.push({
+        kind: 'road_caution', severity: 'caution',
+        text: `Take care on ${listNames(caution.map((r) => r.name))}${caution[0].reason ? `: ${caution[0].reason}` : ''}.`,
+      });
+    }
+    if (day.roadsAreDemo) {
+      down();
+      reasons.push({ kind: 'demo_data', severity: 'info', text: 'The road status is demo data (a hand-entered example), not an official report.' });
+    }
   }
 
-  // --- Snow timing from the hourly forecast
+  const av = day.avalanche;
+  if (av && t(av.valid_until) >= s) {
+    const where = av.above_m ? ` above ${av.above_m} m` : '';
+    if (av.danger_level >= 4) {
+      worse('closed');
+      reasons.push({ kind: 'avalanche', severity: 'danger', text: `Avalanche danger is level ${av.danger_level} (${av.level})${where}. DGRE advises no movement.` });
+    } else if (av.danger_level >= 2) {
+      worse('caution');
+      reasons.push({ kind: 'avalanche', severity: 'caution', text: `Avalanche danger is level ${av.danger_level} (${av.level})${where}. Avoid stopping under snow-loaded slopes.` });
+    }
+    if (t(av.valid_until) < a) {
+      down();
+      reasons.push({
+        kind: 'avalanche_expires', severity: 'info',
+        text: `The avalanche warning runs out at ${clock(av.valid_until, ctx.now)}, before you arrive. A new one is issued around then; check again.`,
+      });
+    }
+  } else if (day.avalancheCovered) {
+    worse('caution');
+    down();
+    reasons.push({ kind: 'avalanche_missing', severity: 'missing', text: 'No current avalanche warning covers your trip, so the avalanche danger is unknown.' });
+  }
+
+  // 2. Snow timing (weather model)
   let heavyFrom: string | null = null;
   let tripSnow: number | null = null;
-  let forecastCovers = false;
-  if (input.forecast) {
-    const { time, snowfall_cm } = input.forecast.hourly;
-    const last = time[time.length - 1];
-    forecastCovers = !!last && Date.parse(last) >= Date.parse(arrive);
-    // Open-Meteo hourly values are the total for the hour ENDING at that time
-    const tDep = Date.parse(depart);
-    const tArr = Date.parse(arrive);
-    let sum = 0;
-    for (let i = 0; i < time.length; i++) {
-      const t = Date.parse(time[i]);
-      const s = snowfall_cm[i] ?? 0;
-      if (t > tDep && t <= tArr + 3_600_000) sum += s;
-      if (!heavyFrom && t > tDep - 3_600_000 && s >= HEAVY_SNOW_CM_PER_H) heavyFrom = addHours(time[i], -1);
+  const f = ctx.forecast;
+  const lastHour = f ? t(f.hourly.time[f.hourly.time.length - 1] ?? '') : NaN;
+  if (!f || !(lastHour >= a)) {
+    worse('caution');
+    down(2);
+    reasons.push({ kind: 'no_forecast', severity: 'missing', text: 'No weather forecast covers your arrival time, so we cannot tell if snow will close the road.' });
+  } else {
+    const hours = snowHours(f);
+    if ((t(ctx.now) - t(f.fetched_at)) / HOUR > 6) {
+      down();
+      reasons.push({ kind: 'old_forecast', severity: 'info', text: `The weather forecast is from ${clock(f.fetched_at, ctx.now)}; it may have changed.` });
     }
-    tripSnow = forecastCovers ? round(sum) : null;
+    const heavy = hours.filter(([h, cm]) => cm >= HEAVY_SNOW_CM_PER_H);
+    // Heavy snow during the drive, or recently enough that roads may not be cleared yet
+    const during = heavy.filter(([h]) => h < a && h + HOUR > s);
+    const recent = heavy.filter(([h]) => h + HOUR <= s && h + HOUR + CLEARING_HOURS * HOUR > a);
+    tripSnow = Math.round(hours.filter(([h]) => h < a && h + HOUR > s).reduce((x, [, cm]) => x + cm, 0) * 10) / 10;
+    const next = heavy.find(([h]) => h + HOUR > s);
+    heavyFrom = next ? iso(Math.max(next[0], s)) : null;
+
+    if (during.length) {
+      worse('closed');
+      down();
+      const cm = Math.round(during.reduce((x, [, c]) => x + c, 0));
+      reasons.push({
+        kind: 'heavy_snow', severity: 'danger',
+        text: `Heavy snow (about ${cm} cm) is forecast from ${clock(iso(Math.max(during[0][0], s)), ctx.now)}, before you arrive at ${clock(arrive, ctx.now)}. Hill roads are often closed during heavy snow, so expect this road may be blocked.`,
+      });
+    } else if (recent.length) {
+      worse('closed');
+      down();
+      reasons.push({
+        kind: 'recent_snow', severity: 'danger',
+        text: `Heavy snow is forecast to stop at ${clock(iso(recent[recent.length - 1][0] + HOUR), ctx.now)}. Roads can stay blocked for hours after snow stops while they are cleared (we assume at least ${CLEARING_HOURS} hours).`,
+      });
+    } else if (tripSnow > 0) {
+      worse('caution');
+      reasons.push({ kind: 'light_snow', severity: 'caution', text: `Light snow is possible during the drive (about ${tripSnow} cm). Carry chains and drive slowly.` });
+    }
   }
-  if (!input.forecast || !forecastCovers) {
-    reasons.push({ kind: 'no_forecast', text: 'No weather forecast covers your arrival time, so we cannot tell when snow starts.' });
-  }
 
-  // --- Constraints -> latest safe departure
-  const limits: { at: string; why: string }[] = [];
-  if (heavyFrom) limits.push({ at: heavyFrom, why: 'heavy snow' });
-  if (sunset) limits.push({ at: sunset, why: 'dark' });
-  const earliest = limits.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
-  const leaveBefore = earliest ? addHours(earliest.at, -hours) : null;
-
-  let plan = 'ok' as Plan; // widened: worse() changes it
-  const worse = (p: Plan) => {
-    const rank: Plan[] = ['ok', 'caution', 'risky', 'unknown', 'closed'];
-    if (rank.indexOf(p) > rank.indexOf(plan)) plan = p;
-  };
-
-  if (heavyFrom && Date.parse(heavyFrom) < Date.parse(arrive)) {
-    worse('risky');
+  // 3. Darkness
+  const sunStart = sunTimes(dateOf(start), ctx.lat, ctx.lon);
+  const sunEnd = sunTimes(dateOf(arrive), ctx.lat, ctx.lon);
+  const sunset = sunEnd?.sunset ?? null;
+  const dark: string[] = [];
+  if (sunStart && s < t(sunStart.sunrise)) dark.push(`you would start before sunrise (${clock(sunStart.sunrise)})`);
+  if (sunStart && s > t(sunStart.sunset)) dark.push(`you would start after sunset (${clock(sunStart.sunset)})`);
+  else if (sunEnd && a > t(sunEnd.sunset)) dark.push(`you would arrive after sunset (${clock(sunEnd.sunset)})`);
+  else if (dateOf(start) !== dateOf(arrive)) dark.push('you would drive through the night');
+  if (dark.length) {
+    worse('caution');
     reasons.push({
-      kind: 'snow',
-      text: `Heavy snow is forecast from about ${fmt(heavyFrom)}${dayOf(heavyFrom) !== dayOf(depart) ? ` on ${dayOf(heavyFrom)}` : ''}, before you arrive at ${fmt(arrive)}.`,
-    });
-  } else if (heavyFrom) {
-    reasons.push({ kind: 'snow', text: `Heavy snow is forecast from about ${fmt(heavyFrom)}, after you arrive.` });
-  } else if (tripSnow !== null && tripSnow > 0) {
-    worse('caution');
-    reasons.push({ kind: 'light_snow', text: `Light snow is possible during the drive (about ${tripSnow} cm). Carry chains.` });
-  }
-
-  if (sunset && Date.parse(arrive) > Date.parse(sunset)) {
-    worse('caution');
-    reasons.push({ kind: 'dark', text: `You would arrive after sunset (${fmt(sunset)}). Hill roads are far more dangerous in the dark and in freezing night temperatures.` });
-  }
-
-  const startSun = sunTimes(dayOf(depart), input.lat, input.lon);
-  if (startSun && Date.parse(depart) < Date.parse(startSun.sunrise)) {
-    worse('caution');
-    reasons.push({ kind: 'before_sunrise', text: `You would start before sunrise (${fmt(startSun.sunrise)}). Early morning is when black ice is worst.` });
-  }
-
-  if (input.roadVerdict === 'caution') {
-    worse('caution');
-    reasons.push({ kind: 'road_caution', text: `${input.headline}.` });
-  }
-  if (input.roadVerdict === 'unknown') {
-    worse('unknown');
-    reasons.push({ kind: 'road_unknown', text: 'There is no current official road report, so we cannot say if the road is open.' });
-  }
-  if (!input.forecast || !forecastCovers) worse('unknown');
-
-  if (input.avalanche && Date.parse(arrive) > Date.parse(input.avalanche.valid_until)) {
-    reasons.push({
-      kind: 'avalanche_update',
-      text: `The avalanche warning runs out at ${fmt(input.avalanche.valid_until)}; a new one is issued around then. Check again before you leave.`,
+      kind: 'dark', severity: 'caution',
+      text: `Part of the drive is in the dark: ${dark.join(' and ')}. Black ice is worst at night and early morning, and help is far away.`,
     });
   }
 
+  // 4. How far ahead
+  const lead = (s - t(ctx.now)) / HOUR;
+  if (lead > 12) {
+    down(lead > 36 ? 2 : 1);
+    reasons.push({ kind: 'far_ahead', severity: 'info', text: `You are planning ${Math.round(lead)} hours ahead. Conditions can change a lot; check again before you leave.` });
+  }
+
+  if (verdict === 'unknown') conf = 0;
+  const confidence = LEVELS[conf];
+  const officiallyClosed = reasons.some((r) => r.kind === 'road_closed' || (r.kind === 'avalanche' && r.severity === 'danger'));
   const summary =
-    plan === 'unknown'
-      ? input.roadVerdict === 'unknown'
-        ? 'We cannot judge this trip: there is no current road report. Ask the local police before you leave.'
-        : 'We cannot judge this trip: no weather forecast covers your arrival time.'
-      : leaveBefore && Date.parse(leaveBefore) < Date.parse(depart)
-        ? `Too late to leave at ${fmt(depart)}. To arrive before ${earliest!.why === 'dark' ? 'dark' : 'heavy snow'}, you needed to leave before ${fmt(leaveBefore)}.`
-        : leaveBefore
-          ? `Leave before ${fmt(leaveBefore)} to arrive before ${earliest!.why === 'dark' ? 'dark' : 'heavy snow'}.`
-          : 'No heavy snow is forecast for your trip.';
+    verdict === 'open'
+      ? `Likely open when you arrive at ${clock(arrive, ctx.now)}.`
+      : verdict === 'caution'
+        ? `Risky conditions when you arrive at ${clock(arrive, ctx.now)}. Go only if you must, with care.`
+        : verdict === 'closed'
+          ? officiallyClosed
+            ? 'Closed now. Do not go.'
+            : `Likely closed or blocked by snow when you arrive at ${clock(arrive, ctx.now)}.`
+          : 'We cannot tell: there is no current official road report.';
 
-  return {
-    depart, arrive, plan, summary,
-    leave_before: leaveBefore,
-    heavy_snow_from: heavyFrom,
-    snow_during_trip_cm: tripSnow,
-    sunset,
-    reasons,
-  };
+  return { start, arrive, verdict_on_arrival: verdict, confidence, summary, reasons, heavy_snow_from: heavyFrom, snow_during_trip_cm: tripSnow, sunset };
+}
+
+// ---------- the whole plan: one assessment, a 24-hour timeline and a suggestion ----------
+export const STEP_MIN = 30;
+export const TIMELINE_HOURS = 24;
+
+export function planDeparture(ctx: DepartureContext, start: string, durationMin: number): DeparturePlan {
+  const main = assess(ctx, start, durationMin);
+
+  // Timeline: every 30 minutes for the next 24 hours, from the next half hour
+  const step = STEP_MIN * 60_000;
+  const first = Math.ceil(t(ctx.now) / step) * step;
+  const timeline = Array.from({ length: (TIMELINE_HOURS * 60) / STEP_MIN }, (_, i) => {
+    const x = assess(ctx, iso(first + i * step), durationMin);
+    return { start: x.start, arrive: x.arrive, verdict: x.verdict_on_arrival, confidence: x.confidence, summary: x.summary };
+  });
+
+  // leave_before: latest start that still arrives before heavy snow and before dark
+  let leaveBefore: string | null = null;
+  let lbWhy = 'dark';
+  if (main.verdict_on_arrival === 'open' || main.verdict_on_arrival === 'caution') {
+    const limits = [
+      { at: main.heavy_snow_from, why: 'heavy snow' },
+      { at: main.sunset, why: 'dark' },
+    ].filter((x): x is { at: string; why: string } => !!x.at && t(x.at) > t(main.start));
+    limits.sort((x, y) => t(x.at) - t(y.at));
+    if (limits.length) {
+      const lb = t(limits[0].at) - durationMin * 60_000;
+      if (lb > t(main.start)) {
+        leaveBefore = iso(lb);
+        lbWhy = limits[0].why;
+      }
+    }
+  }
+
+  // wait_until: the first later start that is better (open if possible). Never offered for an
+  // official closure, because we cannot know when it reopens.
+  let waitUntil: string | null = null;
+  const official = main.reasons.some((r) => r.kind === 'road_closed');
+  if (main.verdict_on_arrival !== 'open' && !official) {
+    const later = timeline.filter((x) => t(x.start) > t(main.start));
+    const best = later.find((x) => x.verdict === 'open') ?? later.find((x) => RANK[x.verdict] < RANK[main.verdict_on_arrival]);
+    waitUntil = best?.start ?? null;
+  }
+
+  const summary = waitUntil
+    ? `${main.summary} Safer: wait and leave at ${clock(waitUntil, ctx.now)}.`
+    : leaveBefore
+      ? `${main.summary} Leave before ${clock(leaveBefore, ctx.now)} to arrive before ${lbWhy}.`
+      : main.summary;
+
+  return { ...main, summary, leave_before: leaveBefore, wait_until: waitUntil, timeline };
 }

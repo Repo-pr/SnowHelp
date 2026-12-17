@@ -21,9 +21,9 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: ['*']      # read-only public data; tighten to the Amplify domain later if wanted
-        AllowMethods: [GET, OPTIONS]
-        AllowHeaders: [content-type]
+        AllowOrigins: ['*']      # no cookies are used; trip calls carry their own secret token
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type, authorization]
         MaxAge: 600
       DefaultRouteSettings:
         # Cost guard: caps requests so a runaway client cannot burn credits
@@ -49,6 +49,38 @@ Resources:
       TimeToLiveSpecification:   # old records delete themselves
         AttributeName: expires_at
         Enabled: true
+
+  # Dead man's switch. Key = tripId. The GSI lets the 5-minute checker read
+  # only active/alerting trips whose deadline has passed. Trips (and the
+  # locations in them) delete themselves 7 days after the deadline (TTL).
+  TripsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-Trips
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: tripId, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+        - { AttributeName: deadline, AttributeType: S }
+      KeySchema:
+        - { AttributeName: tripId, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by-status-deadline
+          KeySchema:
+            - { AttributeName: status, KeyType: HASH }
+            - { AttributeName: deadline, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  # One topic for all alert emails. Each contact subscribes once with a filter
+  # policy on their own address, so a message reaches only the intended person.
+  TripAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub ${AWS::StackName}-trip-alerts
+      DisplayName: SnowHelp
 
   # ---------- Functions ----------
   GetStatusFunction:
@@ -148,6 +180,96 @@ Resources:
         External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
         Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
 
+  TripsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Dead man's switch API - start, check in, end a trip
+      CodeUri: ./
+      Handler: trips.handler
+      Environment:
+        Variables:
+          TRIPS_TABLE: !Ref TripsTable
+          ALERT_TOPIC_ARN: !Ref TripAlertsTopic
+      LoggingConfig:
+        LogGroup: !Ref TripsLogGroup
+      Policies:
+        # Least privilege: only the calls it makes, only this table and topic
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt TripsTable.Arn
+            - Effect: Allow
+              Action: [sns:Subscribe, sns:ListSubscriptionsByTopic, sns:Publish]
+              Resource: !Ref TripAlertsTopic
+      Events:
+        Start:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/trips, Method: POST }
+        Get:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/trips/{id}', Method: GET }
+        CheckIn:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/trips/{id}/checkin', Method: POST }
+        Safe:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/trips/{id}/safe', Method: POST }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/trips.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
+  CheckTripsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Every 5 minutes - alert contacts of trips past ETA + grace (exactly once)
+      CodeUri: ./
+      Handler: checkTrips.handler
+      Timeout: 60
+      Environment:
+        Variables:
+          TRIPS_TABLE: !Ref TripsTable
+          ALERT_TOPIC_ARN: !Ref TripAlertsTopic
+      LoggingConfig:
+        LogGroup: !Ref CheckTripsLogGroup
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !Sub ${TripsTable.Arn}/index/by-status-deadline
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt TripsTable.Arn
+            - Effect: Allow
+              Action: [sns:ListSubscriptionsByTopic, sns:Publish]
+              Resource: !Ref TripAlertsTopic
+      Events:
+        Every5Min:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Description: Dead man's switch checker
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/checkTrips.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
   IngestFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -199,6 +321,16 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-listDistricts
       RetentionInDays: 14
+  TripsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-trips
+      RetentionInDays: 14
+  CheckTripsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-checkTrips
+      RetentionInDays: 14
   IngestLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -217,3 +349,7 @@ Outputs:
     Value: !Ref IngestFunction
   TableName:
     Value: !Ref DistrictStatusTable
+  TripsTableName:
+    Value: !Ref TripsTable
+  TripAlertsTopicArn:
+    Value: !Ref TripAlertsTopic

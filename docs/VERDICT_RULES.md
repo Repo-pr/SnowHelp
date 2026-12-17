@@ -40,20 +40,24 @@ Every answer includes `coverage.complete` and a plain-language `coverage.note`:
 - The forecast is a model forecast for one reference point per district, not a road-level measurement.
 - No verdict replaces local authorities. **In an emergency call 112.**
 
-## Departure window ("leave before X")
+## Departure window: "will it be open when I arrive?"
 
-`GET /api/departure` takes the destination, a departure time and the drive time. Arrival = departure + drive time.
+`GET /api/departure` checks one departure time, and the same for every half hour of the next 24 hours (the slider in the app). Arrival = start + drive time. The **worst** row that applies decides `verdict_on_arrival`.
 
-| Check | Result |
-|---|---|
-| Road verdict today is **closed** | **closed**: "Do not go". No window is offered, because we can't predict when a road reopens |
-| Road verdict is **unknown**, or no forecast covers the arrival time | **unknown**: we say what is missing |
-| Heavy snow (**1 cm or more in an hour**, Open-Meteo) starts **before arrival** | **risky** |
-| Light snow during the drive, arrival **after sunset**, start **before sunrise**, or road verdict **caution** | **caution** |
-| None of the above | **ok** |
+| What we see | Verdict on arrival | Plain-language reason given |
+|---|---|---|
+| A road is **closed** now (official report) | **closed** | "We cannot predict when it will reopen, so plan as if it is still closed." No `wait_until` is offered |
+| Avalanche danger level **4–5** | **closed** | DGRE advises no movement |
+| **Heavy snow** (1 cm or more in an hour) forecast between start and arrival | **closed** (likely) | "Hill roads are often closed during heavy snow" |
+| Heavy snow that **stopped less than 6 hours** before arrival | **closed** (likely) | "Roads can stay blocked while they are cleared" |
+| **No road report** | **unknown** | We say it is missing |
+| Light snow during the drive, a road marked **caution**, avalanche level **2–3**, any part of the drive **in the dark** (before sunrise or after sunset), **no forecast** covering arrival, or **no avalanche warning** covering the trip | **caution** | One line each |
+| None of the above | **open** | |
 
-**Leave before** = the earlier of (heavy snow starts, sunset on the arrival day) minus the drive time. If that is already before your departure, it says "too late".
+**Confidence** starts at *high* and drops one step for each: demo road data, the avalanche warning expiring before arrival, a forecast older than 6 hours, heavy snow involved (forecast timing is uncertain), planning more than 12 hours ahead (two steps beyond 36 hours). A missing forecast drops it two steps. *Unknown* is always *low*.
 
-Also flagged: the avalanche warning expires before you arrive (a new one comes about 17:00 to 17:30 IST).
+**Suggestions:**
+- `leave_before`: the latest start that still arrives before heavy snow and before sunset.
+- `wait_until`: the first later half-hour slot with a better verdict (open if there is one). It is never offered for an official closure.
 
-Honest limits: the 1 cm/h threshold is SnowHelp's own rule of thumb, not an official one. Sunset is calculated for a flat horizon, so valleys get dark earlier. Snow timing is a model forecast for one reference point per district.
+**Typical closure patterns, honestly:** we have no official dataset of closure patterns, so SnowHelp uses two documented rules of thumb instead of invented data: (1) roads close during heavy snow and stay blocked about **6 hours** after it stops while they are cleared (often longer); (2) driving in the dark is riskier (black ice, no passing help). Both thresholds (1 cm/h, 6 h) are SnowHelp's own conservative choices, not official numbers. Sunset is calculated for a flat horizon, so valleys get dark earlier.

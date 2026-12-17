@@ -1,95 +1,171 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchDeparture } from '../api';
-import type { Departure, Plan } from '../types';
+import type { Confidence, Departure, Slot, Verdict } from '../types';
 
-const PLAN_TEXT: Record<Plan, { label: string; css: string }> = {
-  ok: { label: 'GOOD TO GO', css: 'open' },
-  caution: { label: 'GO WITH CARE', css: 'caution' },
-  risky: { label: 'RISKY', css: 'closed' },
-  closed: { label: 'DO NOT GO', css: 'closed' },
-  unknown: { label: 'CAN’T TELL', css: 'unknown' },
+const VERDICT_LABEL: Record<Verdict, string> = {
+  open: 'LIKELY OPEN',
+  caution: 'RISKY',
+  closed: 'LIKELY CLOSED',
+  unknown: 'CAN’T TELL',
 };
+const CONF_LABEL: Record<Confidence, string> = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
+const DURATIONS = [60, 90, 120, 180, 240, 300, 360, 480, 600, 720];
+const SEV_ICON = { danger: '⛔', caution: '⚠️', missing: '❓', info: 'ℹ️' } as const;
 
-const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
-
-/** Next half hour, as the value a <input type="datetime-local"> wants (local time) */
-function nextHalfHour(): string {
-  const d = new Date(Date.now() + 30 * 60_000);
-  d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-const clock = (iso: string) =>
+const clock = (iso: string, withDay = true) =>
   new Date(iso).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+    ...(withDay ? { weekday: 'short' } : {}),
+    hour: 'numeric',
+    minute: '2-digit',
   });
+const dur = (m: number) => (m < 60 ? `${m} min` : `${m / 60} ${m === 60 ? 'hour' : 'hours'}`);
 
-type State = { s: 'idle' } | { s: 'loading' } | { s: 'done'; d: Departure } | { s: 'error'; msg: string };
+type State = { s: 'loading' } | { s: 'done'; d: Departure } | { s: 'error'; msg: string };
 
 export function TripPlanner({ slug, online }: { slug: string; online: boolean }) {
-  const [depart, setDepart] = useState(nextHalfHour);
-  const [hours, setHours] = useState(4);
-  const [st, setSt] = useState<State>({ s: 'idle' });
+  const [duration, setDuration] = useState(240);
+  const [timeline, setTimeline] = useState<Slot[]>([]);
+  const [idx, setIdx] = useState(0);
+  const [st, setSt] = useState<State>({ s: 'loading' });
+  const timer = useRef<number>(undefined);
+  const req = useRef(0);
 
-  useEffect(() => setSt({ s: 'idle' }), [slug]);
-
-  const check = () => {
-    if (!depart) return;
+  const load = (startIso: string | null, d: number) => {
+    const n = ++req.current;
     setSt({ s: 'loading' });
-    fetchDeparture(slug, new Date(depart).toISOString(), hours)
-      .then((d) => setSt({ s: 'done', d }))
-      .catch((e: Error) => setSt({ s: 'error', msg: e.message }));
+    const step = 30 * 60_000;
+    const first = new Date(Math.ceil(Date.now() / step) * step).toISOString(); // the timeline's first slot
+    fetchDeparture(slug, startIso ?? first, d)
+      .then((res) => {
+        if (n !== req.current) return; // a newer request is on its way
+        setTimeline(res.timeline);
+        setSt({ s: 'done', d: res });
+        if (!startIso) {
+          const i = res.timeline.findIndex((x) => x.start === res.start);
+          setIdx(Math.max(0, i));
+          if (i < 0 && res.timeline[0]) load(res.timeline[0].start, d); // clock edge: ask again for slot 0
+        }
+      })
+      .catch((e: Error) => n === req.current && setSt({ s: 'error', msg: e.message }));
+  };
+
+  // New district or drive time: reload from "now" (first slot = next half hour)
+  useEffect(() => {
+    if (online) load(null, duration);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, duration, online]);
+
+  const pick = (i: number) => {
+    setIdx(i);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => load(timeline[i].start, duration), 300);
+  };
+
+  const slot = timeline[idx];
+  const d = st.s === 'done' ? st.d : null;
+  // While dragging, show the slot from the timeline; once loaded, the full answer for that time
+  const shown = d && slot && d.start === slot.start ? d : null;
+  const jump = (iso: string | null) => {
+    if (!iso) return;
+    const i = timeline.findIndex((x) => Date.parse(x.start) >= Date.parse(iso));
+    if (i >= 0) pick(i);
   };
 
   return (
     <section className="card planner" aria-labelledby="planner-title">
       <div className="section">
         <h2 id="planner-title">Plan my trip</h2>
-        <p className="small muted">Will the road still be safe when you get there?</p>
-        <div className="planner-inputs">
-          <label>
-            Leaving at
-            <input type="datetime-local" value={depart} onChange={(e) => setDepart(e.target.value)} />
-          </label>
-          <label>
-            Drive takes
-            <select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
-              {HOURS.map((h) => (
-                <option key={h} value={h}>
-                  {h} {h === 1 ? 'hour' : 'hours'}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <button className="btn btn-wide" onClick={check} disabled={!online || st.s === 'loading'}>
-          {st.s === 'loading' ? 'Checking…' : 'Check my trip'}
-        </button>
-        {!online && <p className="small muted">Trip planning needs signal. Check before you set off.</p>}
-        {st.s === 'error' && <p className="error-text small" role="alert">{st.msg}</p>}
+        <p className="small muted">Will the road still be open when you get there? Slide to choose when you leave.</p>
+        <label className="duration">
+          Drive takes
+          <select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+            {DURATIONS.map((m) => (
+              <option key={m} value={m}>
+                {dur(m)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {st.s === 'done' && (
-        <div aria-live="polite">
-          <div className={`plan-result verdict-${PLAN_TEXT[st.d.plan].css}`}>
-            <div className="plan-label">{PLAN_TEXT[st.d.plan].label}</div>
-            <div className="plan-summary">{st.d.summary}</div>
-            <div className="plan-times">
-              Leave {clock(st.d.depart)} → arrive {clock(st.d.arrive)}
-            </div>
+      {!online && <p className="section small muted">Trip planning needs signal. Check before you set off.</p>}
+      {st.s === 'error' && (
+        <p className="section error-text small" role="alert">
+          {st.msg}
+        </p>
+      )}
+
+      {timeline.length > 0 && online && (
+        <div className="section">
+          {/* The day at a glance: each block = leaving at that half hour */}
+          <div className="strip" aria-hidden="true">
+            {timeline.map((x, i) => (
+              <button
+                key={x.start}
+                className={`strip-cell v-${x.verdict} ${i === idx ? 'sel' : ''}`}
+                title={`${clock(x.start)}: ${VERDICT_LABEL[x.verdict]}`}
+                onClick={() => pick(i)}
+                tabIndex={-1}
+              />
+            ))}
           </div>
-          {st.d.reasons.length > 0 && (
-            <ul className="reasons">
-              {st.d.reasons.map((r) => (
-                <li key={r.kind}>{r.text}</li>
-              ))}
-            </ul>
+          <input
+            className="slider"
+            type="range"
+            min={0}
+            max={timeline.length - 1}
+            value={idx}
+            onChange={(e) => pick(Number(e.target.value))}
+            aria-label="Departure time"
+            aria-valuetext={slot ? `Leave ${clock(slot.start)}: ${VERDICT_LABEL[slot.verdict]}` : undefined}
+          />
+          <div className="strip-scale small muted">
+            <span>{clock(timeline[0].start)}</span>
+            <span>{clock(timeline[Math.floor(timeline.length / 2)].start)}</span>
+            <span>{clock(timeline[timeline.length - 1].start)}</span>
+          </div>
+          <div className="legend small">
+            <span className="v-open">Likely open</span>
+            <span className="v-caution">Risky</span>
+            <span className="v-closed">Likely closed</span>
+            <span className="v-unknown">Can’t tell</span>
+          </div>
+        </div>
+      )}
+
+      {slot && online && (
+        <div aria-live="polite">
+          <div className={`plan-result verdict-${slot.verdict}`}>
+            <div className="plan-label">{VERDICT_LABEL[slot.verdict]}</div>
+            <div className="plan-times">
+              Leave {clock(slot.start)} → arrive {clock(slot.arrive)} · {CONF_LABEL[slot.confidence]}
+            </div>
+            <div className="plan-summary">{shown ? shown.summary : slot.summary}</div>
+            {shown?.wait_until && (
+              <button className="btn btn-light" onClick={() => jump(shown.wait_until)}>
+                Jump to {clock(shown.wait_until)}
+              </button>
+            )}
+          </div>
+          {shown ? (
+            <>
+              <ul className="reasons">
+                {shown.reasons.map((r, i) => (
+                  <li key={i} className={`sev-${r.severity}`}>
+                    <span aria-hidden="true">{SEV_ICON[r.severity]}</span> {r.text}
+                  </li>
+                ))}
+                {shown.reasons.length === 0 && <li>No warnings for this trip from the data we have.</li>}
+              </ul>
+              <p className="source plan-note">
+                {shown.demo_data && <strong>Road status is DEMO DATA. </strong>}
+                {shown.note} Rules: see “How SnowHelp decides” in our docs.
+              </p>
+            </>
+          ) : (
+            <p className="plan-note small muted">{st.s === 'loading' ? 'Loading the reasons…' : ''}</p>
           )}
-          <p className="source plan-note">
-            {st.d.demo_data && <strong>Road status is DEMO DATA. </strong>}
-            {st.d.note} Sunset is calculated; valleys get dark earlier.
-          </p>
         </div>
       )}
     </section>

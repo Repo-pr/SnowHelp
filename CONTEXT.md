@@ -103,11 +103,13 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 ### 2026-12-17: Phase 2 (rest of Tier 1)
 - Avalanche data automatic via **NDMA SACHET** (no laptop relay). Matched the DGRE PDF for all 6 districts. *(done)*
 - Responsive layout: one column on phones, two columns (verdict + trip planner) from 900 px. The PWA installs on Android (Chrome) and Windows (Edge or Chrome). *(done)*
-- Feature 2, departure window: `GET /api/departure` + "Plan my trip" card. Rules in `docs/VERDICT_RULES.md`. 55 tests. *(done)*
+- Feature 2, departure window: `GET /api/departure?district&start&duration_min` returns `verdict_on_arrival`, `confidence`, plain-language `reasons`, `leave_before` / `wait_until`, and a 24 h timeline shown as a colour strip with a slider. Rules in `docs/VERDICT_RULES.md`. *(done)*
+- Feature 3, dead man's switch: `snowhelp-Trips` table, SNS topic `snowhelp-trip-alerts`, `trips` API Lambda, `checkTrips` every 5 minutes with exactly-once alerting (conditional claim). "My trip" tab: start, I'm safe, running late, auto location check-in, contact confirmation states. Verified live. *(done)*
+- Tests: 84 (verdict, sources, departure, trips).
 
 **Daily operation:** nothing. The hourly Lambda reads DGRE avalanche alerts from NDMA SACHET, which AWS Sydney can reach. Optional backup: `npm run relay:dgre` in `backend/` from any computer in India (needs `aws login`).
 
-**Architecture now:** HTTP API → `getStatus` / `departure` / `listDistricts` Lambdas → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + NDMA SACHET alerts + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
+**Architecture now:** HTTP API → `getStatus` / `departure` / `listDistricts` / `trips` Lambdas; EventBridge every 5 min → `checkTrips` → SNS email; → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + NDMA SACHET alerts + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
 
 ## Decisions log
 
@@ -127,3 +129,8 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - 2026-12-17: `samconfig.toml` is committed (no secrets) and sets `build_in_source = true`, which esbuild needs to bundle `../data/*.json`.
 - 2026-12-17: **Departure window** uses only what can be predicted honestly: heavy-snow timing (Open-Meteo, >= 1 cm/h, our own threshold), sunset (calculated) and avalanche-warning expiry. It never predicts road closures: a closed road gives "do not go" with no window, and an unknown road gives "unknown". It is a new endpoint (`/api/departure`); `/api/status` is unchanged.
 - 2026-12-17: **One responsive PWA for Android and Windows** instead of separate apps. Same code, installable from Chrome on Android and from Edge or Chrome on Windows.
+- 2026-12-17: **Departure window v2** follows the owner's spec (`start`, `duration_min`, `verdict_on_arrival`, `confidence`, `wait_until`, timeline). "Typical closure patterns" has no official dataset, so it is two documented rules of thumb (closed during heavy snow + 6 h clearing; darkness), not invented data.
+- 2026-12-17: **Automatic check-ins do not postpone the alert.** Only "I'm safe" or a new ETA does. Reason: a phone can have signal while its owner is unconscious from CO. Check-ins still update the last known location sent to contacts.
+- 2026-12-17: **Alerts are email only.** This AWS account's organisation denies SMS (explicit deny in its service control policy on `sms-voice`), so SNS SMS is impossible here, sandbox or not. Contacts' phone numbers are kept for the app's own `sms:` button (feature 5).
+- 2026-12-17: **One SNS topic, one subscription per contact email** with a filter policy on that address: each contact confirms once (not once per trip) and receives only messages meant for them. Unconfirmed contacts get nothing, so the app shows each contact's state.
+- 2026-12-17: Trips get a secret token (only its SHA-256 is stored); wrong token = 404. Trips and locations are deleted 7 days after the deadline. Grace can be as short as 5 minutes, for the demo video.

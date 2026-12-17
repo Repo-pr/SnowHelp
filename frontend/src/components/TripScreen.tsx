@@ -1,0 +1,321 @@
+import { useEffect, useState } from 'react';
+import { loadTrip, storeTrip, tripApi, type SavedTrip } from '../api';
+import type { ContactState, Trip } from '../types';
+import { currentPosition } from '../location';
+
+const GRACE = [5, 15, 30, 45, 60, 90, 120];
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+
+function localInput(ms: number) {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function left(ms: number) {
+  if (ms <= 0) return 'now';
+  const m = Math.ceil(ms / 60_000);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+const STATE_TEXT: Record<ContactState, string> = {
+  confirmed: '✓ Will receive alerts',
+  pending: '⏳ Has not confirmed yet: they must open the email from “AWS Notifications” and click “Confirm subscription”',
+  not_subscribed: '✕ Not subscribed (they may have unsubscribed)',
+};
+
+// ---------------- start screen ----------------
+function StartTrip({ destination, district, onStarted }: { destination: string; district: string; onStarted: (t: SavedTrip) => void }) {
+  const [name, setName] = useState(() => localStorage.getItem('snowhelp:name') ?? '');
+  const [dest, setDest] = useState(destination);
+  const [eta, setEta] = useState(() => localInput(Date.now() + 3 * 3_600_000));
+  const [grace, setGrace] = useState(30);
+  const [contacts, setContacts] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('snowhelp:contacts') ?? '') as { email: string; phone: string }[];
+    } catch {
+      return [{ email: '', phone: '' }];
+    }
+  });
+  const [shareLoc, setShareLoc] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => setDest(destination), [destination]);
+
+  const setC = (i: number, k: 'email' | 'phone', v: string) =>
+    setContacts((cs) => cs.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
+
+  const start = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const location = shareLoc ? await currentPosition() : null;
+      const list = contacts.filter((c) => c.email.trim());
+      const res = await tripApi.start({
+        name, destination: dest, district, eta: new Date(eta).toISOString(), grace_minutes: grace,
+        contacts: list.map((c) => ({ email: c.email.trim(), ...(c.phone.trim() ? { phone: c.phone.trim() } : {}) })),
+        ...(location ? { location } : {}),
+      });
+      localStorage.setItem('snowhelp:name', name);
+      localStorage.setItem('snowhelp:contacts', JSON.stringify(list));
+      onStarted({ trip: res.trip, token: res.token, contacts: res.contacts, syncedAt: new Date().toISOString() });
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card">
+      <div className="section">
+        <h2>Start a trip</h2>
+        <p className="small">
+          Tell SnowHelp when you expect to arrive. If you don’t press <strong>I’m safe</strong> by then (plus a grace
+          period), we email your contacts your last known location.
+        </p>
+        <div className="form">
+          <label>
+            Your name
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="So contacts know who it is" maxLength={60} />
+          </label>
+          <label>
+            Going to
+            <input value={dest} onChange={(e) => setDest(e.target.value)} maxLength={80} />
+          </label>
+          <div className="two">
+            <label>
+              I expect to arrive by
+              <input type="datetime-local" value={eta} onChange={(e) => setEta(e.target.value)} />
+            </label>
+            <label>
+              Then wait
+              <select value={grace} onChange={(e) => setGrace(Number(e.target.value))}>
+                {GRACE.map((g) => (
+                  <option key={g} value={g}>
+                    {g} min{g === 5 ? ' (demo)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <fieldset>
+            <legend>Who should we alert? (up to 3)</legend>
+            {contacts.map((c, i) => (
+              <div className="contact-row" key={i}>
+                <input type="email" placeholder="Email (required)" value={c.email} onChange={(e) => setC(i, 'email', e.target.value)} />
+                <input type="tel" placeholder="Phone, e.g. +919876543210 (optional)" value={c.phone} onChange={(e) => setC(i, 'phone', e.target.value)} />
+              </div>
+            ))}
+            {contacts.length < 3 && (
+              <button type="button" className="btn btn-ghost" onClick={() => setContacts((cs) => [...cs, { email: '', phone: '' }])}>
+                + Add contact
+              </button>
+            )}
+            <p className="source">
+              Alerts go by email. Each contact gets one email from “AWS Notifications” and must click{' '}
+              <em>Confirm subscription</em> once, or they will not receive alerts. Phone numbers are used by the SMS
+              button in this app; SnowHelp’s server cannot send SMS.
+            </p>
+          </fieldset>
+
+          <label className="check">
+            <input type="checkbox" checked={shareLoc} onChange={(e) => setShareLoc(e.target.checked)} />
+            Share my location with my contacts if I go silent
+          </label>
+        </div>
+        {err && <p className="error-text small" role="alert">{err}</p>}
+        <button className="btn btn-wide" onClick={start} disabled={busy}>
+          {busy ? 'Starting…' : 'Start trip'}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// ---------------- active trip ----------------
+function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boolean; onChange: (t: SavedTrip | null) => void }) {
+  const { trip, token, contacts } = saved;
+  const [now, setNow] = useState(Date.now());
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [late, setLate] = useState(false);
+  const [newEta, setNewEta] = useState(() => localInput(Math.max(Date.now(), Date.parse(trip.eta)) + 3_600_000));
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const act = async (label: string, fn: () => Promise<Partial<SavedTrip>>) => {
+    setBusy(label);
+    setErr(null);
+    try {
+      onChange({ ...saved, ...(await fn()), syncedAt: new Date().toISOString() });
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const safe = () => act('safe', async () => ({ trip: (await tripApi.safe(trip.tripId, token)).trip }));
+  const sendLocation = () =>
+    act('loc', async () => {
+      const location = await currentPosition();
+      return { trip: (await tripApi.checkIn(trip.tripId, token, location ? { location } : {})).trip };
+    });
+  const extend = () =>
+    act('late', async () => {
+      const r = await tripApi.checkIn(trip.tripId, token, { new_eta: new Date(newEta).toISOString() });
+      setLate(false);
+      return { trip: r.trip };
+    });
+  const refresh = () => act('refresh', async () => tripApi.get(trip.tripId, token));
+
+  const msLeft = Date.parse(trip.deadline) - now;
+  const loc = trip.lastKnownLocation;
+
+  if (trip.status === 'safe') {
+    return (
+      <section className="card">
+        <div className="trip-banner v-open">
+          <div className="plan-label">TRIP ENDED</div>
+          <div>You pressed “I’m safe” at {fmt(trip.endedAt ?? new Date().toISOString())}. No alert will be sent.</div>
+        </div>
+        <div className="section">
+          <button className="btn btn-wide" onClick={() => onChange(null)}>
+            Start a new trip
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const alerted = trip.status === 'alerted' || trip.status === 'alerting';
+  return (
+    <section className="card">
+      {alerted ? (
+        <div className="trip-banner v-closed" role="alert">
+          <div className="plan-label">ALERT SENT</div>
+          <div>
+            Your contacts were emailed{trip.alertedAt ? ` at ${fmt(trip.alertedAt)}` : ''} with your last known location. If you
+            are safe, press the button below so they get an all-clear.
+          </div>
+        </div>
+      ) : (
+        <div className={`trip-banner ${msLeft < 30 * 60_000 ? 'v-caution' : 'v-navy'}`}>
+          <div className="small">Trip to {trip.destination}</div>
+          <div className="plan-label">{msLeft > 0 ? `Alert in ${left(msLeft)}` : 'Alert going out now'}</div>
+          <div>
+            At {fmt(trip.deadline)} (your ETA {fmt(trip.eta)} + {trip.graceMinutes} min), unless you press “I’m safe”.
+          </div>
+        </div>
+      )}
+
+      <div className="section">
+        <button className="btn btn-safe" onClick={safe} disabled={!!busy || !online}>
+          {busy === 'safe' ? 'Sending…' : '✓ I’m safe: end trip'}
+        </button>
+        {!online && (
+          <p className="small error-text">
+            No signal. “I’m safe” needs a connection. If you are safe but cannot connect before {fmt(trip.deadline)},
+            your contacts will get an alert; call or SMS them when you can.
+          </p>
+        )}
+        {!alerted && (
+          <>
+            {late ? (
+              <div className="two late">
+                <label>
+                  New arrival time
+                  <input type="datetime-local" value={newEta} onChange={(e) => setNewEta(e.target.value)} />
+                </label>
+                <button className="btn" onClick={extend} disabled={!!busy || !online}>
+                  {busy === 'late' ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            ) : (
+              <button className="btn btn-ghost" onClick={() => setLate(true)} disabled={!online}>
+                Running late? Set a new arrival time
+              </button>
+            )}
+          </>
+        )}
+        {err && <p className="error-text small" role="alert">{err}</p>}
+      </div>
+
+      <div className="section">
+        <h2>Last location sent</h2>
+        {loc ? (
+          <p>
+            {fmt(loc.at)} ·{' '}
+            <a href={`https://www.google.com/maps/search/?api=1&query=${loc.lat}%2C${loc.lon}`} target="_blank" rel="noreferrer">
+              {loc.lat}, {loc.lon}
+            </a>
+            {loc.accuracy_m ? ` (±${loc.accuracy_m} m)` : ''}
+          </p>
+        ) : (
+          <p className="muted">None yet.</p>
+        )}
+        <p className="source">
+          While this app is open, it sends your location every 10 minutes and whenever signal returns. That only
+          updates the location your contacts would see: it does not stop the alert. Only “I’m safe” or a new arrival
+          time does.
+        </p>
+        <button className="btn btn-small" onClick={sendLocation} disabled={!!busy || !online}>
+          {busy === 'loc' ? 'Sending…' : 'Send my location now'}
+        </button>
+      </div>
+
+      <div className="section">
+        <h2>Your contacts</h2>
+        <ul className="contacts">
+          {trip.contacts.map((c) => (
+            <li key={c.email}>
+              <strong>{c.email}</strong>
+              <span className={`small state-${contacts[c.email] ?? 'pending'}`}>{STATE_TEXT[contacts[c.email] ?? 'pending']}</span>
+            </li>
+          ))}
+        </ul>
+        <button className="btn btn-small" onClick={refresh} disabled={!!busy || !online}>
+          {busy === 'refresh' ? 'Checking…' : 'Check again'}
+        </button>
+      </div>
+
+      <div className="section explain">
+        <h2>What happens if I go silent?</h2>
+        <ol className="small">
+          <li>At {fmt(trip.deadline)}, if you have not pressed “I’m safe”, SnowHelp’s server on AWS notices within 5 minutes.</li>
+          <li>It emails each confirmed contact once: your name, destination, last known location with a map link, and advice to call 112 if they cannot reach you.</li>
+          <li>This works even if your phone is off or has no signal: the server does it, not your phone.</li>
+          <li>If you press “I’m safe” later, they get an all-clear email.</li>
+        </ol>
+        <p className="source">SnowHelp is not an emergency service. In an emergency call 112.</p>
+      </div>
+    </section>
+  );
+}
+
+// ---------------- screen ----------------
+export function TripScreen({
+  saved, online, destination, district, onChange,
+}: {
+  saved: SavedTrip | null;
+  online: boolean;
+  destination: string;
+  district: string;
+  onChange: (t: SavedTrip | null) => void;
+}) {
+  return saved ? (
+    <ActiveTrip saved={saved} online={online} onChange={onChange} />
+  ) : (
+    <StartTrip destination={destination} district={district} onStarted={onChange} />
+  );
+}
+
+export { loadTrip, storeTrip };
+export type { Trip };

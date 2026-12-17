@@ -1,4 +1,4 @@
-import type { Departure, DistrictSummary, Status } from './types';
+import type { ContactState, Departure, DistrictSummary, Status, Trip } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
@@ -67,8 +67,55 @@ export function rememberDistrict(slug: string) {
   localStorage.setItem('snowhelp:lastDistrict', slug);
 }
 
-/** "Leave before X" for one trip. Needs signal: a plan from stale data would be misleading. */
-export function fetchDeparture(slug: string, departIso: string, hours: number): Promise<Departure> {
-  const q = new URLSearchParams({ district: slug, depart: departIso, hours: String(hours) });
+/** Departure window for one start time, plus a 24-hour timeline. Needs signal. */
+export function fetchDeparture(slug: string, startIso: string, durationMin: number): Promise<Departure> {
+  const q = new URLSearchParams({ district: slug, start: startIso, duration_min: String(durationMin) });
   return getJson<Departure>(`/api/departure?${q}`);
+}
+
+// ---------- Trips (dead man's switch) ----------
+async function send<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
+  if (!API_URL) throw new Error('App is not configured: VITE_API_URL is missing.');
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: {
+      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15_000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? `Server error (${res.status})`);
+  return data as T;
+}
+
+export type Contacts = Record<string, ContactState>;
+
+export const tripApi = {
+  start: (body: unknown) => send<{ trip: Trip; token: string; contacts: Contacts }>('POST', '/api/trips', body),
+  get: (id: string, token: string) => send<{ trip: Trip; contacts: Contacts }>('GET', `/api/trips/${id}`, undefined, token),
+  checkIn: (id: string, token: string, body: unknown) => send<{ trip: Trip }>('POST', `/api/trips/${id}/checkin`, body, token),
+  safe: (id: string, token: string) => send<{ trip: Trip; all_clear_sent: boolean }>('POST', `/api/trips/${id}/safe`, {}, token),
+};
+
+/** The active trip lives on this phone only (with its secret token). */
+export interface SavedTrip {
+  trip: Trip;
+  token: string;
+  contacts: Contacts;
+  syncedAt: string;
+}
+const TRIP_KEY = 'snowhelp:trip';
+export function loadTrip(): SavedTrip | null {
+  try {
+    const raw = localStorage.getItem(TRIP_KEY);
+    return raw ? (JSON.parse(raw) as SavedTrip) : null;
+  } catch {
+    return null;
+  }
+}
+export function storeTrip(t: SavedTrip | null) {
+  if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(t));
+  else localStorage.removeItem(TRIP_KEY);
 }

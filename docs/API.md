@@ -93,39 +93,90 @@ Lists the districts SnowHelp covers, for the district picker. Cached for 5 minut
 
 ---
 
-### `GET /api/departure` (added 17 Dec 2026)
+### `GET /api/departure` (added 17 Dec 2026, parameters changed in Phase 2)
 
-"If I leave at X and the drive takes N hours, will I get there before it turns dangerous?" Feature 2, the departure window.
+"If I leave at X and the drive takes N minutes, will the road still be open when I arrive?" Feature 2.
 
 | Parameter | Required | Meaning |
 |---|---|---|
-| `district` | yes | destination slug, e.g. `leh` |
-| `hours` | yes | travel time, 0.5 to 24 |
-| `depart` | no | ISO time, from 1 hour ago to 48 hours ahead. Default: now |
+| `district` | yes | destination slug, e.g. `shimla` |
+| `duration_min` | yes | drive time in minutes, 15 to 1440 |
+| `start` | no | ISO departure time, 1 hour ago to 48 hours ahead. Default: now |
+
+(`depart` and `hours` are still accepted as old names for `start` and `duration_min`.)
 
 ```
-GET /api/departure?district=leh&depart=2026-12-18T13:00:00%2B05:30&hours=5
+GET /api/departure?district=shimla&start=2026-12-17T18:00:00%2B05:30&duration_min=240
 
 {
-  "district": "Leh", "state": "Ladakh", "as_of": "2026-12-17T18:05:00+05:30",
-  "plan": "caution",                     // ok | caution | risky | closed | unknown
-  "summary": "Too late to leave at 1:00 PM. To arrive before dark, you needed to leave before 12:12 PM.",
-  "depart": "2026-12-18T13:00:00+05:30",
-  "arrive": "2026-12-18T18:00:00+05:30",
-  "leave_before": "2026-12-18T12:12:00+05:30",   // null when closed or nothing limits the trip
-  "heavy_snow_from": null,                         // first hour with >= 1 cm/h snow in the forecast
-  "snow_during_trip_cm": 0,
-  "sunset": "2026-12-18T17:12:00+05:30",
-  "reasons": [ { "kind": "dark", "text": "You would arrive after sunset (5:12 PM). ..." } ],
-  "road_verdict": "caution",             // the /api/status verdict for the departure date
+  "district": "Shimla", "state": "Himachal Pradesh", "as_of": "2026-12-17T17:50:00+05:30",
+  "start": "2026-12-17T18:00:00+05:30", "arrive": "2026-12-17T22:00:00+05:30", "duration_min": 240,
+  "verdict_on_arrival": "caution",       // open | caution | closed | unknown  (same words as /api/status)
+  "confidence": "medium",                // low | medium | high
+  "summary": "Risky conditions when you arrive at 10:00 PM. Go only if you must, with care. Safer: wait and leave at Fri 7:30 AM.",
+  "reasons": [
+    { "kind": "demo_data", "severity": "info", "text": "The road status is demo data ..." },
+    { "kind": "dark", "severity": "caution", "text": "Part of the drive is in the dark: you would start after sunset (5:20 PM). ..." }
+  ],
+  "leave_before": null,                  // latest start that still arrives before heavy snow and before dark
+  "wait_until": "2026-12-18T07:30:00+05:30",   // first later start that is better. Never given for an official closure
+  "heavy_snow_from": null, "snow_during_trip_cm": 0, "sunset": "2026-12-17T17:20:00+05:30",
+  "timeline": [                          // every 30 min for the next 24 h, from the next half hour (48 slots)
+    { "start": "2026-12-17T18:00:00+05:30", "arrive": "...", "verdict": "caution", "confidence": "medium", "summary": "..." }
+  ],
   "demo_data": true,
-  "sources": { "road": "...", "snow": "Open-Meteo forecast, fetched ...", "sunset": "calculated ..." },
+  "sources": { "road": "...", "avalanche": "...", "snow": "Open-Meteo forecast, fetched ...", "daylight": "calculated ..." },
   "note": "Road closures cannot be predicted. Snow timing is a weather-model forecast, not a guarantee."
 }
 ```
 
-`reasons[].kind` is one of `road_closed`, `road_unknown`, `road_caution`, `snow`, `light_snow`, `dark`, `before_sunrise`, `avalanche_update`, `no_forecast`. Errors: 400 (bad input), 404 (unknown district). Rules: `docs/VERDICT_RULES.md`.
+`reasons[].kind`: `road_closed`, `road_unknown`, `road_caution`, `avalanche`, `avalanche_missing`, `avalanche_expires`, `heavy_snow`, `recent_snow`, `light_snow`, `dark`, `no_forecast`, `old_forecast`, `far_ahead`, `demo_data`. `severity`: `danger`, `caution`, `missing` (data we don't have), `info`. Errors: 400, 404. Rules: `docs/VERDICT_RULES.md`.
 
-## Background job (not an HTTP endpoint)
+### Trips: the dead man's switch (added 17 Dec 2026)
+
+You start a trip with an ETA, a grace period and 1 to 3 contacts. If the trip is still active at **deadline = ETA + grace**, the server emails each contact once, with your last known location and a Google Maps link. A scheduler checks every 5 minutes, so the alert goes out within 5 minutes of the deadline.
+
+**Auth:** starting a trip returns a secret `token`, shown once. Every other call needs the header `Authorization: Bearer <token>`. A wrong token and an unknown trip both give `404`, so trip ids can't be probed.
+
+**Only the traveller stops the alert.** An ordinary check-in (location only) does **not** move the deadline, because a phone with signal does not prove the person is all right (carbon monoxide). Only `safe`, or a check-in with `new_eta`, does.
+
+#### `POST /api/trips`: start
+```
+{ "name": "Priya", "destination": "Keylong", "district": "lahaul-spiti",
+  "eta": "2026-12-18T14:00:00+05:30", "grace_minutes": 30,          // 5 to 240
+  "contacts": [ { "email": "friend@example.com", "phone": "+919876543210" } ],   // 1 to 3; phone optional
+  "location": { "lat": 32.24, "lon": 77.19, "accuracy_m": 25 } }    // optional
+-> 201 { "trip": Trip, "token": "…", "contacts": { "friend@example.com": "pending" } }
+```
+Each contact's email is subscribed to the SNS topic once. AWS emails them a confirmation link. **Until they click it they receive nothing** (`pending`). After that it works for all future trips (`confirmed`).
+
+#### `GET /api/trips/{id}`
+`-> 200 { "trip": Trip, "contacts": { email: "confirmed" | "pending" | "not_subscribed" }, "server_time": "…" }`
+
+#### `POST /api/trips/{id}/checkin`
+```
+{ "location": { "lat": 32.3, "lon": 77.21, "accuracy_m": 15 },   // optional
+  "new_eta": "2026-12-18T16:00:00+05:30" }                         // optional: only when the traveller taps "Running late"
+-> 200 { "trip": Trip, "server_time": "…" }
+```
+Location updates are accepted even after an alert (contacts can be told the newer position later). `new_eta` is refused (`400`) once an alert has gone out. `409` means the trip changed at the same moment (for example, the alert was just sent); reload it.
+
+#### `POST /api/trips/{id}/safe`: end the trip
+`-> 200 { "trip": Trip, "all_clear_sent": true | false }`. If an alert had already gone out, contacts get an **all-clear** email. Calling it twice is harmless.
+
+#### `Trip` object
+`tripId, name, destination, district, contacts[{email, phone?}], eta, graceMinutes, deadline, status, createdAt, lastCheckIn, lastKnownLocation{lat, lon, accuracy_m, at}, checkIns, alertClaimedAt?, alertedAt?, alertResult?, endedAt?`. Times are UTC ISO.
+
+`status`: `active` → (`alerting` → `alerted`) → `safe`. `alerting` is a short internal step: the checker has claimed the trip and is sending. See "Background jobs" below.
+
+Stored in DynamoDB `snowhelp-Trips`; **deleted automatically 7 days after the deadline** (TTL), locations included.
+
+## Background jobs (not HTTP endpoints)
 
 **`IngestFunction`** runs every hour (EventBridge schedule) and can be run by hand. It pulls the DGRE bulletin (today's and yesterday's, if not already stored), the road reports and the Open-Meteo forecasts into DynamoDB, and returns a summary such as `["avalanche 2026-12-16: bulletin 2026-27/45 saved for 6 districts", ...]`.
+
+### `checkTrips`: every 5 minutes
+1. Query the `by-status-deadline` index for `active` trips whose deadline has passed (and `alerting` claims older than 10 minutes).
+2. **Claim** each one with a conditional write: `active → alerting`, only if it is still active and due. If two runs overlap, only one claim succeeds, so only one alert is sent.
+3. Email every contact (SNS, one message each, filtered to that address), then mark the trip `alerted`.
+4. If sending fails, the trip stays `alerting`. Ten minutes later the claim counts as stale and the next run retries, because a lost alert is worse than a late one.

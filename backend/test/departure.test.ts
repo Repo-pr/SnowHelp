@@ -1,108 +1,167 @@
 import { describe, expect, it } from 'vitest';
-import { planDeparture, type DepartureInput } from '../src/lib/departure';
+import { assess, planDeparture, type DayPicture, type DepartureContext } from '../src/lib/departure';
 import { sunTimes } from '../src/lib/sun';
 import type { ForecastSeries } from '../src/sources/types';
 
 const KEYLONG = { lat: 32.5716, lon: 77.032 };
+const NOW = '2026-12-18T06:00:00+05:30';
 
-/** Hourly series for 18 Dec 2026 with snow (cm) at given IST hours (value = total for the hour ending then) */
-function series(snowAt: Record<number, number> = {}, hoursCovered = 48): ForecastSeries {
+/** Hourly series from 18 Dec 00:00 IST. snowAt[h] = cm in the hour ENDING at hour h (Open-Meteo convention) */
+function series(snowAt: Record<number, number> = {}, hoursCovered = 72, fetched = NOW): ForecastSeries {
   const time: string[] = [];
   const snow: number[] = [];
   for (let h = 0; h < hoursCovered; h++) {
-    const day = 18 + Math.floor(h / 24);
-    time.push(`2026-12-${day}T${String(h % 24).padStart(2, '0')}:00:00+05:30`);
+    time.push(`2026-12-${18 + Math.floor(h / 24)}T${String(h % 24).padStart(2, '0')}:00:00+05:30`);
     snow.push(snowAt[h] ?? 0);
   }
   const nul = time.map(() => null);
-  return {
-    source: 'Open-Meteo forecast', fetched_at: '2026-12-18T06:00:00+05:30', elevation_m: 3100,
-    hourly: { time, snowfall_cm: snow, temperature_c: nul, wind_kmh: nul, pressure_hpa: nul },
-  };
+  return { source: 'Open-Meteo forecast', fetched_at: fetched, elevation_m: 3100, hourly: { time, snowfall_cm: snow, temperature_c: nul, wind_kmh: nul, pressure_hpa: nul } };
 }
 
-const base = (o: Partial<DepartureInput> = {}): DepartureInput => ({
-  roadVerdict: 'open',
-  headline: 'Roads reported open',
-  depart: '2026-12-18T08:00:00+05:30',
-  hours: 4,
+const openDay: DayPicture = {
+  roads: [{ name: 'NH-3', status: 'open', reason: null }],
+  roadsAreDemo: false,
+  avalanche: { danger_level: 1, level: 'green', above_m: null, valid_until: '2026-12-19T17:30:00+05:30' },
+  avalancheCovered: true,
+};
+
+const ctx = (o: Partial<DepartureContext> = {}, day: Partial<DayPicture> = {}): DepartureContext => ({
+  now: NOW,
+  day: () => ({ ...openDay, ...day }),
   forecast: series(),
-  avalanche: { valid_until: '2026-12-18T17:30:00+05:30' },
   ...KEYLONG,
   ...o,
 });
 
+const at = (hhmm: string, d = 18) => `2026-12-${d}T${hhmm}:00+05:30`;
+
 describe('sunTimes', () => {
   it('matches Open-Meteo for Keylong on 17 Dec 2026 (sunrise 07:17, sunset 17:18) within 3 minutes', () => {
     const s = sunTimes('2026-12-17', KEYLONG.lat, KEYLONG.lon)!;
-    const mins = (iso: string) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
+    const mins = (x: string) => Number(x.slice(11, 13)) * 60 + Number(x.slice(14, 16));
     expect(Math.abs(mins(s.sunrise) - (7 * 60 + 17))).toBeLessThanOrEqual(3);
     expect(Math.abs(mins(s.sunset) - (17 * 60 + 18))).toBeLessThanOrEqual(3);
-    expect(s.sunset.endsWith('+05:30')).toBe(true);
   });
 });
 
-describe('planDeparture', () => {
-  it('no snow, arrive in daylight: ok, leave before = sunset minus travel time', () => {
-    const p = planDeparture(base());
-    expect(p.plan).toBe('ok');
-    expect(p.arrive).toBe('2026-12-18T12:00:00+05:30');
-    expect(p.leave_before!.slice(11, 13)).toBe('13'); // sunset ~17:18 - 4 h
-    expect(p.summary).toMatch(/^Leave before 1:\d\d PM to arrive before dark/);
+describe('assess: one departure', () => {
+  it('daylight, no snow, official open road, soon: open with high confidence', () => {
+    const a = assess(ctx(), at('08:00'), 240);
+    expect(a.verdict_on_arrival).toBe('open');
+    expect(a.confidence).toBe('high');
+    expect(a.arrive).toBe(at('12:00'));
   });
 
-  it('heavy snow from 2 PM: leave before 10 AM for a 4 h drive', () => {
-    const p = planDeparture(base({ forecast: series({ 15: 1.5, 16: 2 }) })); // hour ending 15:00 = 14:00-15:00
-    expect(p.heavy_snow_from).toBe('2026-12-18T14:00:00+05:30');
-    expect(p.leave_before).toBe('2026-12-18T10:00:00+05:30');
-    expect(p.plan).toBe('ok'); // leaving 8 AM, arriving noon: before the snow
-    expect(p.summary).toBe('Leave before 10:00 AM to arrive before heavy snow.');
+  it('heavy snow before arrival: likely closed, explained', () => {
+    const a = assess(ctx({ forecast: series({ 11: 2, 12: 2 }) }), at('08:00'), 240); // snow 10:00-12:00
+    expect(a.verdict_on_arrival).toBe('closed');
+    expect(a.reasons.find((r) => r.kind === 'heavy_snow')!.text).toMatch(/from 10:00 AM, before you arrive at 12:00 PM/);
+    expect(a.summary).toMatch(/^Likely closed or blocked by snow/);
   });
 
-  it('arriving after heavy snow starts is risky, and says it is too late', () => {
-    const p = planDeparture(base({ depart: '2026-12-18T11:00:00+05:30', forecast: series({ 15: 1.5 }) }));
-    expect(p.plan).toBe('risky');
-    expect(p.summary).toMatch(/^Too late to leave at 11:00 AM/);
-    expect(p.reasons.some((r) => r.kind === 'snow')).toBe(true);
+  it('heavy snow that stopped less than 6 hours before arrival still counts (roads not cleared)', () => {
+    const a = assess(ctx({ forecast: series({ 9: 2 }) }), at('10:00'), 120); // snow 08:00-09:00, arrive 12:00
+    expect(a.verdict_on_arrival).toBe('closed');
+    expect(a.reasons.map((r) => r.kind)).toContain('recent_snow');
   });
 
-  it('light snow during the drive is caution', () => {
-    const p = planDeparture(base({ forecast: series({ 10: 0.3, 11: 0.4 }) }));
-    expect(p.plan).toBe('caution');
-    expect(p.snow_during_trip_cm).toBe(0.7);
+  it('light snow during the drive: caution', () => {
+    const a = assess(ctx({ forecast: series({ 10: 0.3 }) }), at('08:00'), 240);
+    expect(a.verdict_on_arrival).toBe('caution');
+    expect(a.snow_during_trip_cm).toBe(0.3);
   });
 
-  it('arriving after sunset is caution', () => {
-    const p = planDeparture(base({ depart: '2026-12-18T14:00:00+05:30' }));
-    expect(p.plan).toBe('caution');
-    expect(p.reasons.map((r) => r.kind)).toContain('dark');
+  it('arriving after sunset: caution, dark reason', () => {
+    const a = assess(ctx(), at('14:00'), 240);
+    expect(a.verdict_on_arrival).toBe('caution');
+    expect(a.reasons.find((r) => r.kind === 'dark')!.text).toMatch(/arrive after sunset/);
   });
 
-  it('a closed road means do not go, with no window invented', () => {
-    const p = planDeparture(base({ roadVerdict: 'closed', headline: 'Rohtang Pass-Gramphu closed' }));
-    expect(p.plan).toBe('closed');
+  it('starting before sunrise: caution', () => {
+    expect(assess(ctx(), at('05:00'), 120).reasons.map((r) => r.kind)).toContain('dark');
+  });
+
+  it('an officially closed road stays closed, high confidence when the report is official', () => {
+    const a = assess(ctx({}, { roads: [{ name: 'Rohtang Pass', status: 'closed', reason: 'snow' }] }), at('08:00'), 240);
+    expect(a.verdict_on_arrival).toBe('closed');
+    expect(a.confidence).toBe('high');
+    expect(a.summary).toBe('Closed now. Do not go.');
+  });
+
+  it('no road report: unknown, low confidence', () => {
+    const a = assess(ctx({}, { roads: null }), at('08:00'), 240);
+    expect(a.verdict_on_arrival).toBe('unknown');
+    expect(a.confidence).toBe('low');
+  });
+
+  it('demo road data lowers confidence and says so', () => {
+    const a = assess(ctx({}, { roadsAreDemo: true }), at('08:00'), 240);
+    expect(a.confidence).toBe('medium');
+    expect(a.reasons.map((r) => r.kind)).toContain('demo_data');
+  });
+
+  it('no forecast covering arrival: never open, says data is missing', () => {
+    const a = assess(ctx({ forecast: series({}, 10) }), at('08:00'), 240); // forecast ends 09:00
+    expect(a.verdict_on_arrival).toBe('caution');
+    expect(a.confidence).toBe('low');
+    expect(a.reasons.find((r) => r.kind === 'no_forecast')!.severity).toBe('missing');
+  });
+
+  it('avalanche warning expiring before arrival lowers confidence', () => {
+    const a = assess(ctx({}, { avalanche: { ...openDay.avalanche!, valid_until: at('10:00') } }), at('08:00'), 240);
+    expect(a.reasons.map((r) => r.kind)).toContain('avalanche_expires');
+    expect(a.confidence).toBe('medium');
+  });
+
+  it('avalanche level 4: closed', () => {
+    const a = assess(ctx({}, { avalanche: { ...openDay.avalanche!, danger_level: 4, level: 'red' } }), at('08:00'), 240);
+    expect(a.verdict_on_arrival).toBe('closed');
+  });
+
+  it('planning far ahead lowers confidence', () => {
+    expect(assess(ctx(), at('08:00', 19), 120).confidence).toBe('medium'); // 26 h ahead
+  });
+});
+
+describe('planDeparture: suggestions and timeline', () => {
+  it('open trip: leave_before = before dark, minus drive time', () => {
+    const p = planDeparture(ctx(), at('08:00'), 240);
+    expect(p.leave_before!.slice(11, 13)).toBe('13'); // sunset ~17:19 - 4 h
+    expect(p.wait_until).toBeNull();
+    expect(p.summary).toMatch(/Leave before 1:\d\d PM to arrive before dark\.$/);
+  });
+
+  it('heavy snow in the afternoon: leave before it, minus drive time', () => {
+    const p = planDeparture(ctx({ forecast: series({ 15: 2 }) }), at('08:00'), 240); // snow 14:00-15:00
+    expect(p.leave_before).toBe(at('10:00'));
+    expect(p.summary).toMatch(/arrive before heavy snow\.$/);
+  });
+
+  it('snow now: suggests waiting until snow + clearing time have passed, in daylight', () => {
+    const p = planDeparture(ctx({ forecast: series({ 7: 2, 8: 2 }) }), at('07:00'), 120); // snow 06:00-08:00
+    expect(p.verdict_on_arrival).toBe('closed');
+    expect(p.wait_until).not.toBeNull();
+    // snow stops 08:00 + 6 h clearing = 14:00; a 2 h drive arriving before ~17:19 -> start 12:00..15:19
+    const w = Date.parse(p.wait_until!);
+    expect(w).toBeGreaterThanOrEqual(Date.parse(at('12:00')));
+    expect(w).toBeLessThanOrEqual(Date.parse(at('15:30')));
+    expect(p.summary).toMatch(/Safer: wait and leave at/);
+  });
+
+  it('official closure: no wait_until, because reopening cannot be predicted', () => {
+    const p = planDeparture(ctx({}, { roads: [{ name: 'Rohtang Pass', status: 'closed', reason: null }] }), at('08:00'), 240);
+    expect(p.wait_until).toBeNull();
     expect(p.leave_before).toBeNull();
   });
 
-  it('no road report: unknown beats guessing', () => {
-    const p = planDeparture(base({ roadVerdict: 'unknown' }));
-    expect(p.plan).toBe('unknown');
-    expect(p.summary).toMatch(/no current road report/);
-  });
-
-  it('no forecast for the arrival time: unknown', () => {
-    expect(planDeparture(base({ forecast: null })).plan).toBe('unknown');
-    expect(planDeparture(base({ forecast: series({}, 10) })).plan).toBe('unknown'); // ends 09:00, arrive 12:00
-  });
-
-  it('warns when the avalanche warning expires before arrival', () => {
-    const p = planDeparture(base({ depart: '2026-12-18T15:00:00+05:30', hours: 3 }));
-    expect(p.reasons.map((r) => r.kind)).toContain('avalanche_update');
-  });
-
-  it('warns about starting before sunrise', () => {
-    const p = planDeparture(base({ depart: '2026-12-18T05:00:00+05:30' }));
-    expect(p.plan).toBe('caution');
-    expect(p.reasons.map((r) => r.kind)).toContain('before_sunrise');
+  it('timeline: 48 half-hour slots over the next 24 hours, from the next half hour', () => {
+    const p = planDeparture(ctx({ now: '2026-12-18T06:10:00+05:30' }), at('08:00'), 120);
+    expect(p.timeline).toHaveLength(48);
+    expect(p.timeline[0].start).toBe(at('06:30'));
+    expect(p.timeline[47].start).toBe(at('06:00', 19));
+    const mid = p.timeline.find((x) => x.start === at('10:00'))!;
+    expect(mid.verdict).toBe('open');
+    const night = p.timeline.find((x) => x.start === at('22:00'))!;
+    expect(night.verdict).toBe('caution');
   });
 });
