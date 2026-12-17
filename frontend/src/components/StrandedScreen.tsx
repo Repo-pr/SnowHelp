@@ -336,15 +336,16 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
         </Layer>
 
         <Layer n="d" title="QR code for a passing vehicle" state={qr ? 'ready' : 'unsupported'}>
-          <p className="small">Show this to anyone who passes. They scan it with their phone camera and carry your message out. No network needed to show it.</p>
-          {qr && <img className="qr" src={qr} alt="QR code with your SOS message" />}
+          <p className="small">Show this to anyone who passes. They scan the QR, or take one photo of the QR and the message under it.</p>
+          <div className="qr-photo">
+            {qr && <img className="qr" src={qr} alt="QR code with your SOS message" />}
+            <pre className="sms-big">{text}</pre>
+          </div>
           <ul className="small">
-            <li><strong>Their phone has internet:</strong> it opens your SOS with a map link and a Call 112 button, and emails your contacts straight away.</li>
+            <li><strong>Their phone has internet:</strong> the QR opens your SOS with a map link and a Call 112 button, and emails your contacts straight away.</li>
             <li><strong>No internet, but they have used SnowHelp before:</strong> the same page opens offline and checks for internet every half second. While it stays open, it emails your contacts as soon as there is signal.</li>
-            <li><strong>No internet and no SnowHelp:</strong> their phone shows Chrome's no-internet page. Ask them to take a photo of your screen instead: your message is below, in big letters.</li>
+            <li><strong>No internet and no SnowHelp:</strong> their phone shows Chrome's no-internet page. The photo still carries your message, GPS and map link.</li>
           </ul>
-          <p className="small"><strong>Photo of this screen works on any phone, with no internet:</strong></p>
-          <pre className="sms-text sms-big">{text}</pre>
         </Layer>
 
         <Layer n="e" title="SOS light, sound and screen beacon" state={beaconReport ? 'worked' : 'ready'}>

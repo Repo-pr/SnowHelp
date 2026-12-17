@@ -17,7 +17,7 @@ describe('one SOS QR', () => {
   } as unknown as DistressPayload;
   it('starts with words a scanner shows even when the page cannot open', () => {
     const url = relayUrl(p);
-    expect(url).toContain('#sos=HELP_Priyanshu-Raj_STRANDED_GPS-24.00288,85.34253_2-people_no-injuries_call-112&d=');
+    expect(url).toContain('#sos=HELP_Priyanshu-Raj_STRANDED_GPS-24.00288,85.34253_2-people_call-112&d=');
   });
   it('carries the full SOS for the page, and still reads old links', () => {
     const hash = new URL(relayUrl(p)).hash;

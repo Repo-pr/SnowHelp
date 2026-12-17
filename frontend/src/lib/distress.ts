@@ -160,7 +160,7 @@ export function messageText(p: DistressPayload): string {
     `SOS ${p.name} STRANDED`,
     loc ? `GPS ${loc.lat},${loc.lon} (+/-${loc.accuracy_m}m) ${ist(loc.at)}` : 'GPS: no fix',
     ...(p.spot ? [`Spot words: ${p.spot}`] : []),
-    `People ${p.people}. ${inj.length ? `Injured: ${inj.join(', ')}` : 'No injuries'}. Fuel ${p.fuel.replace('_', ' ')}.`,
+    `People ${p.people}. ${inj.length ? `Injured: ${inj.join(', ')}` : 'Injuries: none reported'}. Fuel ${p.fuel.replace('_', ' ')}.`,
     ...(p.note ? [p.note] : []),
     ...(loc ? [mapsLink(loc.lat, loc.lon)] : []),
     'Please call 112. Sent via SnowHelp',
@@ -194,7 +194,7 @@ export function sosSlug(p: DistressPayload): string {
   return [
     'HELP', name, 'STRANDED',
     ...(p.location ? [`GPS-${p.location.lat},${p.location.lon}`] : []),
-    `${p.people}-people`, hurt ? 'injured' : 'no-injuries', 'call-112',
+    `${p.people}-people`, ...(hurt ? ['injured'] : []), 'call-112',
   ].join('_');
 }
 
