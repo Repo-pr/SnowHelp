@@ -39,21 +39,21 @@ export function TrackPage({ id, viewKey }: { id: string; viewKey: string }) {
   }, [id, viewKey]);
 
   if (!v) {
-    return <main className="narrow"><div className="card loading">{err ?? 'Loading live location…'}</div></main>;
+    return <main className="trip-wrap"><div className="card loading">{err ?? 'Loading live location…'}</div></main>;
   }
 
   const loc = v.lastKnownLocation;
   const alerted = v.status === 'alerted' || v.status === 'alerting';
   return (
-    <main className="narrow">
-      <section className="card">
+    <main className="trip-wrap">
+      <section className="card trip-active">
         {v.status === 'safe' ? (
-          <div className="trip-banner v-open">
+          <div className="trip-banner v-open ta-banner">
             <div className="plan-label">SAFE</div>
             <div>{v.name} pressed “I’m safe”{v.endedAt ? ` at ${fmt(v.endedAt)}` : ''}. The trip has ended.</div>
           </div>
         ) : alerted ? (
-          <div className="trip-banner v-closed" role="alert">
+          <div className="trip-banner v-closed ta-banner" role="alert">
             <div className="plan-label">NOT CHECKED IN</div>
             <div>
               {v.name} was expected at {v.destination} by {fmt(v.eta)} and has not pressed “I’m safe”.
@@ -61,7 +61,7 @@ export function TrackPage({ id, viewKey }: { id: string; viewKey: string }) {
             </div>
           </div>
         ) : (
-          <div className="trip-banner v-navy">
+          <div className="trip-banner v-navy ta-banner">
             <div className="small">Live location</div>
             <div className="plan-label">{v.name}</div>
             <div>On the way to {v.destination}. Expected by {fmt(v.eta)}.</div>
@@ -70,10 +70,12 @@ export function TrackPage({ id, viewKey }: { id: string; viewKey: string }) {
 
         {loc ? (
           <>
-            <Suspense fallback={<div className="map" style={{ height: 340 }} />}>
-              <MapView trail={v.trail} height={340} />
-            </Suspense>
-            <div className="section">
+            <div className="section ta-map">
+              <Suspense fallback={<div className="map" style={{ height: 340 }} />}>
+                <MapView trail={v.trail} height={340} />
+              </Suspense>
+            </div>
+            <div className="section ta-actions">
               <p>
                 <strong>Last location:</strong> {loc.lat}, {loc.lon}
                 {loc.accuracy_m ? ` (±${loc.accuracy_m} m)` : ''}, sent {fmt(loc.at)} ({ago(loc.at)})
@@ -89,10 +91,10 @@ export function TrackPage({ id, viewKey }: { id: string; viewKey: string }) {
             </div>
           </>
         ) : (
-          <p className="section muted">{v.status === 'safe' ? 'Location is no longer shared.' : 'No location has been shared yet.'}</p>
+          <p className="section muted ta-actions">{v.status === 'safe' ? 'Location is no longer shared.' : 'No location has been shared yet.'}</p>
         )}
 
-        <div className="section">
+        <div className="section ta-explain">
           {alerted && (
             <ol className="small">
               <li>Try calling {v.name}. Mountain roads often have no signal.</li>

@@ -127,7 +127,7 @@ export default function App() {
       {!online && <div className="offline-banner">You are offline. Showing saved information.</div>}
 
       {tab === 'trip' ? (
-        <main className="narrow">
+        <main className="trip-wrap">
           <TripScreen
             saved={saved}
             online={online}

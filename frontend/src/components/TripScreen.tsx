@@ -71,7 +71,7 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
   };
 
   return (
-    <section className="card">
+    <section className="card start-trip">
       <div className="section">
         <h2>Start a trip</h2>
         <p className="small">
@@ -79,6 +79,7 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
           period), we email your contacts your last known location.
         </p>
         <div className="form">
+          <div className="start-details">
           <label>
             Your name
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="So contacts know who it is" maxLength={60} />
@@ -103,6 +104,11 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
               </select>
             </label>
           </div>
+          <label className="check">
+            <input type="checkbox" checked={shareLoc} onChange={(e) => setShareLoc(e.target.checked)} />
+            Share my location with my contacts if I go silent
+          </label>
+          </div>
 
           <fieldset>
             <legend>Who should we alert?</legend>
@@ -123,11 +129,6 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
               button in this app; SnowHelp’s server cannot send SMS.
             </p>
           </fieldset>
-
-          <label className="check">
-            <input type="checkbox" checked={shareLoc} onChange={(e) => setShareLoc(e.target.checked)} />
-            Share my location with my contacts if I go silent
-          </label>
         </div>
         {err && <p className="error-text small" role="alert">{err}</p>}
         <button className="btn btn-wide" onClick={start} disabled={busy}>
@@ -241,9 +242,9 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
 
   const alerted = trip.status === 'alerted' || trip.status === 'alerting';
   return (
-    <section className="card">
+    <section className="card trip-active">
       {alerted ? (
-        <div className="trip-banner v-closed" role="alert">
+        <div className="trip-banner v-closed ta-banner" role="alert">
           <div className="plan-label">ALERT SENT</div>
           <div>
             Your contacts were emailed{trip.alertedAt ? ` at ${fmt(trip.alertedAt)}` : ''} with your last known location. If you
@@ -251,7 +252,7 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
           </div>
         </div>
       ) : (
-        <div className={`trip-banner ${msLeft < 30 * 60_000 ? 'v-caution' : 'v-navy'}`}>
+        <div className={`trip-banner ta-banner ${msLeft < 30 * 60_000 ? 'v-caution' : 'v-navy'}`}>
           <div className="small">Trip to {trip.destination}</div>
           <div className="plan-label">{msLeft > 0 ? `Alert in ${left(msLeft)}` : 'Alert going out now'}</div>
           <div>
@@ -260,7 +261,7 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
         </div>
       )}
 
-      <div className="section">
+      <div className="section ta-actions">
         <button className="btn btn-safe" onClick={safe} disabled={!!busy || !online}>
           {busy === 'safe' ? 'Sending…' : '✓ I’m safe: end trip'}
         </button>
@@ -292,7 +293,7 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
         {err && <p className="error-text small" role="alert">{err}</p>}
       </div>
 
-      <div className="section">
+      <div className="section ta-map">
         <h2>Live map</h2>
         <Suspense fallback={<div className="map" style={{ height: 300 }} />}>
           <MapView trail={trip.trail ?? (loc ? [loc] : [])} current={me} />
@@ -319,7 +320,7 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
         )}
       </div>
 
-      <div className="section">
+      <div className="section ta-loc">
         <h2>Last location sent</h2>
         {loc ? (
           <p>
@@ -342,7 +343,7 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
         </button>
       </div>
 
-      <div className="section">
+      <div className="section ta-contacts">
         <h2>Your contacts</h2>
         <ul className="contacts">
           {trip.contacts.map((c) => (
@@ -357,7 +358,7 @@ function ActiveTrip({ saved, online, onChange }: { saved: SavedTrip; online: boo
         </button>
       </div>
 
-      <div className="section explain">
+      <div className="section explain ta-explain">
         <h2>What happens if I go silent?</h2>
         <ol className="small">
           <li>At {fmt(trip.deadline)}, if you have not pressed “I’m safe”, SnowHelp’s server on AWS notices within 5 minutes.</li>

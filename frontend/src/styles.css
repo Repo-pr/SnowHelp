@@ -288,7 +288,8 @@ main { padding: 16px; }
 .reasons li.sev-danger { font-weight: 600; }
 
 /* ---------- Trip (dead man's switch) ---------- */
-.form { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
+.form, .start-details { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
+.start-details { margin: 0; }
 .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 0.95rem; }
 .form input, .form select, .late input {
   font: inherit; font-size: 1.05rem; padding: 10px; min-height: 48px; width: 100%; min-width: 0;
@@ -324,3 +325,37 @@ legend { font-weight: 800; padding: 0 6px; }
 .key-line { display: inline-block; width: 18px; height: 4px; background: #d84315; vertical-align: middle; border-radius: 2px; }
 .row-links { display: flex; gap: 10px; flex-wrap: wrap; }
 .row-links .btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ---------- My trip / tracking page: wide screens ---------- */
+.trip-wrap { padding: 16px; max-width: 720px; margin: 0 auto; }
+.trip-wrap > .card:first-child { margin-top: 0; }
+@media (min-width: 900px) {
+  .trip-wrap { max-width: none; padding: 24px; }
+  /* Status and buttons on the left, map on the right (stays in view while scrolling) */
+  .trip-active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      "banner banner"
+      "actions map"
+      "loc map"
+      "contacts map"
+      "explain map";
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+  .trip-active > * { min-width: 0; }
+  .ta-banner { grid-area: banner; }
+  .ta-actions { grid-area: actions; }
+  .ta-loc { grid-area: loc; }
+  .ta-contacts { grid-area: contacts; }
+  .ta-explain { grid-area: explain; border-bottom: 0; }
+  .ta-map { grid-area: map; align-self: start; position: sticky; top: 72px; border-left: 1px solid var(--line); border-bottom: 0; }
+  .ta-map .map { height: clamp(300px, calc(100vh - 290px), 560px) !important; }
+  .ta-banner .plan-label { font-size: 2rem; }
+  /* Start form: trip details left, contacts right */
+  .start-trip { max-width: 1000px; margin: 0 auto; }
+  .start-trip .form { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  .start-trip .form fieldset { margin: 0; }
+  .start-trip .contact-row { grid-template-columns: 3fr 2fr; }
+  .start-trip .btn-wide { max-width: 360px; }
+}
