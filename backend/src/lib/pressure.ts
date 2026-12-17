@@ -12,8 +12,10 @@ import { FORECAST_MAX_AGE_H } from './select';
  * Why "beyond the usual": air pressure also rises and falls every day on its own (the
  * atmospheric tide), lowest around 4 pm. Its top-to-bottom range is up to about 3 hPa in the
  * tropics and subtropics, but under 1 hPa in the UK, where the Met Office thresholds below
- * come from. On our roads the tide adds up to 1 or 2 hPa to an afternoon 3-hour fall, which
- * can push an ordinary day over a threshold. Indian forecasters have long corrected pressure changes for the
+ * come from. At our mountain points the usual swing in the forecast is far bigger than the
+ * tide alone: on 17 Dec 2026 the usual 3-hour change was up to 5 hPa down in the afternoon
+ * (Leh) and 7 hPa up in the morning (Lahaul-Spiti, Ganderbal). Raw thresholds turned that
+ * ordinary afternoon dip into a "warning". Indian forecasters have long corrected pressure changes for the
  * normal daily variation (S.N. Sen, Mausam 2(3), 1951). We do the same with what we have:
  *   1. For each hour of the day, the usual 3-hour change is the median of that change
  *      over the last 7 days and the 3 forecast days at this point (at least 5 days needed).
