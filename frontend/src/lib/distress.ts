@@ -183,7 +183,25 @@ export function relayUrl(p: DistressPayload): string {
     s: p.spot, p: p.people, j: p.injuries, f: p.fuel, m: p.note, c: p.contacts,
   };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(compact)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${location.origin}/#relay=${b64}`;
+  return `${location.origin}/#sos=${sosSlug(p)}&d=${b64}`;
+}
+
+/** The readable start of the SOS link. Scanners show the link before opening it, so even a
+ * phone that can't open the page shows who, where and how many. */
+export function sosSlug(p: DistressPayload): string {
+  const name = p.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'someone';
+  const hurt = p.injuries.some((i) => i !== 'none');
+  return [
+    'HELP', name, 'STRANDED',
+    ...(p.location ? [`GPS-${p.location.lat},${p.location.lon}`] : []),
+    `${p.people}-people`, hurt ? 'injured' : 'no-injuries', 'call-112',
+  ].join('_');
+}
+
+/** The packed SOS from a link's #hash, new (#sos=...&d=...) or old (#relay=...) form */
+export function relayDataFromHash(hash: string): string | null {
+  const m = hash.match(/^#relay=([A-Za-z0-9_-]+)$/) ?? hash.match(/^#sos=[^&]*&d=([A-Za-z0-9_-]+)$/);
+  return m ? m[1] : null;
 }
 
 export function parseRelay(b64: string): DistressPayload | null {
@@ -238,10 +256,4 @@ export async function checkReceived(id: string): Promise<{ received: boolean; no
  * without it, QR scanners treat the text as a search and open google.com. */
 export function mapsLink(lat: number, lon: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lon}`;
-}
-
-/** QR in the standard SMSTO format. Phone cameras (Android and iPhone) offer to open the
- * messaging app with this text typed in; the person who scanned still presses Send. */
-export function smsQr(number: string | undefined, text: string): string {
-  return `SMSTO:${(number ?? '').replace(/[^\d+]/g, '')}:${text}`;
 }

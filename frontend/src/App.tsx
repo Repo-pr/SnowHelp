@@ -7,7 +7,7 @@ import { NumbersScreen } from './components/NumbersScreen';
 import { SurvivalScreen } from './components/SurvivalScreen';
 import { SignalWarning } from './components/SignalWarning';
 import { RelayPage } from './components/RelayPage';
-import { loadCurrent } from './lib/distress';
+import { loadCurrent, relayDataFromHash } from './lib/distress';
 import { currentPosition } from './location';
 import type { DistrictSummary, Status } from './types';
 import { EmergencyBar } from './components/EmergencyBar';
@@ -40,7 +40,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', h);
   }, []);
   const track = hash.match(/^#track=([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/);
-  const relay = hash.match(/^#relay=([A-Za-z0-9_-]+)$/);
+  const relay = relayDataFromHash(hash);
   const p2pJoin = hash.match(/^#p2p=(.+)$/);
 
   const [tab, setTab] = useState<'roads' | 'trip' | 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble'>(() =>
@@ -128,7 +128,7 @@ export default function App() {
       </header>
 
       {relay ? (
-        <RelayPage data={relay[1]} />
+        <RelayPage data={relay} />
       ) : track ? (
         <TrackPage id={track[1]} viewKey={track[2]} />
       ) : (

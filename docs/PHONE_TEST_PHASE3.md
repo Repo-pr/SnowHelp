@@ -37,7 +37,9 @@ Use an Android phone with Chrome. It takes about 20 minutes. A second phone (any
 8. **Layer c (SMS).** Tap **Text +91…**.
    **Expect:** your SMS app opens with the message filled in: SOS, your name, GPS, spot words, people 2, hypothermia, fuel quarter, a map link, "Please call 112". **Don't send it** (it can't go in airplane mode anyway). Go back to SnowHelp.
 9. **Layer d (QR).**
-   **Expect:** a QR code. Scan it with a second phone's camera: it shows the same text. Tap **SnowHelp link**: the code changes, and scanning it shows a link starting with `https://main.d1mgdn23xn0huf.amplifyapp.com/#relay=`.
+   **Expect:** one QR code. Scan it with a second phone's camera: it shows a link starting with `https://main.d1mgdn23xn0huf.amplifyapp.com/#sos=HELP_<name>_STRANDED_GPS-...`, readable before you open it.
+   - Second phone online: it opens "SOMEONE NEEDS HELP".
+   - Second phone has opened SnowHelp before, then internet off: the same page opens, says "This phone has no internet", and **Send when this phone has signal** saves it; turn internet back on and the contacts get the email (Chrome on Android).
 10. **Layer e (beacon).** Keep **Flashlight** and **Sound** ticked → **Start SOS beacon** → allow the camera if asked.
     **Expect:**
     - The screen flashes orange/white, the flashlight blinks and the phone beeps, all in short-short-short, long-long-long, short-short-short.
@@ -58,7 +60,7 @@ Use an Android phone with Chrome. It takes about 20 minutes. A second phone (any
 
 ## Optional
 
-13. **Relay.** With the second phone online, scan the **SnowHelp link** QR → it opens "SOMEONE NEEDS HELP" → **Send this SOS through SnowHelp**.
+13. **Relay.** With the second phone online, scan the QR → it opens "SOMEONE NEEDS HELP" → **Send this SOS through SnowHelp**.
     **Expect:** "SnowHelp already had this SOS (it was sent before)". No third email.
 14. **Clean up.** SOS tab → **Start a new SOS** → OK.
 

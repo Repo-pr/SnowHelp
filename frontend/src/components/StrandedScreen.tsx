@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   FUEL_OPTIONS, INJURY_OPTIONS, buildPayload, checkReceived, getFix, hasBackgroundSync, lastFix, loadCurrent, loadSettings,
-  messageText, relayUrl, smsQr, saveCurrent, saveSettings, sendDistress, smsLink, type CurrentDistress, type LayerState, type SosSettings,
+  messageText, relayUrl, saveCurrent, saveSettings, sendDistress, smsLink, type CurrentDistress, type LayerState, type SosSettings,
 } from '../lib/distress';
 import { SosBeacon, type BeaconReport } from './SosBeacon';
 import { SatelliteGuide } from './SatelliteGuide';
@@ -242,7 +242,6 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
   const send = current.send as CurrentDistress['send'] & { queued?: boolean };
   const text = messageText(p);
   const [smsOpened, setSmsOpened] = useState(false);
-  const [qrMode, setQrMode] = useState<'sms' | 'text' | 'link'>('link');
   const [qr, setQr] = useState<string | null>(null);
   const [beacon, setBeacon] = useState<{ light: boolean; sound: boolean } | null>(null);
   const [light, setLight] = useState(true);
@@ -251,10 +250,10 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    QRCode.toDataURL(qrMode === 'sms' ? smsQr(settings.smsNumbers[0], text) : qrMode === 'text' ? text : relayUrl(p), { errorCorrectionLevel: 'M', margin: 2, width: 360 })
+    QRCode.toDataURL(relayUrl(p), { errorCorrectionLevel: 'L', margin: 2, width: 480 })
       .then(setQr)
       .catch(() => setQr(null));
-  }, [qrMode, text, p, settings.smsNumbers]);
+  }, [p]);
 
   const bState: LayerState = send.state === 'queued' ? 'queued' : send.queued && send.state === 'worked' ? 'worked' : send.state === 'worked' ? 'idle' : send.state === 'failed' ? 'unsupported' : 'idle';
   const loc = p.location;
@@ -338,19 +337,12 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
 
         <Layer n="d" title="QR code for a passing vehicle" state={qr ? 'ready' : 'unsupported'}>
           <p className="small">Show this to anyone who passes. They scan it with their phone camera and carry your message out. No network needed to show it.</p>
-          <div className="seg">
-            <button className={qrMode === 'link' ? 'on' : ''} onClick={() => setQrMode('link')}>SnowHelp link</button>
-            <button className={qrMode === 'sms' ? 'on' : ''} onClick={() => setQrMode('sms')}>Text message</button>
-            <button className={qrMode === 'text' ? 'on' : ''} onClick={() => setQrMode('text')}>Plain text</button>
-          </div>
           {qr && <img className="qr" src={qr} alt="QR code with your SOS message" />}
-          <p className="source">
-            {qrMode === 'sms'
-              ? `Text message: their camera offers to open Messages with your SOS already typed${settings.smsNumbers[0] ? `, addressed to ${settings.smsNumbers[0]}` : ''}. They press Send once they have signal. Works with the built-in camera on Android and iPhone.`
-              : qrMode === 'text'
-              ? 'Plain text: their camera shows the words to read or copy. Some cameras (iPhone) show nothing for plain text; use Text message for those.'
-              : 'SnowHelp link: opens a page with your SOS, a map link and a Call 112 button. With no internet it opens only on phones that have used SnowHelp before; any other phone needs signal. Once they have signal, one tap on that page emails your SOS to your contacts.'}
-          </p>
+          <ul className="small">
+            <li><strong>Their phone has internet:</strong> it opens your SOS with a map link, a Call 112 button, and one tap to email your contacts.</li>
+            <li><strong>No internet, but they have used SnowHelp before:</strong> the same page opens offline. They tap once and it sends by itself when they reach signal (Chrome on Android).</li>
+            <li><strong>No internet and no SnowHelp:</strong> the page can't open, but their camera shows the link, which starts with your name, GPS and number of people in plain words.</li>
+          </ul>
         </Layer>
 
         <Layer n="e" title="SOS light, sound and screen beacon" state={beaconReport ? 'worked' : 'ready'}>

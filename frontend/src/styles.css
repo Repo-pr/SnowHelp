@@ -399,7 +399,7 @@ h2.inline { display: inline; }
 .seg { display: inline-flex; border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; margin: 6px 0; }
 .seg button { border: 0; background: #fff; padding: 8px 14px; font-weight: 700; cursor: pointer; }
 .seg button.on { background: var(--navy); color: #fff; }
-.qr { display: block; width: min(100%, 320px); image-rendering: pixelated; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.qr { display: block; width: min(100%, 360px); image-rendering: pixelated; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
 .beacon { position: fixed; inset: 0; z-index: 1000; background: var(--sos); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
 .beacon.beacon-on { background: #fff; color: var(--sos); }
 .beacon-text { font-size: 28vw; font-weight: 900; line-height: 1; }
