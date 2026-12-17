@@ -35,16 +35,17 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     }
 
     const { id, key } = newWatchIds();
+    const api_base = `https://${event.requestContext.domainName}`;
     const created_at = new Date(now).toISOString();
     for (const district of req.districts) {
-      await putWatch({ id, district, email: req.email, route: req.route?.name ?? null, offKey: key, created_at });
+      await putWatch({ id, district, email: req.email, route: req.route?.name ?? null, offKey: key, api_base, created_at });
     }
 
     const what = req.route ? req.route.name : findDistrict(req.districts[0])!.name;
     const state = (await ensureSubscribed([req.email]))[req.email];
     // Already confirmed with AWS: tell them at once, with a way out (someone else may have typed their address).
     if (state === 'confirmed') {
-      await emailContacts([req.email], welcomeMessage(what, process.env.APP_URL ?? '', unsubscribeUrl(id, key)));
+      await emailContacts([req.email], welcomeMessage(what, process.env.APP_URL ?? '', unsubscribeUrl(api_base, id, key)));
     }
     return json(201, {
       id,

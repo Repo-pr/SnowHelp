@@ -31,7 +31,7 @@ export async function handler(): Promise<string[]> {
       for (const w of watches) {
         const msg = alertMessage(
           { district: d.name, from: state!.verdict as Verdict, to: current, headline: status.headline, demo: status.demo_data },
-          w.route, process.env.APP_URL ?? '', unsubscribeUrl(w.id, w.offKey),
+          w.route, process.env.APP_URL ?? '', unsubscribeUrl(w.api_base, w.id, w.offKey),
         );
         await emailContacts([w.email], msg);
         sent++;

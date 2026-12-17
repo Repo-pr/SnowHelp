@@ -58,6 +58,7 @@ export interface Watch {
   email: string;
   route: string | null; // route name when the subscription covers a whole route
   offKey: string; // secret in the unsubscribe link; only ever sent to this email
+  api_base: string; // https://<api host>, for the unsubscribe link
   created_at: string;
 }
 

@@ -47,8 +47,10 @@ export function newWatchIds() {
   return { id: randomUUID(), key: randomBytes(18).toString('base64url') };
 }
 
-export const unsubscribeUrl = (id: string, key: string) =>
-  `${process.env.API_URL}/api/watch/${id}/off?k=${encodeURIComponent(key)}`;
+/** apiBase is the API's own address, taken from the sign-up request and stored with the watch
+ *  (the template can't pass it in: the API depends on this function, so that would be a cycle). */
+export const unsubscribeUrl = (apiBase: string, id: string, key: string) =>
+  `${apiBase}/api/watch/${id}/off?k=${encodeURIComponent(key)}`;
 
 export type Verdict = 'open' | 'caution' | 'closed' | 'unknown';
 

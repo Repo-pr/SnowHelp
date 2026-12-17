@@ -476,7 +476,6 @@ Resources:
           WATCH_ENABLED: !Ref RouteAlerts
           ALERT_TOPIC_ARN: !Ref TripAlertsTopic
           APP_URL: !Ref AppUrl
-          API_URL: !Sub https://${SnowHelpApi}.execute-api.${AWS::Region}.amazonaws.com
       LoggingConfig:
         LogGroup: !Ref WatchLogGroup
       Policies:
@@ -523,7 +522,6 @@ Resources:
           WATCH_ENABLED: !Ref RouteAlerts
           ALERT_TOPIC_ARN: !Ref TripAlertsTopic
           APP_URL: !Ref AppUrl
-          API_URL: !Sub https://${SnowHelpApi}.execute-api.${AWS::Region}.amazonaws.com
       LoggingConfig:
         LogGroup: !Ref CheckWatchesLogGroup
       Policies:
