@@ -91,7 +91,8 @@ export class DgreBulletinSource implements AvalancheSource {
         if (!bulletin) console.warn(`DGRE: fetched ${url} but could not parse it reliably`);
         return bulletin;
       } catch (err) {
-        console.warn(`DGRE: ${url} failed: ${(err as Error).message}`);
+        const e = err as Error & { cause?: { code?: string; message?: string } };
+        console.warn(`DGRE: ${url} failed: ${e.message} (${e.cause?.code ?? ''} ${e.cause?.message ?? ''})`);
       }
     }
     return null;

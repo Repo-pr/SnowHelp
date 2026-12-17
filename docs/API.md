@@ -1,6 +1,6 @@
 # SnowHelp API
 
-Base URL: the SAM output `ApiUrl` after deploy, e.g. `https://abc123.execute-api.ap-south-1.amazonaws.com`. Region: ap-south-1.
+Base URL: the SAM output `ApiUrl` after deploy, e.g. `https://abc123.execute-api.ap-southeast-2.amazonaws.com`. Region: ap-southeast-2 (Sydney).
 
 All times are ISO 8601 with the IST offset (`+05:30`). Every piece of data carries its `source` and a timestamp.
 

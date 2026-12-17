@@ -1,6 +1,6 @@
 # SnowHelp backend
 
-AWS SAM app in **ap-south-1 (Mumbai)**: an API Gateway HTTP API, 3 Lambda functions (Node.js 22, TypeScript, arm64), 1 DynamoDB table (on-demand) and an hourly EventBridge schedule.
+AWS SAM app in **ap-southeast-2 (Sydney)**: an API Gateway HTTP API, 3 Lambda functions (Node.js 22, TypeScript, arm64), 1 DynamoDB table (on-demand) and an hourly EventBridge schedule.
 
 ```
 HTTP API ── GET /api/status    ──► getStatus      ──(Query)──► DynamoDB DistrictStatus
@@ -16,7 +16,7 @@ EventBridge rate(1 hour) ──► ingest ──(PutItem)──► DynamoDB
 | Path | What |
 |------|------|
 | `template.yaml` | All AWS resources (SAM) |
-| `samconfig.toml` | Deploy settings: stack `snowhelp`, region `ap-south-1`. No secrets |
+| `samconfig.toml` | Deploy settings: stack `snowhelp`, region `ap-southeast-2`. No secrets |
 | `src/handlers/` | Lambda entry points |
 | `src/sources/` | Source adapters, one per data source, behind common interfaces |
 | `src/lib/verdict.ts` | The verdict engine, a pure function. Rules are in [docs/VERDICT_RULES.md](../docs/VERDICT_RULES.md) |
@@ -32,10 +32,11 @@ EventBridge rate(1 hour) ──► ingest ──(PutItem)──► DynamoDB
 | `npm test` | Run unit tests |
 | `npm run typecheck` | TypeScript check |
 | `npm run smoke` | Fetch real DGRE and Open-Meteo data and print every district's verdict |
-| `sam build` | Bundle the Lambdas into `.aws-sam/` |
+| `npm run relay:dgre` | **India relay:** fetch today's DGRE bulletin from India and save it to AWS. Run daily after 17:00 IST (drdo.gov.in blocks connections from AWS Sydney) |
+| `npm run build` | `sam build`, then reinstall dev tools (`sam build` removes them) |
 | `sam deploy --guided` | First deploy (asks questions, then saves answers) |
 | `sam deploy` | Later deploys |
-| `sam remote invoke IngestFunction --stack-name snowhelp --region ap-south-1` | Load data now instead of waiting for the hourly run |
+| `sam remote invoke IngestFunction --stack-name snowhelp --region ap-southeast-2` | Load data now instead of waiting for the hourly run |
 
 Requirements: Node.js 22, AWS CLI v2, AWS SAM CLI, and esbuild on PATH (`npm install -g esbuild`).
 

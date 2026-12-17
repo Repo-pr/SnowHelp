@@ -22,11 +22,17 @@ These files are git-ignored.
 
 ## Deploy to Amplify Hosting (manual, no GitHub connection)
 
-1. `npm run build`
-2. `Compress-Archive -Path dist\* -DestinationPath ..\snowhelp-frontend.zip -Force`
-3. In the AWS Console (region Mumbai), open Amplify → **Create new app** → **Deploy without Git**, then upload the zip.
+One command, run from `frontend/` after `aws login`:
 
-To update later, open the app in the Amplify console and choose **Deploy updates**, then upload a new zip.
+```powershell
+.\deploy.ps1
+```
+
+It builds the app, zips `dist/` with `tar`, uploads it to Amplify app `d1mgdn23xn0huf` (branch `main`, Sydney) and waits until it's live.
+
+Live URL: **https://main.d1mgdn23xn0huf.amplifyapp.com**
+
+Don't zip with `Compress-Archive` in Windows PowerShell 5.1: it writes backslash paths, and Amplify then returns 404 for every file in a subfolder.
 
 ## Files
 

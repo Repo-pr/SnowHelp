@@ -7,7 +7,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "build": "sam build && npm install --no-audit --no-fund",
+    "relay:dgre": "tsx scripts/relayDgre.ts"
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "^3.1192.0",

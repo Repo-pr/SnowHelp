@@ -27,7 +27,7 @@ It is a PWA, so it installs on any Android phone without an app store and keeps 
 ## Hard constraints
 
 - Software only. No hardware, sensors or ESP32.
-- **No credit or debit card.** Only services that need no card. About $80–90 of AWS credits. Region **ap-south-1 (Mumbai)**.
+- **No credit or debit card.** Only services that need no card. About $80–90 of AWS credits. Region **ap-southeast-2 (Sydney)**: the AWS project account is locked to Sydney (see decisions log).
 - Keep costs tiny: Lambda, DynamoDB on-demand, HTTP API, EventBridge schedules no more often than every 15 minutes (the trip checker runs every 5). **Set an AWS Budgets alert at $20.**
 - **Never invent data.** If an official source is unavailable, the verdict is `unknown` and `coverage.note` says why. Hand-entered demo data is labelled "demo data" in the JSON and in the UI.
 - **Safety honesty.** Not a replacement for emergency services. Always show "In an emergency call 112". Never auto-call or auto-message; the user always taps to send. Never claim a browser can do satellite messaging.
@@ -95,9 +95,12 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - Step 3: source adapters. *(done)* DGRE is **live** (real-text PDF, parsed automatically). Open-Meteo is **live**. District road status has no machine-readable source, so it is **demo data** from `data/demo-roads.json`. IMD is not used (its API needs IP whitelisting). Details: `docs/SOURCES.md`.
 - Step 4: verdict engine, a pure function with 32 unit tests. Rules: `docs/VERDICT_RULES.md`. *(done)*
 - Step 5: 6 districts: Lahaul-Spiti and Shimla (HP), Uttarkashi and Chamoli (UK), Ganderbal (J&K), Leh (Ladakh). Live smoke test on 17 Dec gave closed / open / open / caution / unknown / caution. *(done)*
-- Step 6: backend deploy. *(code ready, `sam build` verified locally; owner deploys)*
+- Step 6: backend deployed to **ap-southeast-2**, stack `snowhelp`. API: `https://9wdypoc2v7.execute-api.ap-southeast-2.amazonaws.com`. All 6 districts verified live. *(done)*
 - Step 7: PWA frontend: district picker, verdict card, 112 bar, offline cache. Verified on a 375 px mobile viewport against a local stand-in API. *(done)*
-- Step 8: Amplify Hosting manual (zip) deploy. *(instructions ready; owner deploys)*
+- Step 8: Amplify Hosting app `d1mgdn23xn0huf`, live at **https://main.d1mgdn23xn0huf.amplifyapp.com**. Redeploy with `frontend/deploy.ps1`. Verified in headless Chrome: service worker active, and with the network off it shows the saved verdict and the offline banner. *(done)*
+- Budget: `snowhelp-20usd`, $20/month, credits excluded, email alerts at 50%, at 80% and when the forecast passes 100%. *(done)*
+
+**Daily operation:** run `npm run relay:dgre` in `backend/` once a day after 17:00 IST (needs `aws login`). Otherwise the avalanche part expires at 17:00 the next day and "open" districts drop to "caution".
 
 **Architecture now:** HTTP API → `getStatus` / `listDistricts` Lambdas → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
 
@@ -112,4 +115,7 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - 2026-12-17: "Open" requires roads + avalanche + forecast all present and clean; a missing bulletin or forecast caps the verdict at caution.
 - 2026-12-17: Additive API fields added (`date`, `demo_data`, `ref_point`, `avalanche.danger_level/above_m`, extra forecast fields) plus a new endpoint `GET /api/districts`. Original contract fields unchanged.
 - 2026-12-17: Frontend deployed to Amplify by manual zip upload ("Deploy without Git"), so Amplify needs no access to the private GitHub repo. Can switch to Git-connected later with the owner's OK.
+- 2026-12-17: **Region changed from ap-south-1 (Mumbai) to ap-southeast-2 (Sydney).** The AWS account is a "project" ("Sky is the Limit") that only allows Sydney. Users don't notice the extra distance (small JSON responses, and the PWA works offline). The data sources stay Indian.
+- 2026-12-17: drdo.gov.in refuses connections from outside India, so DGRE bulletins come in via an **India relay** script (`backend/scripts/relayDgre.ts`) run on the owner's laptop. It is still the same official data, parsed by the same code.
+- 2026-12-17: Frontend deployed by CLI (`frontend/deploy.ps1`) as an Amplify manual deployment, with `Cache-Control: no-cache` on `sw.js` and `index.html` so updates reach phones.
 - 2026-12-17: `samconfig.toml` is committed (no secrets) and sets `build_in_source = true`, which esbuild needs to bundle `../data/*.json`.

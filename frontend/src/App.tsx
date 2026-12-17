@@ -86,7 +86,7 @@ export default function App() {
           <VerdictCard
             status={load.status}
             savedAt={load.savedAt}
-            offline={load.offline}
+            offline={load.offline || !online}
             onRefresh={() => refresh(slug)}
           />
         )}
