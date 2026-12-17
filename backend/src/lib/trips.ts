@@ -55,14 +55,16 @@ export interface Trip {
 }
 
 export const LIMITS = {
-  contactsMax: 3,
+  // Not a product limit: a technical ceiling so one request can't make AWS email
+  // thousands of strangers, and so starting a trip fits in the API's 30 s timeout.
+  contactsMax: 50,
   graceMin: 5, // short grace allowed so the feature can be shown in a demo
   graceMax: 240,
   etaMinAheadMin: 1,
   etaMaxAheadH: 48,
 };
 export const CLAIM_STALE_MIN = 10;
-export const KEEP_DAYS = 7; // trips (and locations) delete themselves 7 days after the deadline
+export const KEEP_DAYS = 365; // trips (and locations) delete themselves 1 year after the deadline
 
 const MIN = 60_000;
 /** One timestamp format for every stored time, so string comparison = time comparison */
@@ -131,7 +133,7 @@ export function createTrip(body: unknown, nowMs: number): { trip: Trip; token: s
   }
 
   if (!Array.isArray(b.contacts) || b.contacts.length < 1 || b.contacts.length > LIMITS.contactsMax) {
-    throw new InputError(`Add 1 to ${LIMITS.contactsMax} contacts.`);
+    throw new InputError(Array.isArray(b.contacts) && b.contacts.length ? `At most ${LIMITS.contactsMax} contacts per trip.` : 'Add at least 1 contact.');
   }
   const seen = new Set<string>();
   const contacts: Contact[] = b.contacts.map((c: unknown, i: number) => {

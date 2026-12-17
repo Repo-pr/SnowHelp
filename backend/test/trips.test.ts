@@ -73,7 +73,10 @@ describe('createTrip', () => {
   it('rejects bad input with plain messages', () => {
     expect(() => newTrip({ eta: utc(T0 - MIN) })).toThrow(InputError);
     expect(() => newTrip({ grace_minutes: 2 })).toThrow(/grace_minutes/);
-    expect(() => newTrip({ contacts: [] })).toThrow(/1 to 3 contacts/);
+    expect(() => newTrip({ contacts: [] })).toThrow(/at least 1 contact/);
+    const many = Array.from({ length: 51 }, (_, i) => ({ email: `c${i}@example.com` }));
+    expect(() => newTrip({ contacts: many })).toThrow(/At most 50/);
+    expect(newTrip({ contacts: many.slice(0, 50) }).trip.contacts).toHaveLength(50);
     expect(() => newTrip({ contacts: [{ email: 'not-an-email' }] })).toThrow(/valid email/);
     expect(() => newTrip({ contacts: [{ email: 'a@b.co' }, { email: 'A@b.co' }] })).toThrow(/twice/);
     expect(() => newTrip({ location: { lat: 200, lon: 0 } })).toThrow(/lat/);

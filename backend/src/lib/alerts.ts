@@ -15,6 +15,14 @@ import { ListSubscriptionsByTopicCommand, PublishCommand, SNSClient, SubscribeCo
 const TOPIC = process.env.ALERT_TOPIC_ARN!;
 const sns = new SNSClient({});
 
+/** Run `fn` over items, at most `n` at a time (SNS calls are quick but there can be many contacts) */
+async function eachLimited<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) await fn(items[i++]);
+  }));
+}
+
 export type ContactState = 'confirmed' | 'pending' | 'not_subscribed';
 
 async function subscriptions(): Promise<Map<string, string>> {
@@ -45,11 +53,11 @@ export async function contactStates(emails: string[]): Promise<Record<string, Co
 export async function ensureSubscribed(emails: string[]): Promise<Record<string, ContactState>> {
   const subs = await subscriptions();
   const out: Record<string, ContactState> = {};
-  for (const email of emails) {
+  await eachLimited(emails, 5, async (email) => {
     const state = stateOf(subs.get(email));
     if (state === 'confirmed') {
       out[email] = state;
-      continue;
+      return;
     }
     await sns.send(
       new SubscribeCommand({
@@ -58,21 +66,21 @@ export async function ensureSubscribed(emails: string[]): Promise<Record<string,
       }),
     );
     out[email] = 'pending';
-  }
-  return out;
+  });
+  return Object.fromEntries(emails.map((e) => [e, out[e]]));
 }
 
 /** Send one message to each contact. Returns a short summary for the trip record. */
 export async function emailContacts(emails: string[], msg: { subject: string; body: string }): Promise<string> {
   const states = await contactStates(emails);
-  for (const email of emails) {
+  await eachLimited(emails, 5, async (email) => {
     await sns.send(
       new PublishCommand({
         TopicArn: TOPIC, Subject: msg.subject, Message: msg.body,
         MessageAttributes: { contact: { DataType: 'String', StringValue: email } },
       }),
     );
-  }
+  });
   const confirmed = emails.filter((e) => states[e] === 'confirmed').length;
   return `published to ${emails.length} contact(s); ${confirmed} confirmed at send time`;
 }

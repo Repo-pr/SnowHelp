@@ -66,7 +66,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
 function parseBody(event: APIGatewayProxyEventV2): unknown {
   if (!event.body) return {};
   const raw = event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body;
-  if (raw.length > 10_000) throw new InputError('Request too large.');
+  if (raw.length > 64_000) throw new InputError('Request too large.');
   return JSON.parse(raw);
 }
 

@@ -52,7 +52,7 @@ Resources:
 
   # Dead man's switch. Key = tripId. The GSI lets the 5-minute checker read
   # only active/alerting trips whose deadline has passed. Trips (and the
-  # locations in them) delete themselves 7 days after the deadline (TTL).
+  # locations in them) delete themselves 1 year after the deadline (TTL).
   TripsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -186,6 +186,7 @@ Resources:
       Description: Dead man's switch API - start, check in, end a trip
       CodeUri: ./
       Handler: trips.handler
+      Timeout: 30               # many contacts = many SNS calls (API Gateway allows 30 s)
       Environment:
         Variables:
           TRIPS_TABLE: !Ref TripsTable

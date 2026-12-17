@@ -134,7 +134,7 @@ GET /api/departure?district=shimla&start=2026-12-17T18:00:00%2B05:30&duration_mi
 
 ### Trips: the dead man's switch (added 17 Dec 2026)
 
-You start a trip with an ETA, a grace period and 1 to 3 contacts. If the trip is still active at **deadline = ETA + grace**, the server emails each contact once, with your last known location and a Google Maps link. A scheduler checks every 5 minutes, so the alert goes out within 5 minutes of the deadline.
+You start a trip with an ETA, a grace period and any number of contacts (technical ceiling: 50 per trip, so one request cannot make AWS email thousands of people). If the trip is still active at **deadline = ETA + grace**, the server emails each contact once, with your last known location and a Google Maps link. A scheduler checks every 5 minutes, so the alert goes out within 5 minutes of the deadline.
 
 **Auth:** starting a trip returns a secret `token`, shown once. Every other call needs the header `Authorization: Bearer <token>`. A wrong token and an unknown trip both give `404`, so trip ids can't be probed.
 
@@ -144,7 +144,7 @@ You start a trip with an ETA, a grace period and 1 to 3 contacts. If the trip is
 ```
 { "name": "Priya", "destination": "Keylong", "district": "lahaul-spiti",
   "eta": "2026-12-18T14:00:00+05:30", "grace_minutes": 30,          // 5 to 240
-  "contacts": [ { "email": "friend@example.com", "phone": "+919876543210" } ],   // 1 to 3; phone optional
+  "contacts": [ { "email": "friend@example.com", "phone": "+919876543210" } ],   // 1 to 50; phone optional
   "location": { "lat": 32.24, "lon": 77.19, "accuracy_m": 25 } }    // optional
 -> 201 { "trip": Trip, "token": "…", "contacts": { "friend@example.com": "pending" } }
 ```
@@ -169,7 +169,7 @@ Location updates are accepted even after an alert (contacts can be told the newe
 
 `status`: `active` → (`alerting` → `alerted`) → `safe`. `alerting` is a short internal step: the checker has claimed the trip and is sending. See "Background jobs" below.
 
-Stored in DynamoDB `snowhelp-Trips`; **deleted automatically 7 days after the deadline** (TTL), locations included.
+Stored in DynamoDB `snowhelp-Trips`; **deleted automatically 1 year after the deadline** (TTL), locations included.
 
 ## Background jobs (not HTTP endpoints)
 

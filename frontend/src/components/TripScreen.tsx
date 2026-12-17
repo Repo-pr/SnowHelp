@@ -103,14 +103,14 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
           </div>
 
           <fieldset>
-            <legend>Who should we alert? (up to 3)</legend>
+            <legend>Who should we alert?</legend>
             {contacts.map((c, i) => (
               <div className="contact-row" key={i}>
                 <input type="email" placeholder="Email (required)" value={c.email} onChange={(e) => setC(i, 'email', e.target.value)} />
                 <input type="tel" placeholder="Phone, e.g. +919876543210 (optional)" value={c.phone} onChange={(e) => setC(i, 'phone', e.target.value)} />
               </div>
             ))}
-            {contacts.length < 3 && (
+            {contacts.length < 50 && (
               <button type="button" className="btn btn-ghost" onClick={() => setContacts((cs) => [...cs, { email: '', phone: '' }])}>
                 + Add contact
               </button>
