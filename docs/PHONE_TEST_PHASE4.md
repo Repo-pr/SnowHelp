@@ -15,7 +15,7 @@ https://main.d1mgdn23xn0huf.amplifyapp.com on your phone **with signal** once.
 
 ## Fuel (feature 16)
 1. Petrol car, 35 L tank, gauge Half, keep 5 L: shows "Heat for about …", the plan "run the engine 10 minutes, then off for 50", and the list of assumptions.
-2. Pick "I know my car's idling fuel use" and enter 1.5: the answer changes.
+2. Type 1.5 in **Idling fuel use**: the answer gets shorter and the assumptions say "1.5 L/h, the figure you entered". Clear the box: it goes back to the default.
 
 ## Cold risk (feature 18)
 1. −20 °C, 30 km/h, 15 minutes: "FEELS LIKE −33°C · RISK: HIGH", "Frostbite is likely in that time".
@@ -32,6 +32,7 @@ https://main.d1mgdn23xn0huf.amplifyapp.com on your phone **with signal** once.
 
 ## Storm check (feature 19, needs the new backend)
 1. Roads tab, any district: under "Next 24 hours" there is a "Storm check (next 48 h)" line.
+2. On 17 Dec 2026 every district said "✓ No sharp pressure drop beyond the usual daily change". A watch or warning also says how far beyond the usual it is, and from when.
 
 ## Dead-zone warning (feature 12)
 1. Roads tab, **Leh**: "You may lose signal on this road" lists 3 routes with TRAI percentages.

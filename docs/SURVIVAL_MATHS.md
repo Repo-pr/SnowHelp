@@ -61,4 +61,4 @@ The timer only shows how long it has been. It does not replace training or rescu
 - Met Office pressure tendency words, applied to the storm signal: 3.6 to 6.0 hPa in 3 h is "falling quickly" → **watch**. More than 6.0 hPa is "falling very rapidly" → **warning**.
 - If the forecast is missing or older than 12 hours, or there are fewer than 5 days for an hour, or fewer than 12 three-hour pairs in the window, the level is **unknown**, never a guess.
 
-Worked example: at 14:00 the pressure usually falls 1.5 hPa by 17:00. The forecast says 655.0 hPa at 14:00 and 649.5 hPa at 17:00 tomorrow, a fall of 5.5 hPa. 5.5 − 1.5 = 4.0 hPa beyond the usual, so a **watch** from about 14:00. The old rule would have said the same for a fall of only 3.6 hPa, which here is just 2.1 hPa beyond the usual afternoon dip.
+Worked example: at 14:00 the pressure usually falls 1.5 hPa by 17:00. The forecast says 655.0 hPa at 14:00 and 649.5 hPa at 17:00 tomorrow, a fall of 5.5 hPa. 5.5 − 1.5 = 4.0 hPa beyond the usual, so a **watch** from about 14:00. A forecast fall of 3.6 hPa at the same hour was a watch under the old rule; now it is 3.6 − 1.5 = 2.1 hPa beyond the usual, so none.
