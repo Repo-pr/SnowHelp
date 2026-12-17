@@ -110,7 +110,11 @@ export function openBeeper(): { set: (on: boolean) => void; stop: () => void } |
   osc.start();
   void ctx.resume();
   return {
-    set: (on) => gain.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.005),
+    set: (on) => {
+      // Phones suspend audio when the screen locks or the app goes to the background
+      if (on && ctx.state !== 'running') void ctx.resume();
+      gain.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.005);
+    },
     stop: () => {
       gain.gain.value = 0;
       osc.stop();

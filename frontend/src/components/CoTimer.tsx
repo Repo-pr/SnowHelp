@@ -38,8 +38,10 @@ export function CoTimer() {
   };
 
   // Sound needs a tap before it can play: open the beeper on any tap in this card
+  const [soundReady, setSoundReady] = useState(false);
   const armSound = () => {
     if (!beeper.current) beeper.current = openBeeper();
+    setSoundReady(beeper.current !== null);
   };
 
   // Tick once a second, and re-check at once when the app comes back to the screen
@@ -140,6 +142,7 @@ export function CoTimer() {
           <p>{ALARM_TEXT[ringing].body}</p>
           <button className="co-alarm-btn" onClick={() => ack(ringing)}>{ALARM_TEXT[ringing].button}</button>
           {due.length > 1 && <p className="small">Then one more alarm.</p>}
+          {!soundReady && <p className="small">Tap anywhere on the screen to turn the sound on.</p>}
         </div>
       )}
 

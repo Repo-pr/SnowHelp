@@ -93,7 +93,7 @@ export const GUIDE: GuideTopic[] = [
         headingHi: 'शरीर गर्म रखें',
         lines: [
           { text: 'Do not count on the car to keep you warm enough. Put on every layer you have.', hi: 'सिर्फ़ गाड़ी की गर्मी पर भरोसा न करें। जितने कपड़े हैं, सब पहन लें।', src: ['cdcStorm'] },
-          { text: 'Move your arms, legs, fingers and toes hard from time to time to keep blood flowing.', hi: 'बीच-बीच में हाथ, पैर, उँगलियाँ और पैर की उँगलियाँ ज़ोर से हिलाते रहें, ताकि ख़ून का बहाव बना रहे।', src: ['nws'] },
+          { text: 'Move your arms, legs, fingers and toes hard from time to time to keep blood flowing.', hi: 'बीच-बीच में हाथ, पैर, उँगलियाँ और पैर की उँगलियाँ ज़ोर से हिलाते रहें, ताकि ख़ून का बहाव बना रहे।', src: ['nws', 'cdcStorm'] },
           { text: 'Wear a cap. Mittens keep hands warmer than gloves, because the fingers share heat.', hi: 'टोपी पहनें। उँगलियों वाले दस्तानों से बिना उँगलियों वाले (मिटन) दस्ताने हाथ ज़्यादा गर्म रखते हैं।', src: ['ndma'] },
         ],
       },
@@ -120,7 +120,7 @@ export const GUIDE: GuideTopic[] = [
   {
     id: 'co',
     title: 'Carbon monoxide (CO) poisoning',
-    titleHi: 'कार्बन मोनोऑक्साइड (CO) ज़हर',
+    titleHi: 'कार्बन मोनोऑक्साइड (CO) गैस का ज़हर',
     gist: 'You cannot see or smell CO. Headache, dizziness or confusion: engine off, fresh air, call 112.',
     gistHi: 'CO न दिखती है, न उसकी गंध आती है। सिरदर्द, चक्कर या उलझन हो तो: इंजन बंद, ताज़ी हवा, 112 पर फ़ोन।',
     blocks: [
@@ -156,7 +156,7 @@ export const GUIDE: GuideTopic[] = [
         heading: 'Signs',
         headingHi: 'लक्षण',
         lines: [
-          { text: 'Adults: shivering, exhaustion, confusion, fumbling hands, memory loss, slurred speech, drowsiness.', hi: 'बड़ों में: कंपकंपी, बहुत थकान, उलझन, हाथों का काँपना-लड़खड़ाना, भूलना, लड़खड़ाती बोली, नींद आना।', src: ['cdcCold'] },
+          { text: 'Adults: shivering, exhaustion, confusion, fumbling hands, memory loss, slurred speech, drowsiness.', hi: 'बड़ों में: कंपकंपी, बहुत थकान, उलझन, हाथों से चीज़ें ठीक से न पकड़ पाना, भूलना, लड़खड़ाती बोली, नींद आना।', src: ['cdcCold'] },
           { text: 'Babies: bright red, cold skin and very low energy.', hi: 'छोटे बच्चों में: चटक लाल, ठंडी त्वचा और बहुत सुस्ती।', src: ['cdcCold'] },
           { text: 'Body temperature below 35°C (95°F) needs medical help immediately.', hi: 'शरीर का तापमान 35°C (95°F) से कम हो तो तुरंत डॉक्टरी मदद चाहिए।', src: ['cdcCold'] },
         ],

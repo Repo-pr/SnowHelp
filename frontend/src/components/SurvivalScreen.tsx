@@ -70,10 +70,11 @@ function FuelCalculator() {
   const set = (k: Partial<FuelPrefs>) => setP((x) => ({ ...x, ...k }));
 
   const opt = ENGINE_OPTIONS.find((o) => o.id === p.engine) ?? ENGINE_OPTIONS[0];
-  const lph = opt.litresPerHour ?? Number(p.customLph);
+  const ownRate = p.customLph.trim() !== '';
+  const lph = ownRate ? Number(p.customLph) : (opt.litresPerHour ?? Number.NaN);
   const fuelLitres = p.mode === 'gauge' ? Number(p.tank) * p.gauge : Number(p.litres);
   const filled = p.mode === 'gauge' ? p.tank.trim() !== '' : p.litres.trim() !== '';
-  const r = filled && (opt.litresPerHour !== null || p.customLph.trim() !== '')
+  const r = filled && (opt.litresPerHour !== null || ownRate)
     ? fuelRuntime({ fuelLitres, keepLitres: Number(p.keep || 0), litresPerHour: lph })
     : null;
 
@@ -87,12 +88,15 @@ function FuelCalculator() {
             {ENGINE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </label>
-        {p.engine === 'custom' && (
-          <label>
-            Idling fuel use (litres per hour, with the heater on)
-            <input inputMode="decimal" value={p.customLph} onChange={(e) => set({ customLph: e.target.value })} placeholder="e.g. 1.2" />
-          </label>
-        )}
+        <label>
+          Idling fuel use, litres per hour with the heater on{opt.litresPerHour !== null ? ` (default ${opt.litresPerHour})` : ''}
+          <input
+            inputMode="decimal"
+            value={p.customLph}
+            onChange={(e) => set({ customLph: e.target.value })}
+            placeholder={opt.litresPerHour !== null ? `${opt.litresPerHour} (leave empty to use this)` : 'e.g. 1.2'}
+          />
+        </label>
 
         <div className="seg">
           <button className={p.mode === 'gauge' ? 'on' : ''} onClick={() => set({ mode: 'gauge' })}>From the fuel gauge</button>
@@ -145,7 +149,7 @@ function FuelCalculator() {
 
       <p className="small"><strong>What this assumes:</strong></p>
       <ul className="source">
-        <li>Idling uses {opt.litresPerHour !== null ? `${opt.litresPerHour} L/h (${opt.basis})` : 'the figure you entered'}.</li>
+        <li>Idling uses {ownRate ? `${p.customLph} L/h, the figure you entered` : opt.litresPerHour !== null ? `${opt.litresPerHour} L/h (${opt.basis})` : 'the figure you enter'}.</li>
         <li>To stay on the safe side, SnowHelp adds {Math.round((SAFETY_MARGIN - 1) * 100)}% to that, for a cold engine, the heater fan or an older car. Your real time may be longer.</li>
         <li>The engine runs {ENGINE_MIN_PER_HOUR} minutes in each hour, as the US National Weather Service and CDC advise.</li>
         <li>The gauge reading is rough. Near E, the real amount can be less than it shows.</li>

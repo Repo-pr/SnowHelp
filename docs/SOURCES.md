@@ -61,3 +61,5 @@ Road data enters through the `RoadReportSource` interface in [`backend/src/sourc
 | [MapLibre GL JS](https://maplibre.org/) | BSD-3-Clause | Drawing the Amazon Location maps |
 | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT | QR relay code, made on the phone |
 | Workbox (via vite-plugin-pwa) | MIT | Offline cache and Background Sync queue |
+
+The formulas, thresholds and worked examples that use these sources are in [SURVIVAL_MATHS.md](SURVIVAL_MATHS.md).

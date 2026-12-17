@@ -123,6 +123,7 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
   - Feature 13, **avalanche golden-hour timer**: counts up from burial with the survival phases from Haegeli et al. (CMAJ 2011), plus a companion-rescue checklist. Says clearly it does not replace training or professional rescue. Kept across reloads. *(done)*
 - Feature 19, **pressure-drop storm warning**: `storm_warning`, an additive field on `GET /api/status` (docs/API.md), computed from the Open-Meteo pressure the hourly ingest already stores. Shown under "Next 24 hours". Needs `sam deploy`. *(done)*
 - Feature 12, **dead-zone warning**: Roads tab (full) and My trip (short). Only gaps that TRAI measured in drive tests (`data/coverage-gaps.json`): 3 Leh routes today. Other districts say TRAI has not tested their roads. *(done)*
+- Formulas and worked examples: `docs/SURVIVAL_MATHS.md`. Review pass: idling rate is now always editable; alarm sound resumes after the phone sleeps and asks for a tap after a reload; Hindi wording fixes. `cfn-lint` clean.
 - Tests: 99 backend + 41 frontend.
 
 **Daily operation:** nothing. The hourly Lambda reads DGRE avalanche alerts from NDMA SACHET, which AWS Sydney can reach. Optional backup: `npm run relay:dgre` in `backend/` from any computer in India (needs `aws login`).
