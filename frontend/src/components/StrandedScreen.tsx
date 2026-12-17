@@ -340,7 +340,7 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
           {qr && <img className="qr" src={qr} alt="QR code with your SOS message" />}
           <ul className="small">
             <li><strong>Their phone has internet:</strong> it opens your SOS with a map link and a Call 112 button, and emails your contacts straight away.</li>
-            <li><strong>No internet, but they have used SnowHelp before:</strong> the same page opens offline and checks for internet every 10 seconds. While it stays open, it emails your contacts as soon as there is signal.</li>
+            <li><strong>No internet, but they have used SnowHelp before:</strong> the same page opens offline and checks for internet every half second. While it stays open, it emails your contacts as soon as there is signal.</li>
             <li><strong>No internet and no SnowHelp:</strong> the page can't open, but their camera shows the link, which starts with your name, GPS and number of people in plain words.</li>
           </ul>
         </Layer>

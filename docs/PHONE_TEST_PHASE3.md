@@ -39,7 +39,7 @@ Use an Android phone with Chrome. It takes about 20 minutes. A second phone (any
 9. **Layer d (QR).**
    **Expect:** one QR code. Scan it with a second phone's camera: it shows a link starting with `https://main.d1mgdn23xn0huf.amplifyapp.com/#sos=HELP_<name>_STRANDED_GPS-...`, readable before you open it.
    - Second phone online: it opens "SOMEONE NEEDS HELP".
-   - Second phone has opened SnowHelp before, then internet off: the same page opens and says "No internet on this phone yet". Leave it open and turn internet back on: within about 10 seconds it shows "Their SOS has reached SnowHelp" and the contacts get the email, with no tap.
+   - Second phone has opened SnowHelp before, then internet off: the same page opens and says "No internet on this phone yet". Leave it open and turn internet back on: within a few seconds it shows "Their SOS has reached SnowHelp" and the contacts get the email, with no tap.
 10. **Layer e (beacon).** Keep **Flashlight** and **Sound** ticked → **Start SOS beacon** → allow the camera if asked.
     **Expect:**
     - The screen flashes orange/white, the flashlight blinks and the phone beeps, all in short-short-short, long-long-long, short-short-short.

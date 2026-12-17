@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mapsLink, messageText, parseRelay, probeDistress, sendDistress } from '../lib/distress';
 
-const CHECK_EVERY_MS = 10_000;
+// Looks at the phone's own connection state every half second (free, no data used).
+// A real request to SnowHelp goes out at most every 3 seconds while it keeps failing,
+// so a weak or captive connection doesn't flood the server or drain the battery.
+const CHECK_EVERY_MS = 500;
+const NET_RETRY_MS = 3_000;
 
 type State =
-  | { kind: 'waiting'; checkedAt: number | null } // no internet yet, checking every 10 s
+  | { kind: 'waiting'; checkedAt: number | null } // no internet yet, checking every half second
   | { kind: 'sending' }
   | { kind: 'done'; note: string }
   | { kind: 'error'; note: string };
@@ -20,12 +24,19 @@ export function RelayPage({ data }: { data: string }) {
   const p = parseRelay(data);
   const [state, setState] = useState<State>({ kind: 'waiting', checkedAt: null });
   const busy = useRef(false);
+  const lastNet = useRef(0);
 
-  const attempt = useCallback(async () => {
+  const attempt = useCallback(async (force = false) => {
     if (!p || busy.current) return;
+    if (!navigator.onLine) {
+      setState({ kind: 'waiting', checkedAt: Date.now() });
+      return;
+    }
+    if (!force && Date.now() - lastNet.current < NET_RETRY_MS) return;
     busy.current = true;
+    lastNet.current = Date.now();
     try {
-      const probe = navigator.onLine ? await probeDistress(p.id) : 'offline';
+      const probe = await probeDistress(p.id);
       if (probe === 'offline') {
         setState({ kind: 'waiting', checkedAt: Date.now() });
         return;
@@ -45,12 +56,12 @@ export function RelayPage({ data }: { data: string }) {
     }
   }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Check now, every 10 seconds, and the moment the phone says it is back online
+  // Check now, every half second, and the moment the phone says it is back online
   useEffect(() => {
     if (state.kind === 'done') return;
-    void attempt();
+    void attempt(true);
     const t = setInterval(() => void attempt(), CHECK_EVERY_MS);
-    const on = () => void attempt();
+    const on = () => void attempt(true);
     window.addEventListener('online', on);
     return () => {
       clearInterval(t);
@@ -72,7 +83,7 @@ export function RelayPage({ data }: { data: string }) {
         <div className="section" role="status" aria-live="polite">
           {state.kind === 'waiting' && (
             <p>
-              <strong>No internet on this phone yet.</strong> Keep this page open and drive on. It checks every 10 seconds and
+              <strong>No internet on this phone yet.</strong> Keep this page open and drive on. It checks every half second and
               sends this SOS to their contacts by email the moment it can.
               {state.checkedAt && <span className="small muted"> Last checked {new Date(state.checkedAt).toLocaleTimeString()}.</span>}
             </p>
@@ -104,7 +115,7 @@ export function RelayPage({ data }: { data: string }) {
 
         {state.kind !== 'done' && (
           <div className="section">
-            <button className="btn btn-small btn-ghost" onClick={() => void attempt()} disabled={state.kind === 'sending'}>Check for internet now</button>
+            <button className="btn btn-small btn-ghost" onClick={() => void attempt(true)} disabled={state.kind === 'sending'}>Check for internet now</button>
             <p className="source">Sends only their message to the email contacts they saved. Nothing about you is sent.</p>
           </div>
         )}
