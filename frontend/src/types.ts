@@ -52,3 +52,20 @@ export interface Status {
   reports: { text: string; verified: boolean; count: number; at: string }[];
   demo_data?: boolean;
 }
+
+export type Plan = 'ok' | 'caution' | 'risky' | 'closed' | 'unknown';
+
+export interface Departure {
+  district: string;
+  plan: Plan;
+  summary: string;
+  depart: string;
+  arrive: string;
+  leave_before: string | null;
+  heavy_snow_from: string | null;
+  snow_during_trip_cm: number | null;
+  sunset: string | null;
+  reasons: { kind: string; text: string }[];
+  demo_data?: boolean;
+  note: string;
+}

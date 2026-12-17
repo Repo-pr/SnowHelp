@@ -4,6 +4,7 @@ import type { DistrictSummary, Status } from './types';
 import { EmergencyBar } from './components/EmergencyBar';
 import { DistrictPicker } from './components/DistrictPicker';
 import { VerdictCard } from './components/VerdictCard';
+import { TripPlanner } from './components/TripPlanner';
 
 type Load =
   | { state: 'idle' }
@@ -68,7 +69,8 @@ export default function App() {
 
       {!online && <div className="offline-banner">You are offline. Showing saved information.</div>}
 
-      <main>
+      <main className="layout">
+        <div className="col-main">
         <DistrictPicker districts={districts} value={slug} onChange={choose} error={districtsError} />
 
         {load.state === 'idle' && <p className="hint">Pick the district you are travelling to.</p>}
@@ -90,6 +92,13 @@ export default function App() {
             onRefresh={() => refresh(slug)}
           />
         )}
+        </div>
+
+        {slug && load.state !== 'error' && (
+          <div className="col-side">
+            <TripPlanner slug={slug} online={online} />
+          </div>
+        )}
       </main>
 
       <footer className="footer">
@@ -98,7 +107,7 @@ export default function App() {
           police and district administration instructions. In an emergency call <a href="tel:112">112</a>.
         </p>
         <p className="credits">
-          Avalanche bulletins: DGRE, DRDO. Weather data by{' '}
+          Avalanche warnings: DGRE (DRDO), via the DGRE bulletin and NDMA SACHET alerts. Weather data by{' '}
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
             Open-Meteo.com
           </a>{' '}

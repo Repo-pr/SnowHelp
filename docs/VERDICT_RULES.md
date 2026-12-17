@@ -39,3 +39,21 @@ Every answer includes `coverage.complete` and a plain-language `coverage.note`:
 - An avalanche level applies to a whole district, sometimes only above an altitude (for example "Yellow above 2900 m"). A road below that altitude may be safer than the verdict suggests. We would rather be cautious.
 - The forecast is a model forecast for one reference point per district, not a road-level measurement.
 - No verdict replaces local authorities. **In an emergency call 112.**
+
+## Departure window ("leave before X")
+
+`GET /api/departure` takes the destination, a departure time and the drive time. Arrival = departure + drive time.
+
+| Check | Result |
+|---|---|
+| Road verdict today is **closed** | **closed**: "Do not go". No window is offered, because we can't predict when a road reopens |
+| Road verdict is **unknown**, or no forecast covers the arrival time | **unknown**: we say what is missing |
+| Heavy snow (**1 cm or more in an hour**, Open-Meteo) starts **before arrival** | **risky** |
+| Light snow during the drive, arrival **after sunset**, start **before sunrise**, or road verdict **caution** | **caution** |
+| None of the above | **ok** |
+
+**Leave before** = the earlier of (heavy snow starts, sunset on the arrival day) minus the drive time. If that is already before your departure, it says "too late".
+
+Also flagged: the avalanche warning expires before you arrive (a new one comes about 17:00 to 17:30 IST).
+
+Honest limits: the 1 cm/h threshold is SnowHelp's own rule of thumb, not an official one. Sunset is calculated for a flat horizon, so valleys get dark earlier. Snow timing is a model forecast for one reference point per district.

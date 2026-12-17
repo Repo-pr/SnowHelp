@@ -1,4 +1,4 @@
-import type { DistrictSummary, Status } from './types';
+import type { Departure, DistrictSummary, Status } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
@@ -65,4 +65,10 @@ export function lastDistrict(): string | null {
 }
 export function rememberDistrict(slug: string) {
   localStorage.setItem('snowhelp:lastDistrict', slug);
+}
+
+/** "Leave before X" for one trip. Needs signal: a plan from stale data would be misleading. */
+export function fetchDeparture(slug: string, departIso: string, hours: number): Promise<Departure> {
+  const q = new URLSearchParams({ district: slug, depart: departIso, hours: String(hours) });
+  return getJson<Departure>(`/api/departure?${q}`);
 }

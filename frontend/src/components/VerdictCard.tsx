@@ -114,7 +114,7 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
             <p className="source">
               {s.avalanche.source} {s.avalanche.bulletin_id}, valid until {time(s.avalanche.valid_until)} ·{' '}
               <a href={s.avalanche.url} target="_blank" rel="noreferrer">
-                original PDF
+                official source
               </a>
             </p>
           </>

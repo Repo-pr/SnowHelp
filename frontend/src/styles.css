@@ -227,3 +227,33 @@ main { padding: 16px; }
   line-height: 1.45;
 }
 .credits { font-size: 0.8rem; }
+
+/* ---------- Trip planner ---------- */
+.planner-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.planner-inputs label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 0.95rem; }
+.planner-inputs input, .planner-inputs select {
+  font: inherit; font-size: 1.05rem; padding: 10px; min-height: 48px; width: 100%;
+  border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--text);
+}
+.btn-wide { width: 100%; font-size: 1.1rem; min-height: 52px; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.plan-result { padding: 18px; color: #fff; }
+.plan-label { font-size: 1.8rem; font-weight: 900; letter-spacing: 1px; }
+.plan-summary { font-size: 1.2rem; font-weight: 700; margin-top: 6px; line-height: 1.35; }
+.plan-times { margin-top: 8px; font-size: 0.98rem; opacity: 0.95; }
+.reasons { margin: 0; padding: 12px 18px 4px 36px; line-height: 1.45; }
+.reasons li { margin-bottom: 8px; }
+.plan-note { padding: 0 18px 16px; }
+@media (max-width: 480px) { .planner-inputs { grid-template-columns: 1fr; } }
+.planner-inputs label, .planner-inputs input { min-width: 0; }
+
+/* ---------- Wide screens (Windows laptop / desktop, tablets) ---------- */
+@media (min-width: 900px) {
+  .app { max-width: 1120px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px; }
+  .col-side { position: sticky; top: 72px; }
+  .col-side .planner { margin-top: 0; }
+  .header { padding: 22px 24px; }
+  .footer { padding: 8px 24px 32px; max-width: 760px; }
+  .verdict-label { font-size: 3rem; }
+}

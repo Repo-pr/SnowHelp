@@ -100,9 +100,14 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - Step 8: Amplify Hosting app `d1mgdn23xn0huf`, live at **https://main.d1mgdn23xn0huf.amplifyapp.com**. Redeploy with `frontend/deploy.ps1`. Verified in headless Chrome: service worker active, and with the network off it shows the saved verdict and the offline banner. *(done)*
 - Budget: `snowhelp-20usd`, $20/month, credits excluded, email alerts at 50%, at 80% and when the forecast passes 100%. *(done)*
 
+### 2026-12-17: Phase 2 (rest of Tier 1)
+- Avalanche data automatic via **NDMA SACHET** (no laptop relay). Matched the DGRE PDF for all 6 districts. *(done)*
+- Responsive layout: one column on phones, two columns (verdict + trip planner) from 900 px. The PWA installs on Android (Chrome) and Windows (Edge or Chrome). *(done)*
+- Feature 2, departure window: `GET /api/departure` + "Plan my trip" card. Rules in `docs/VERDICT_RULES.md`. 55 tests. *(done)*
+
 **Daily operation:** nothing. The hourly Lambda reads DGRE avalanche alerts from NDMA SACHET, which AWS Sydney can reach. Optional backup: `npm run relay:dgre` in `backend/` from any computer in India (needs `aws login`).
 
-**Architecture now:** HTTP API → `getStatus` / `listDistricts` Lambdas → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
+**Architecture now:** HTTP API → `getStatus` / `departure` / `listDistricts` Lambdas → DynamoDB `snowhelp-DistrictStatus`; EventBridge hourly → `ingest` Lambda → DGRE PDF + NDMA SACHET alerts + Open-Meteo + demo roads → DynamoDB. Frontend on Amplify Hosting calls the API.
 
 ## Decisions log
 
@@ -120,3 +125,5 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - 2026-12-17: **Avalanche data is now automatic via NDMA SACHET** (no laptop). DGRE pushes the same warnings into SACHET as CAP alerts and SACHET is reachable from Sydney. A district with no alert counts as level 1 (marked `inferred`) only when alerts for the same state are in force; otherwise unknown. A stated level always beats an inferred one. Verified: all 6 districts matched the DGRE PDF on 17 Dec. The PDF relay stays as an optional backup.
 - 2026-12-17: Frontend deployed by CLI (`frontend/deploy.ps1`) as an Amplify manual deployment, with `Cache-Control: no-cache` on `sw.js` and `index.html` so updates reach phones.
 - 2026-12-17: `samconfig.toml` is committed (no secrets) and sets `build_in_source = true`, which esbuild needs to bundle `../data/*.json`.
+- 2026-12-17: **Departure window** uses only what can be predicted honestly: heavy-snow timing (Open-Meteo, >= 1 cm/h, our own threshold), sunset (calculated) and avalanche-warning expiry. It never predicts road closures: a closed road gives "do not go" with no window, and an unknown road gives "unknown". It is a new endpoint (`/api/departure`); `/api/status` is unchanged.
+- 2026-12-17: **One responsive PWA for Android and Windows** instead of separate apps. Same code, installable from Chrome on Android and from Edge or Chrome on Windows.

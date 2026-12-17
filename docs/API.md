@@ -93,6 +93,39 @@ Lists the districts SnowHelp covers, for the district picker. Cached for 5 minut
 
 ---
 
+### `GET /api/departure` (added 17 Dec 2026)
+
+"If I leave at X and the drive takes N hours, will I get there before it turns dangerous?" Feature 2, the departure window.
+
+| Parameter | Required | Meaning |
+|---|---|---|
+| `district` | yes | destination slug, e.g. `leh` |
+| `hours` | yes | travel time, 0.5 to 24 |
+| `depart` | no | ISO time, from 1 hour ago to 48 hours ahead. Default: now |
+
+```
+GET /api/departure?district=leh&depart=2026-12-18T13:00:00%2B05:30&hours=5
+
+{
+  "district": "Leh", "state": "Ladakh", "as_of": "2026-12-17T18:05:00+05:30",
+  "plan": "caution",                     // ok | caution | risky | closed | unknown
+  "summary": "Too late to leave at 1:00 PM. To arrive before dark, you needed to leave before 12:12 PM.",
+  "depart": "2026-12-18T13:00:00+05:30",
+  "arrive": "2026-12-18T18:00:00+05:30",
+  "leave_before": "2026-12-18T12:12:00+05:30",   // null when closed or nothing limits the trip
+  "heavy_snow_from": null,                         // first hour with >= 1 cm/h snow in the forecast
+  "snow_during_trip_cm": 0,
+  "sunset": "2026-12-18T17:12:00+05:30",
+  "reasons": [ { "kind": "dark", "text": "You would arrive after sunset (5:12 PM). ..." } ],
+  "road_verdict": "caution",             // the /api/status verdict for the departure date
+  "demo_data": true,
+  "sources": { "road": "...", "snow": "Open-Meteo forecast, fetched ...", "sunset": "calculated ..." },
+  "note": "Road closures cannot be predicted. Snow timing is a weather-model forecast, not a guarantee."
+}
+```
+
+`reasons[].kind` is one of `road_closed`, `road_unknown`, `road_caution`, `snow`, `light_snow`, `dark`, `before_sunrise`, `avalanche_update`, `no_forecast`. Errors: 400 (bad input), 404 (unknown district). Rules: `docs/VERDICT_RULES.md`.
+
 ## Background job (not an HTTP endpoint)
 
 **`IngestFunction`** runs every hour (EventBridge schedule) and can be run by hand. It pulls the DGRE bulletin (today's and yesterday's, if not already stored), the road reports and the Open-Meteo forecasts into DynamoDB, and returns a summary such as `["avalanche 2026-12-16: bulletin 2026-27/45 saved for 6 districts", ...]`.

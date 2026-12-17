@@ -85,6 +85,40 @@ Resources:
         External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
         Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
 
+  DepartureFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: GET /api/departure - "leave before X" for one trip
+      CodeUri: ./
+      Handler: departure.handler
+      LoggingConfig:
+        LogGroup: !Ref DepartureLogGroup
+      Policies:
+        # Least privilege: read-only, this table only, only the call it makes
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt DistrictStatusTable.Arn
+      Events:
+        Departure:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowHelpApi
+            Path: /api/departure
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/departure.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/*']   # AWS SDK v3 is already in the Lambda runtime
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
   ListDistrictsFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -154,6 +188,11 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-getStatus
+      RetentionInDays: 14
+  DepartureLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-departure
       RetentionInDays: 14
   ListDistrictsLogGroup:
     Type: AWS::Logs::LogGroup
