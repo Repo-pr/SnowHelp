@@ -62,4 +62,12 @@ Road data enters through the `RoadReportSource` interface in [`backend/src/sourc
 | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT | QR relay code, made on the phone |
 | Workbox (via vite-plugin-pwa) | MIT | Offline cache and Background Sync queue |
 
+### Daily pressure swing (storm warning correction)
+
+- Atmospheric tide size and timing: University of Wyoming, "Diurnal pressure variation", http://www-das.uwyo.edu/~geerts/cwx/notes/chap01/diurnal.html (semidiurnal amplitude about 1.4 hPa at 25°N, lowest around 4 am and 4 pm). Checked 17 Dec 2026.
+- Size by latitude: "Diurnal pressure variation: the atmospheric tide", Weather (RMetS), copy at https://www.patarnott.com/atms411/pdf/class2018/atmosTides.pdf (about 0.3 mb in polar regions to 3.0 mb in the tropics; under 0.8 mb at Jersey). Checked 17 Dec 2026.
+- Correcting pressure tendencies for the normal daily variation in Indian forecasting: S.N. Sen, "On the utility of correcting barometric tendencies for normal diurnal variations for forecasting in India", Mausam 2(3), 179-189, 1951, https://mausamjournal.imd.gov.in/index.php/MAUSAM/article/view/4679. Checked 17 Dec 2026.
+- Past days of data: Open-Meteo `past_days` (0 to 92), https://open-meteo.com/en/docs. Checked 17 Dec 2026.
+- Our median-of-recent-days correction is our own method, built on the idea above. It is not an IMD or Met Office method.
+
 The formulas, thresholds and worked examples that use these sources are in [SURVIVAL_MATHS.md](SURVIVAL_MATHS.md).

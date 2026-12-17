@@ -42,6 +42,9 @@ export interface Forecast {
 export interface StormWarning {
   level: 'none' | 'watch' | 'warning' | 'unknown';
   max_fall_hpa_3h: number | null;
+  /** added 17 Dec 2026; older API responses lack them */
+  usual_fall_hpa_3h?: number | null;
+  beyond_usual_hpa_3h?: number | null;
   at: string | null;
   window_hours: number;
   text: string;

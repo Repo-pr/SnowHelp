@@ -104,6 +104,14 @@ export interface ForecastSeries {
     wind_kmh: (number | null)[];
     pressure_hpa: (number | null)[];
   };
+  /**
+   * Surface pressure for the 7 days before today (Open-Meteo past_days), used only to learn
+   * the usual daily pressure swing at this point. Optional: records saved before 17 Dec 2026 lack it.
+   */
+  pressure_history?: {
+    time: string[]; // ISO, +05:30
+    pressure_hpa: (number | null)[];
+  };
 }
 
 export interface ForecastSummary {

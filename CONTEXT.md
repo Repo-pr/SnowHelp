@@ -124,7 +124,8 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - Feature 19, **pressure-drop storm warning**: `storm_warning`, an additive field on `GET /api/status` (docs/API.md), computed from the Open-Meteo pressure the hourly ingest already stores. Shown under "Next 24 hours". Needs `sam deploy`. *(done)*
 - Feature 12, **dead-zone warning**: Roads tab (full) and My trip (short). Only gaps that TRAI measured in drive tests (`data/coverage-gaps.json`): 3 Leh routes today. Other districts say TRAI has not tested their roads. *(done)*
 - Formulas and worked examples: `docs/SURVIVAL_MATHS.md`. Review pass: idling rate is now always editable; alarm sound resumes after the phone sleeps and asks for a tap after a reload; Hindi wording fixes. `cfn-lint` clean.
-- Tests: 99 backend + 41 frontend.
+- **Storm warning fix (17 Dec, after the first deploy):** the live API said "warning" for Leh (7.5 hPa in 3 h from 2 PM). The raw rule counted the normal afternoon pressure dip. It now subtracts the usual 3-hour change for that hour of day, learned from 7 past days (`past_days=7`) plus the 3 forecast days. New additive fields `usual_fall_hpa_3h`, `beyond_usual_hpa_3h`. Needs `sam deploy`; districts show `unknown` until the next hourly ingest stores the past days.
+- Tests: 103 backend + 41 frontend.
 
 **Daily operation:** nothing. The hourly Lambda reads DGRE avalanche alerts from NDMA SACHET, which AWS Sydney can reach. Optional backup: `npm run relay:dgre` in `backend/` from any computer in India (needs `aws login`).
 
@@ -164,5 +165,5 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - 2026-12-17: Fuel calculator uses Argonne idling rates "with load" (heater on): petrol up to ~2 L 1.1 L/h, small diesel 1.48 L/h, large engine 2.23 L/h, or the user's own figure.
 - 2026-12-17: Fuel calculator adds a 25% safety margin (SnowHelp's own choice, stated on screen) so it errs short.
 - 2026-12-17: Cold risk is raised one level for wet clothes or wind over 50 km/h. SnowHelp's own rule, based on Environment Canada's notes; stated on screen.
-- 2026-12-17: Storm warning uses Met Office pressure tendency terms (3.6 / 6.0 hPa in 3 hours) over the next 48 hours. Additive only; the verdict rules are unchanged.
+- 2026-12-17: Storm warning uses Met Office pressure tendency terms (3.6 / 6.0 hPa in 3 hours) over the next 48 hours, applied to the fall beyond the usual daily change for that hour (median of 7 past + 3 forecast days; our own correction after Sen 1951). Additive only; the verdict rules are unchanged.
 - 2026-12-17: Dead-zone data is official TRAI drive-test figures only, not "approximate" stretches: approximate stretches would be invented data. TRAI's tests for HP (Una–Mandi), J&K (Srinagar–Gulmarg/Pahalgam), Sikkim (NH 310) and Uttarakhand (Haridwar/Rishikesh) are not on roads in SnowHelp's districts, so they are left out rather than stretched to fit. OpenCelliD (crowd data, needs a sign-up) was not used.

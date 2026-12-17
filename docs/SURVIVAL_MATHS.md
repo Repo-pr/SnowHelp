@@ -53,9 +53,12 @@ The timer only shows how long it has been. It does not replace training or rescu
 
 ## 5. Storm warning (`backend/src/lib/pressure.ts`)
 
-- Input: Open-Meteo hourly `surface_pressure` that the hourly ingest job already stores. No new job, schedule or permission.
-- For the next 48 hours, each hourly value is compared with the value 3 hours later.
-- Met Office pressure tendency words: a fall of 3.6 to 6.0 hPa in 3 h is "falling quickly" → **watch**. More than 6.0 hPa is "falling very rapidly" → **warning**.
-- If the forecast is missing, older than 12 hours or has fewer than 12 pairs, the level is **unknown**, never a guess.
+- Input: Open-Meteo hourly `surface_pressure` that the hourly ingest job already fetches: 3 forecast days plus the 7 days before today (`past_days=7`). No new job, schedule or permission.
+- **The daily swing.** Air pressure rises and falls every day on its own (the atmospheric tide), lowest around 4 pm. Its top-to-bottom range is up to about 3 hPa in the tropics and subtropics, but under 1 hPa in the UK. The Met Office thresholds below were set for the UK, so applied raw on our roads an ordinary afternoon can look like a storm.
+- **Our correction (our own method, not official).** Indian forecasters have corrected pressure changes for the normal daily variation since at least 1951 (S.N. Sen, Mausam). We do it with the data we have:
+  1. For each hour of the day, the usual 3-hour change = the median of that change over every day we have at this point (7 past + 3 forecast, at least 5 needed). The median keeps one stormy day from moving it much.
+  2. Storm signal = forecast 3-hour fall − usual 3-hour fall at that hour.
+- Met Office pressure tendency words, applied to the storm signal: 3.6 to 6.0 hPa in 3 h is "falling quickly" → **watch**. More than 6.0 hPa is "falling very rapidly" → **warning**.
+- If the forecast is missing or older than 12 hours, or there are fewer than 5 days for an hour, or fewer than 12 three-hour pairs in the window, the level is **unknown**, never a guess.
 
-Worked example: 1012.0 hPa at 05:00 and 1007.5 hPa at 08:00 is a fall of 4.5 hPa in 3 h, so a watch from about 05:00.
+Worked example: at 14:00 the pressure usually falls 1.5 hPa by 17:00. The forecast says 655.0 hPa at 14:00 and 649.5 hPa at 17:00 tomorrow, a fall of 5.5 hPa. 5.5 − 1.5 = 4.0 hPa beyond the usual, so a **watch** from about 14:00. The old rule would have said the same for a fall of only 3.6 hPa, which here is just 2.1 hPa beyond the usual afternoon dip.

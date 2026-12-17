@@ -57,10 +57,12 @@ Returns the travel verdict for one district on one date. How the verdict is deci
   "ref_point": { "name": "Keylong", "lat": 32.5716, "lon": 77.032 },
   "storm_warning": {
     "level": "watch",
-    "max_fall_hpa_3h": 4.2,
+    "max_fall_hpa_3h": 5.1,
+    "usual_fall_hpa_3h": 0.9,
+    "beyond_usual_hpa_3h": 4.2,
     "at": "2026-12-18T05:00:00+05:30",
     "window_hours": 48,
-    "text": "Pressure is forecast to fall quickly (4.2 hPa in 3 hours). Weather may turn. Check again before you set out.",
+    "text": "Pressure is forecast to fall quickly: 5.1 hPa in 3 hours, 4.2 hPa more than the usual daily change. Weather may turn. Check again before you set out.",
     "source": "Open-Meteo forecast",
     "as_of": "2026-12-17T16:00:00+05:30"
   }
@@ -78,8 +80,11 @@ Returns the travel verdict for one district on one date. How the verdict is deci
 
 **Additive field `storm_warning`** (added 17 Dec 2026, feature 19; does not change the verdict):
 
-- From the Open-Meteo surface-pressure forecast for the district's reference point, SnowHelp finds the biggest fall over any 3 hours in the next 48 hours (`max_fall_hpa_3h`, positive = falling) and when it starts (`at`).
-- `level`: `warning` when the fall is more than 6.0 hPa in 3 hours (Met Office "falling very rapidly"), `watch` for 3.6 to 6.0 hPa ("falling quickly"), `none` below that, `unknown` when the forecast is missing, more than 12 hours old or covers too little of the window. `text` explains it in plain language, including why it is `unknown`.
+- From Open-Meteo surface pressure at the district's reference point: the 3-day forecast plus the 7 days before today.
+- Air pressure also rises and falls every day on its own (lowest around 4 pm). So for each hour of the day, SnowHelp takes the usual 3-hour change at that point (the median over all those days, at least 5 needed): `usual_fall_hpa_3h`, negative when pressure usually rises then.
+- In the next 48 hours it finds the 3 hours whose fall is furthest beyond the usual: `max_fall_hpa_3h` (the forecast fall, positive = falling), `beyond_usual_hpa_3h` (fall minus usual) and `at` (when it starts).
+- `level` is set from `beyond_usual_hpa_3h`: `warning` above 6.0 hPa (Met Office "falling very rapidly"), `watch` from 3.6 to 6.0 hPa ("falling quickly"), `none` below that, `unknown` when the forecast is missing, more than 12 hours old, or there are not yet enough days of readings. `text` explains it in plain language, including why it is `unknown`.
+- `usual_fall_hpa_3h` and `beyond_usual_hpa_3h` were added later on 17 Dec 2026; `max_fall_hpa_3h` used to be the raw biggest fall.
 - Older clients ignore it; the app treats it as optional.
 
 **Errors** (body: `{ "error": "<plain-language message>" }`)
