@@ -1,3 +1,4 @@
+import { MountainSnow, Snowflake, Thermometer, Wind } from 'lucide-react';
 import type { Road, Status, Verdict } from '../types';
 
 const VERDICT_TEXT: Record<Verdict, { label: string; icon: string; advice: string }> = {
@@ -80,21 +81,25 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
 
       <div className="glance" role="list" aria-label="At a glance">
         <div className="glance-tile" role="listitem">
+          <MountainSnow className="glance-icon" size={22} aria-hidden="true" />
           <span className="glance-label">Avalanche</span>
           <span className="glance-value">{s.avalanche ? `Level ${s.avalanche.danger_level}` : '—'}</span>
           <span className="glance-note">{s.avalanche ? s.avalanche.level : 'no bulletin'}</span>
         </div>
         <div className="glance-tile" role="listitem">
+          <Snowflake className="glance-icon" size={22} aria-hidden="true" />
           <span className="glance-label">Snow, 24 h</span>
           <span className="glance-value">{s.forecast ? `${s.forecast.snowfall_cm_24h ?? 0} cm` : '—'}</span>
           <span className="glance-note">forecast</span>
         </div>
         <div className="glance-tile" role="listitem">
+          <Thermometer className="glance-icon" size={22} aria-hidden="true" />
           <span className="glance-label">Lowest</span>
           <span className="glance-value">{s.forecast?.temp_min_c != null ? `${Math.round(s.forecast.temp_min_c)}°C` : '—'}</span>
           <span className="glance-note">next 24 h</span>
         </div>
         <div className="glance-tile" role="listitem">
+          <Wind className="glance-icon" size={22} aria-hidden="true" />
           <span className="glance-label">Wind</span>
           <span className="glance-value">{s.forecast?.wind_max_kmh != null ? `${Math.round(s.forecast.wind_max_kmh)}` : '—'}</span>
           <span className="glance-note">km/h max</span>
