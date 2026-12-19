@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   BookOpen, CheckSquare, ChevronRight, ExternalLink, Info, Map, MapPin, Mountain, Newspaper, Phone, Square, Sunrise, Sunset, Timer,
 } from 'lucide-react';
+import { DistrictPicker } from './DistrictPicker';
 import { fetchDistricts, fetchOverview, fetchStatus } from '../api';
 import { NUMBER_GROUPS } from '../lib/numbers';
 import { istToday, sunTimes } from '../lib/sun';
@@ -125,11 +126,7 @@ export function HomeScreen({
 
       <section className="hcard" aria-labelledby="h-dest">
         <h2 id="h-dest" className="hcard-title"><MapPin size={18} aria-hidden="true" /> Your destination</h2>
-        <label className="sr-only" htmlFor="home-district">Choose your destination district</label>
-        <select id="home-district" className="home-select" value={slug ?? ''} onChange={(e) => e.target.value && onChoose(e.target.value)}>
-          <option value="" disabled>Choose a district…</option>
-          {options.map((d) => <option key={d.slug} value={d.slug}>{d.name}, {d.state}</option>)}
-        </select>
+        <DistrictPicker districts={options} value={slug ?? ''} onChange={(v) => v && onChoose(v)} error={null} label="Destination" id="home-district" />
         {!slug && <p className="hcard-empty">Pick where you’re going to see its road verdict, avalanche level, weather and daylight.</p>}
         {slug && !s && !stErr && <p className="hcard-empty">Loading…</p>}
         {slug && !s && stErr && <p className="hcard-empty">Couldn’t load this district, and nothing is saved on this phone yet.</p>}

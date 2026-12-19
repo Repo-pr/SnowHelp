@@ -272,6 +272,15 @@ Authorization: Bearer <trip token>        (optional: only with trip_id, adds tha
 ```
 Emails go through the same SNS topic as trip alerts: only contacts who have confirmed their subscription receive them. A contact who has never subscribed is subscribed now (AWS sends them a confirmation email for next time). Stored in DynamoDB `snowhelp-Distress`, deleted after 1 year (TTL).
 
+### `POST /api/distress/{id}/contacts` and `POST /api/distress/{id}/cancel` (added 20 Dec 2026): change a sent SOS
+
+Only the phone that sent the SOS can use these. When the app sends an SOS it adds a header `x-sos-key` (16 to 128 URL-safe characters, random per SOS, never in the QR link); the server stores only its SHA-256. Both routes need the same header. Wrong or missing key: `403`. SOS not received yet: `404`.
+
+- `/contacts` body `{ "emails": ["a@b.in"] }` (1 to 5). New addresses join the SOS. Confirmed SnowHelp contacts get the SOS email now; others get AWS's confirmation email first (limited per network). Answer: `{ ...status, contacts: {email: state}, emailed, note }`. A cancelled SOS answers `400`.
+- `/cancel` body `{}`. Marks the SOS cancelled once and emails its contacts that it was cancelled. Answer: `{ ...status, cancelled_at, told }`; a second call answers `already: true`.
+
+`GET /api/distress/{id}` now also returns `cancelled_at` (`null` unless cancelled). CORS allows the `x-sos-key` header.
+
 ### `POST /api/contacts` (added 19 Dec 2026): SOS setup contact check
 
 Body: `{ "emails": ["a@example.com"], "send_confirmation": false }` (1 to 10 addresses). Answers `{ "contacts": { "a@example.com": "confirmed" | "pending" | "not_subscribed" } }`. Only `confirmed` addresses receive SOS and trip emails. With `"send_confirmation": true`, every address that is not confirmed gets AWS's "Confirm subscription" email (counted against the same per-network limit of 30 new addresses an hour as SOS and trips). Lookups are limited to 60 an hour per network. Served by the distress function.

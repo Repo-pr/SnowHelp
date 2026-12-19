@@ -10,7 +10,7 @@ The rules are checked **in order**, and the first one that matches decides the v
 |---|-----|---------|-----|
 | R1 | DGRE avalanche danger is **Red (4) or Black (5)** | **closed** | DGRE's own advice at these levels is to suspend all movement |
 | R2 | There is **no current road report** | **unknown** | We never assume a road is open. The headline still mentions any avalanche danger of Yellow or above |
-| R2b | Road status is only **demo data** (hand-entered scenario) | **unknown** | Headline "Official road status unavailable". Demo roads never decide the verdict, in either direction; they are still shown, labelled, below the verdict. R1 (DGRE Red/Black) still closes it. Added 19 Dec after an outside review |
+| R2b | Road status is only **demo data** (hand-entered scenario) | **unknown** | Headline leads with the official avalanche level when it is 2 or higher, then "No official road report: check with local police before you go" (worded this way on 20 Dec; earlier "Official road status unavailable"). Demo roads never decide the verdict, in either direction; they are still shown, labelled, below the verdict. R1 (DGRE Red/Black) still closes it. Added 19 Dec after an outside review |
 | R3 | **Any road is closed** | **closed** | The headline names the closed roads |
 | R4 | **Any road is flagged caution** (snow, ice, one-way, chains) | **caution** | |
 | R5 | Avalanche danger is **Yellow (2) or Orange (3)** | **caution** | DGRE advises avoiding snow-loaded slopes |

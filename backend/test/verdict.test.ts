@@ -110,7 +110,7 @@ describe('computeVerdict', () => {
   it('demo road data never decides the verdict, is never "complete" and says so', () => {
     const r = v({ roadsAreDemo: true });
     expect(r.verdict).toBe('unknown');
-    expect(r.headline).toBe('Official road status unavailable');
+    expect(r.headline).toBe('No official road report yet: check with local police before you go');
     expect(v({ roadsAreDemo: true, roads: [{ name: 'Zoji La', status: 'closed', reason: null }] }).verdict).toBe('unknown');
     const av = v({ roadsAreDemo: true, avalanche: { danger_level: 3, level: 'orange', above_m: 3000, inferred: false } });
     expect(av.verdict).toBe('unknown');

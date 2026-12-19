@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   checkContacts, emailedCount, NOBODY_EMAILED, type ContactCheckState,
-  FUEL_OPTIONS, INJURY_OPTIONS, buildPayload, checkReceived, getFix, hasBackgroundSync, lastFix, loadCurrent, loadSettings,
+  FUEL_OPTIONS, INJURY_OPTIONS, addSosContacts, buildPayload, cancelSos, newSosKey, rememberPendingCancel, checkReceived, getFix, hasBackgroundSync, lastFix, loadCurrent, loadSettings,
   messageText, relayUrl, saveCurrent, saveSettings, sendDistress, smsLink, type CurrentDistress, type LayerState, type SosSettings,
 } from '../lib/distress';
 import { SosBeacon, type BeaconReport } from './SosBeacon';
@@ -65,7 +65,7 @@ export function StrandedScreen({ online }: { online: boolean }) {
   const attempt = async (c: CurrentDistress) => {
     setCurrent({ ...c, send: { ...c.send, state: c.send.state === 'queued' ? 'queued' : 'trying', detail: c.send.state === 'queued' ? c.send.detail : 'Sending…' } });
     try {
-      const r = await sendDistress(c.payload);
+      const r = await sendDistress(c.payload, c.key);
       const base = currentRef.current ?? c;
       if (r.ok) {
         const n = emailedCount(r.body);
@@ -127,7 +127,7 @@ export function StrandedScreen({ online }: { online: boolean }) {
     }
     setGps('idle');
     const payload = buildPayload({ fix, people, injuries, fuel, note: note + (fixNote ? ` (location is the last known fix)` : '') }, settings);
-    const c: CurrentDistress = { payload, send: { state: 'idle', detail: '' } };
+    const c: CurrentDistress = { payload, send: { state: 'idle', detail: '' }, key: newSosKey() };
     setCurrent(c);
     void attempt(c);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -150,7 +150,7 @@ export function StrandedScreen({ online }: { online: boolean }) {
       />
     );
   }
-  return <Cascade current={current} settings={settings} online={online} onRetry={() => attempt(current)} onClear={() => setCurrent(null)} />;
+  return <Cascade current={current} settings={settings} online={online} onRetry={() => attempt(current)} onClear={() => setCurrent(null)} onUpdate={(c) => setCurrent(c)} onSettings={(x) => { saveSettings(x); setSettings(x); }} />;
 }
 
 // ---------------- Before pressing ----------------
@@ -315,7 +315,7 @@ export function ContactCheck({ emails }: { emails: string[] }) {
 
 // ---------------- After pressing: the cascade ----------------
 
-function Cascade({ current, settings, online, onRetry, onClear }: { current: CurrentDistress; settings: SosSettings; online: boolean; onRetry: () => void; onClear: () => void }) {
+function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSettings }: { current: CurrentDistress; settings: SosSettings; online: boolean; onRetry: () => void; onClear: () => void; onUpdate: (c: CurrentDistress) => void; onSettings: (s: SosSettings) => void }) {
   const p = current.payload;
   const send = current.send as CurrentDistress['send'] & { queued?: boolean };
   const text = messageText(p);
@@ -375,7 +375,8 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
         <Layer n="a" title={<Bi en="Send to SnowHelp (internet)" hi="SnowHelp को भेजें (इंटरनेट)" />} state={send.state}>
           <p className="small">{send.detail || 'Waiting…'}</p>
           {send.state === 'failed' && <button className="btn btn-small" onClick={onRetry}>Try again</button>}
-          {!settings.emails.length && <p className="source">No emails in Setup, so nobody is emailed; the message is still stored.</p>}
+          {!settings.emails.length && !p.contacts.length && <p className="source">No emails in Setup, so nobody is emailed; the message is still stored.</p>}
+          <AddEmail current={current} settings={settings} onUpdate={onUpdate} onSettings={onSettings} />
         </Layer>
 
         <Layer n="b" title={<Bi en="Automatic retry when signal returns" hi="नेटवर्क आते ही अपने-आप दोबारा" />} state={bState}>
@@ -448,17 +449,110 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
         </Layer>
       </ol>
 
+      <CancelSos current={current} onClear={onClear} />
       <div className="section">
-        <button
-          className="btn btn-ghost"
-          onClick={() => {
-            if (confirm('Clear this SOS from the screen? It does not cancel anything already sent.')) onClear();
-          }}
-        >
-          Start a new SOS
-        </button>
         <p className="source">SnowHelp is not an emergency service. In an emergency call 112.</p>
       </div>
     </section>
+  );
+}
+
+/** Step (a): add an email right now, even after the SOS has gone. */
+function AddEmail({ current, settings, onUpdate, onSettings }: { current: CurrentDistress; settings: SosSettings; onUpdate: (c: CurrentDistress) => void; onSettings: (s: SosSettings) => void }) {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const p = current.payload;
+  const received = current.send.state === 'worked' || current.send.state === 'received';
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setMsg({ ok: false, text: 'Enter a full email address, like name@gmail.com.' }); return; }
+    if (!settings.emails.includes(v)) onSettings({ ...settings, emails: [...settings.emails, v].slice(0, 10) });
+    if (!received || !current.key) {
+      // Not at SnowHelp yet: the email joins this SOS and goes with the next try
+      onUpdate({ ...current, payload: { ...p, contacts: [...new Set([...p.contacts, v])] } });
+      setMsg({ ok: true, text: 'Added. It goes with this SOS when it reaches SnowHelp.' });
+      setEmail('');
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await addSosContacts(p.id, current.key, [v]);
+      if (r.ok) {
+        onUpdate({ ...current, payload: { ...p, contacts: [...new Set([...p.contacts, v])] } });
+        setMsg({ ok: true, text: r.body.emailed ? `Sent this SOS to ${v}.` : `Added ${v}. They get a confirmation email from AWS first, so this SOS can’t reach them yet. Text or call them too.` });
+        setEmail('');
+      } else setMsg({ ok: false, text: r.body.error ?? `Couldn’t add it (error ${r.status}).` });
+    } catch {
+      setMsg({ ok: false, text: 'No connection. Try again when you have signal, and text them meanwhile.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="add-email" onSubmit={add}>
+      <label htmlFor="sos-add-email" className="add-email-label">Add an email now <span className="hi" lang="hi">अभी ईमेल जोड़ें</span></label>
+      <div className="add-email-row">
+        <input id="sos-add-email" type="email" inputMode="email" autoComplete="email" placeholder="name@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <button className="btn btn-small" type="submit" disabled={busy || !email.trim()}>{busy ? 'Adding…' : 'Add'}</button>
+      </div>
+      {msg && <p className={`small ${msg.ok ? '' : 'error-text'}`} role="status">{msg.text}</p>}
+    </form>
+  );
+}
+
+/** Cancel a mistaken SOS, with a confirm step. Tells SnowHelp (and so the contacts) when it can. */
+function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: () => void }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const received = current.send.state === 'worked' || current.send.state === 'received';
+
+  const yes = async () => {
+    if (received && current.key) {
+      setBusy(true);
+      try {
+        const r = await cancelSos(current.payload.id, current.key);
+        if (!r.ok) { setErr(r.body.error ?? `Couldn’t cancel at SnowHelp (error ${r.status}). Tell your contacts yourself.`); setBusy(false); return; }
+      } catch {
+        rememberPendingCancel(current.payload.id, current.key);
+        setErr('No connection, so your contacts weren’t told yet. SnowHelp tells them when you next have signal with the app open. Text or call them meanwhile.');
+        setBusy(false);
+        return;
+      }
+    } else if (current.key) {
+      // Not at SnowHelp yet, but the browser's queue may still send it: cancel it there if it arrives
+      rememberPendingCancel(current.payload.id, current.key);
+    }
+    onClear();
+  };
+  return (
+    <div className="section cancel-sos">
+      {!ask ? (
+        <button className="btn btn-ghost" onClick={() => setAsk(true)}>Cancel SOS <span className="hi" lang="hi">SOS रद्द करें</span></button>
+      ) : (
+        <div className="cancel-ask" role="alertdialog" aria-labelledby="cancel-q">
+          <p id="cancel-q" className="cancel-q">Turn off this SOS?</p>
+          <p className="small">
+            {received
+              ? 'SnowHelp marks it cancelled and emails your contacts that it was a mistake or you’re safe. The light and sound beacon stop.'
+              : 'It hasn’t reached SnowHelp yet, so it stops here and nobody is emailed.'}
+          </p>
+          <div className="cancel-btns">
+            <button className="btn btn-sos" onClick={yes} disabled={busy}>{busy ? 'Cancelling…' : 'Yes, cancel SOS'}</button>
+            <button className="btn btn-light" onClick={() => { setAsk(false); setErr(null); }} disabled={busy}>Keep SOS on</button>
+          </div>
+          {err && (
+            <>
+              <p className="small error-text" role="alert">{err}</p>
+              <button className="btn btn-light" onClick={onClear}>Close it on this phone anyway</button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

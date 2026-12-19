@@ -41,7 +41,7 @@ Resources:
         # No cookies are used; trip calls carry their own secret token.
         AllowOrigins: [!Ref AppUrl, 'http://localhost:5173', 'http://localhost:4173']
         AllowMethods: [GET, POST, OPTIONS]
-        AllowHeaders: [content-type, authorization]
+        AllowHeaders: [content-type, authorization, x-sos-key]
         MaxAge: 600
       DefaultRouteSettings:
         # Cost guard: caps requests so a runaway client cannot burn credits
@@ -460,6 +460,12 @@ Resources:
         Contacts:
           Type: HttpApi
           Properties: { ApiId: !Ref SnowHelpApi, Path: /api/contacts, Method: POST }
+        AddContacts:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/distress/{id}/contacts', Method: POST }
+        Cancel:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/distress/{id}/cancel', Method: POST }
     Metadata:
       BuildMethod: esbuild
       BuildProperties:

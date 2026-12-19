@@ -81,8 +81,10 @@ export function computeVerdict(input: VerdictInput): VerdictResult {
 
   // R2b: roads are only a demo scenario -> unknown (official avalanche data above can still close it)
   if (input.roadsAreDemo) {
-    const extra = av && av.danger_level >= 2 ? `. ${avalanchePhrase(av)}` : '';
-    return out('unknown', `Official road status unavailable${extra}`);
+    // Lead with what is known (the official avalanche level), then what to do about the roads
+    return out('unknown', av && av.danger_level >= 2
+      ? `${avalanchePhrase(av)}. No official road report: check with local police before you go`
+      : 'No official road report yet: check with local police before you go');
   }
 
   // R3: any road closed -> closed

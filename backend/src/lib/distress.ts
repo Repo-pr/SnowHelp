@@ -41,6 +41,10 @@ export interface Distress {
   relayed: boolean;
   tripId: string | null;
   notifyResult?: string;
+  /** sha256 of the sender's private key (x-sos-key header), so only the sender's phone can add contacts or cancel */
+  keyHash?: string;
+  /** set when the sender cancelled the SOS */
+  cancelledAt?: string;
   expires_at: number;
 }
 
@@ -131,6 +135,20 @@ export function distressMessage(d: Distress): { subject: string; body: string } 
 }
 
 /** What anyone with the id may see: delivery status only, no personal data */
-export function distressStatus(d: Pick<Distress, 'id' | 'receivedAt' | 'notifyResult'>) {
-  return { id: d.id, received: true, received_at: d.receivedAt, notified: d.notifyResult ?? null };
+export function distressStatus(d: Pick<Distress, 'id' | 'receivedAt' | 'notifyResult' | 'cancelledAt'>) {
+  return { id: d.id, received: true, received_at: d.receivedAt, notified: d.notifyResult ?? null, cancelled_at: d.cancelledAt ?? null };
+}
+
+/** The sender's private key: 16 to 128 URL-safe characters, never part of the QR link */
+export const SOS_KEY = /^[A-Za-z0-9_-]{16,128}$/;
+
+export function cancelMessage(d: Distress, nowMs: number): { subject: string; body: string } {
+  return {
+    subject: asciiSubject(`SnowHelp: ${d.name} cancelled their SOS`),
+    body: [
+      `${d.name} cancelled the SOS they sent from SnowHelp at ${ist(d.sentAt)}. They marked it as sent by mistake or no longer needed, at ${ist(utc(nowMs))}.`,
+      '',
+      'If you are unsure, call them. If you cannot reach them and are worried, call 112.',
+    ].join('\n'),
+  };
 }

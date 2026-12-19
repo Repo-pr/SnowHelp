@@ -7,7 +7,7 @@ import { NumbersScreen } from './components/NumbersScreen';
 import { SurvivalScreen } from './components/SurvivalScreen';
 import { SignalWarning } from './components/SignalWarning';
 import { RelayPage } from './components/RelayPage';
-import { loadCurrent, relayDataFromHash } from './lib/distress';
+import { flushPendingCancels, loadCurrent, relayDataFromHash } from './lib/distress';
 import { currentPosition } from './location';
 import type { DistrictSummary, Status } from './types';
 import { EmergencyBar } from './components/EmergencyBar';
@@ -48,6 +48,14 @@ export default function App() {
   const [load, setLoad] = useState<Load>({ state: 'idle' });
   const [online, setOnline] = useState(navigator.onLine);
   const [hash, setHash] = useState(location.hash);
+  // A mistaken SOS cancelled offline: tell SnowHelp (and the contacts) once there is signal
+  useEffect(() => {
+    void flushPendingCancels();
+    const on = () => void flushPendingCancels();
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, []);
+
   useEffect(() => {
     const h = () => setHash(location.hash);
     window.addEventListener('hashchange', h);

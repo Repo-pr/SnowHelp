@@ -28,3 +28,33 @@ export async function setNotifyResult(id: string, result: string) {
     ExpressionAttributeValues: { ':r': result },
   }));
 }
+
+/** Remember the sender's key hash if none is stored yet (a relayed copy may have arrived first). */
+export async function setKeyIfMissing(id: string, keyHash: string) {
+  try {
+    await db.send(new UpdateCommand({
+      TableName: TABLE, Key: { id },
+      UpdateExpression: 'SET keyHash = :k',
+      ConditionExpression: 'attribute_exists(id) AND attribute_not_exists(keyHash)',
+      ExpressionAttributeValues: { ':k': keyHash },
+    }));
+  } catch (e) {
+    if ((e as { name?: string }).name !== 'ConditionalCheckFailedException') throw e;
+  }
+}
+
+export async function setContacts(id: string, contacts: string[]) {
+  await db.send(new UpdateCommand({
+    TableName: TABLE, Key: { id },
+    UpdateExpression: 'SET contacts = :c',
+    ExpressionAttributeValues: { ':c': contacts },
+  }));
+}
+
+export async function setCancelled(id: string, at: string) {
+  await db.send(new UpdateCommand({
+    TableName: TABLE, Key: { id },
+    UpdateExpression: 'SET cancelledAt = if_not_exists(cancelledAt, :t)',
+    ExpressionAttributeValues: { ':t': at },
+  }));
+}

@@ -82,6 +82,15 @@ export type LayerState = 'idle' | 'trying' | 'worked' | 'received' | 'failed' | 
 export interface CurrentDistress {
   payload: DistressPayload;
   send: { state: LayerState; detail: string; at?: string; queued?: boolean };
+  /** private to this phone, sent as x-sos-key and never put in the QR link: lets only this phone add emails or cancel */
+  key?: string;
+}
+
+/** A random 32-character key for one SOS */
+export function newSosKey(): string {
+  const b = new Uint8Array(24);
+  crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 export function loadCurrent(): CurrentDistress | null {
@@ -247,8 +256,9 @@ export interface SendResult {
 /** Background Sync is Chrome/Edge (Android and desktop). Elsewhere we retry while the app is open. */
 export const hasBackgroundSync = () => 'serviceWorker' in navigator && 'SyncManager' in window && !!navigator.serviceWorker.controller;
 
-export async function sendDistress(p: DistressPayload): Promise<SendResult> {
+export async function sendDistress(p: DistressPayload, key?: string): Promise<SendResult> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (key) headers['x-sos-key'] = key;
   const trip = loadTrip();
   if (p.trip_id && trip?.trip.tripId === p.trip_id) headers.authorization = `Bearer ${trip.token}`;
   // If this fails with no signal, the service worker keeps a copy and Background Sync sends it later
@@ -304,4 +314,45 @@ export async function checkContacts(emails: string[], sendConfirmation = false):
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(body.error ?? `Error ${r.status}`);
   return body.contacts ?? {};
+}
+
+/** Add emails to an SOS that SnowHelp already has (only the phone that sent it, by its key). */
+export async function addSosContacts(id: string, key: string, emails: string[]): Promise<{ ok: boolean; status: number; body: { emailed?: number; note?: string; error?: string; contacts?: Record<string, string> } }> {
+  const r = await fetch(`${API_URL}/api/distress/${encodeURIComponent(id)}/contacts`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-sos-key': key }, body: JSON.stringify({ emails }), signal: AbortSignal.timeout(15_000),
+  });
+  return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) };
+}
+
+/** Cancel a mistaken SOS: SnowHelp marks it cancelled and emails the contacts that it was cancelled. */
+export async function cancelSos(id: string, key: string): Promise<{ ok: boolean; status: number; body: { error?: string; cancelled_at?: string | null } }> {
+  const r = await fetch(`${API_URL}/api/distress/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-sos-key': key }, body: '{}', signal: AbortSignal.timeout(15_000),
+  });
+  return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) };
+}
+
+const PENDING_CANCEL_KEY = 'snowhelp:sos-pending-cancel';
+
+/** An SOS cancelled before it reached SnowHelp may still be sent later by the browser's queue: remember it. */
+export function rememberPendingCancel(id: string, key: string) {
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_CANCEL_KEY) ?? '[]') as { id: string; key: string }[];
+    localStorage.setItem(PENDING_CANCEL_KEY, JSON.stringify([...list.filter((x) => x.id !== id), { id, key }].slice(-5)));
+  } catch { /* private mode */ }
+}
+
+/** If a cancelled SOS did reach SnowHelp after all, cancel it there too (so contacts are told). */
+export async function flushPendingCancels() {
+  let list: { id: string; key: string }[] = [];
+  try { list = JSON.parse(localStorage.getItem(PENDING_CANCEL_KEY) ?? '[]'); } catch { return; }
+  if (!list.length || !navigator.onLine) return;
+  const keep: typeof list = [];
+  for (const x of list) {
+    const s = await checkReceived(x.id);
+    if (s === null) keep.push(x); // could not check: try later
+    else if (s.received) { try { const r = await cancelSos(x.id, x.key); if (!r.ok && r.status >= 500) keep.push(x); } catch { keep.push(x); } }
+    else keep.push(x); // not arrived yet: it may still come
+  }
+  localStorage.setItem(PENDING_CANCEL_KEY, JSON.stringify(keep));
 }
