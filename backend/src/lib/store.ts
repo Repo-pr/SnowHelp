@@ -1,11 +1,12 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { AvalancheReading, ForecastSeries, RoadReport } from '../sources/types';
+import type { WarningsRecord } from '../sources/sachetWarnings';
 
 /**
  * DynamoDB access. Table DistrictStatus:
  *   district (partition key) = slug, e.g. "lahaul-spiti"
- *   record   (sort key)      = "avalanche#<issue date>" | "roads#<date|demo>" | "forecast#latest"
+ *   record   (sort key)      = "avalanche#<issue date>" | "roads#<date|demo>" | "forecast#latest" | "warnings#current"
  * Every item carries its source and a timestamp. Items with expires_at are
  * removed automatically by DynamoDB TTL.
  */
@@ -22,10 +23,11 @@ export interface DistrictRecords {
   avalanche: AvalancheReading[];
   roads: RoadReport[];
   forecast: ForecastSeries | null;
+  warnings?: WarningsRecord | null;
 }
 
 export async function loadDistrict(slug: string): Promise<DistrictRecords> {
-  const out: DistrictRecords = { avalanche: [], roads: [], forecast: null };
+  const out: DistrictRecords = { avalanche: [], roads: [], forecast: null, warnings: null };
   let startKey: Record<string, unknown> | undefined;
   do {
     const res = await db.send(
@@ -41,6 +43,7 @@ export async function loadDistrict(slug: string): Promise<DistrictRecords> {
       if (rec.startsWith('avalanche#')) out.avalanche.push(item.data as AvalancheReading);
       else if (rec.startsWith('roads#')) out.roads.push(item.data as RoadReport);
       else if (rec === 'forecast#latest') out.forecast = item.data as ForecastSeries;
+      else if (rec === 'warnings#current') out.warnings = item.data as WarningsRecord;
     }
     startKey = res.LastEvaluatedKey;
   } while (startKey);
@@ -86,6 +89,16 @@ export async function saveForecast(slug: string, series: ForecastSeries) {
     new PutCommand({
       TableName: TABLE,
       Item: { district: slug, record: 'forecast#latest', data: series },
+    }),
+  );
+}
+
+/** Official weather warnings for one district, replaced every ingest; gone after 36 h if ingest stops. */
+export async function saveWarnings(slug: string, rec: WarningsRecord) {
+  await db.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: { district: slug, record: 'warnings#current', data: rec, expires_at: epoch(rec.fetched_at) + 36 * 60 * 60 },
     }),
   );
 }

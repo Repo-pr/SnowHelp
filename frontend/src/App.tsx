@@ -24,6 +24,8 @@ import { AwsPage } from './components/AwsPage';
 import { HomeScreen } from './components/HomeScreen';
 import { Walkthrough, walkthroughSeen } from './components/Walkthrough';
 import { Bi } from './components/Bi';
+import { WeatherWarnings } from './components/WeatherWarnings';
+import { SnowFromSpace } from './components/SnowFromSpace';
 
 type View = 'home' | 'plan' | 'travel' | 'stranded';
 type Sub = 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble';
@@ -272,6 +274,10 @@ export default function App() {
             onRefresh={() => refresh(slug)}
           />
         )}
+        {load.state === 'ready' && <WeatherWarnings data={load.status.weather_warnings} district={load.status.district} />}
+        {load.state === 'ready' && load.status.ref_point && (
+          <SnowFromSpace lat={load.status.ref_point.lat} lon={load.status.ref_point.lon} place={load.status.ref_point.name} online={online} />
+        )}
         {load.state === 'ready' && isOn('crowdReports') && (
           <FeatureBoundary name="Traveller reports">
             <CrowdReports slug={slug} online={online} />
@@ -317,7 +323,7 @@ export default function App() {
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
             Open-Meteo.com
           </a>{' '}
-          (CC BY 4.0). <a href="#aws">How this runs on AWS</a>.
+          (CC BY 4.0). Weather warnings: NDMA SACHET. Satellite pictures: NASA GIBS. <a href="#aws">How this runs on AWS</a>.
         </p>
       </footer>
     </div>

@@ -19,6 +19,7 @@ SnowHelp is a phone web app (PWA) that keeps working offline once it has been op
 - **On the road:** a trip timer. If you don't check in by your arrival time, your contacts get an email with your last known location.
 - **If you're stuck:** an SOS screen with one QR code that another phone can scan to email your contacts, even if neither phone had signal at first. It also has survival steps, a fuel and engine-run calculator with carbon monoxide warnings, and local emergency numbers.
 - **Community:** road reports from other travellers, and email alerts for a route you watch.
+- **Official warnings and a view from space:** IMD and state weather warnings for the district, read every hour from NDMA SACHET, and yesterday's NASA satellite picture of the area with a snow-cover layer.
 
 Districts covered: Lahaul-Spiti and Shimla (HP), Uttarkashi and Chamoli (Uttarakhand), Ganderbal (J&K), Leh (Ladakh), and Mangan (North Sikkim) and Gangtok (Sikkim).
 

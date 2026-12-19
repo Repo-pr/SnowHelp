@@ -40,5 +40,13 @@ export function buildStatus(district: District, date: string, records: DistrictR
     demo_data: roadReport?.demo_data ?? false,
     ref_point: district.ref_point,
     storm_warning: stormWarning(records.forecast, ref, nowIso),
+    weather_warnings: records.warnings
+      ? {
+          fetched_at: records.warnings.fetched_at,
+          source: records.warnings.source,
+          // drop any that expired since the last ingest
+          items: records.warnings.items.filter((w) => Date.parse(w.expires) > now.getTime()),
+        }
+      : null,
   };
 }

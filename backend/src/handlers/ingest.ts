@@ -1,7 +1,8 @@
 import { DISTRICTS } from '../lib/districts';
-import { hasRecord, saveAvalanche, saveForecast, saveRoads } from '../lib/store';
+import { hasRecord, saveAvalanche, saveForecast, saveRoads, saveWarnings } from '../lib/store';
 import { addDays, nowIst, todayIst } from '../lib/time';
 import { fetchSachetAlerts, readingsFromAlerts } from '../sources/sachetAvalanche';
+import { WARNINGS_SOURCE, fetchWarnings, warningsFor } from '../sources/sachetWarnings';
 import { DgreBulletinSource } from '../sources/dgreBulletin';
 import { OpenMeteoSource } from '../sources/openMeteo';
 import { DemoRoadReportSource } from '../sources/roadReports';
@@ -82,6 +83,19 @@ export async function ingestSachet(now: Date = new Date()): Promise<string[]> {
   return [`sachet: ${alerts.length} DGRE avalanche alerts read; saved ${records.length} records: ${summary}`];
 }
 
+/** Official weather warnings (IMD and state authorities) via SACHET, stored per district. */
+export async function ingestWarnings(now: Date = new Date()): Promise<string[]> {
+  const all = await fetchWarnings();
+  const nowIso = nowIst(now);
+  const counts: string[] = [];
+  for (const d of DISTRICTS) {
+    const items = warningsFor(all, d, nowIso);
+    await saveWarnings(d.slug, { fetched_at: nowIso, source: WARNINGS_SOURCE, items });
+    counts.push(`${d.slug}=${items.length}`);
+  }
+  return [`warnings: ${all.length} weather alerts read; ${counts.join(', ')}`];
+}
+
 async function ingestRoads(): Promise<string[]> {
   const log: string[] = [];
   const known = new Set(DISTRICTS.map((d) => d.slug));
@@ -110,6 +124,7 @@ export async function handler() {
   for (const [name, step] of [
     ['avalanche', () => ingestAvalanche()],
     ['sachet', () => ingestSachet()],
+    ['warnings', () => ingestWarnings()],
     ['roads', ingestRoads],
     ['weather', ingestWeather],
   ] as const) {

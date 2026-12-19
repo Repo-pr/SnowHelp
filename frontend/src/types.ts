@@ -67,6 +67,28 @@ export interface Status {
   demo_data?: boolean;
   /** optional: older saved copies and an older backend do not have it */
   storm_warning?: StormWarning;
+  /** optional, additive (19 Dec): the district's forecast point */
+  ref_point?: { name: string; lat: number; lon: number };
+  /** optional, additive (19 Dec): official weather warnings via NDMA SACHET; null before the first read */
+  weather_warnings?: WeatherWarnings | null;
+}
+
+export interface WeatherWarning {
+  id: string;
+  event: string;
+  headline: string;
+  severity: string | null;
+  sender: string;
+  effective: string;
+  expires: string;
+  area: string;
+  url: string;
+}
+
+export interface WeatherWarnings {
+  fetched_at: string;
+  source: string;
+  items: WeatherWarning[];
 }
 
 export type Confidence = 'low' | 'medium' | 'high';

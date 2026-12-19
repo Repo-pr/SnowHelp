@@ -87,6 +87,25 @@ Returns the travel verdict for one district on one date. How the verdict is deci
 - `usual_fall_hpa_3h` and `beyond_usual_hpa_3h` were added later on 17 Dec 2026; `max_fall_hpa_3h` used to be the raw biggest fall.
 - Older clients ignore it; the app treats it as optional.
 
+**Additive field `weather_warnings`** (added 19 Dec 2026; does not change the verdict): official weather warnings for the district, read every hour from NDMA SACHET, where IMD and the state disaster authorities publish their district warnings as CAP alerts. `null` until the first read.
+
+```json
+"weather_warnings": {
+  "fetched_at": "2026-12-19T21:00:00+05:30",
+  "source": "NDMA SACHET (CAP alerts from IMD and state disaster authorities)",
+  "items": [
+    { "id": "IN-…", "event": "Snowfall", "headline": "…as issued…", "severity": "Moderate",
+      "sender": "the sender named in the alert", "effective": "…", "expires": "…",
+      "area": "…districts of Himachal Pradesh", "url": "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=…" }
+  ]
+}
+```
+
+- Only alerts with CAP `status` Actual, not cancelled, `category` Met, and an event other than Avalanche (avalanche has its own field). The English block is used when an alert has several languages.
+- An alert belongs to a district when its area text names one of the district's `alert_names` (whole words). One per event (the latest to start), soonest-ending first; expired ones are dropped when the status is built.
+- `sender` is the alert's own sender name, so a warning is only credited to IMD when the alert says IMD.
+- The stored record expires 36 hours after the last read, so an ingest that stops can't leave old warnings showing.
+
 **Errors** (body: `{ "error": "<plain-language message>" }`)
 
 | Status | When |

@@ -438,7 +438,7 @@ Resources:
       CodeUri: ./
       Handler: ingest.handler
       MemorySize: 512            # PDF parsing needs a bit more memory
-      Timeout: 120
+      Timeout: 240               # SACHET avalanche + weather alerts are fetched one file each
       LoggingConfig:
         LogGroup: !Ref IngestLogGroup
       Policies:
