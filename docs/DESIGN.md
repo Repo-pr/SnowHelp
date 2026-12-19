@@ -40,3 +40,11 @@ SnowHelp has to work for a stranger who opens it once, outdoors, in glare, with 
 ## 19 Dec: one icon set and one typeface
 - **Icons:** [Lucide](https://lucide.dev) (ISC licence) replaces emoji on the home screen, the bottom bar, Call and Text buttons, Nearest help and Listen. Icons are `aria-hidden`; every button keeps its text label.
 - **Typeface:** Inter for Latin text and Noto Sans Devanagari for Hindi, self-hosted in `frontend/src/assets/fonts/` (SIL OFL 1.1, licences beside the files) and precached, so they work offline. Tabular figures for times and distances.
+
+## 20 Dec: Apple-style refinement (replaces the reverted "design v2")
+Based on Apple's Human Interface Guidelines (Color) and Apple's guidance on fonts:
+- **Layout:** iOS grouped style: a light grey page (#f2f2f7) with white, rounded content groups, hairline separators, a white navigation bar with a large title, an iOS segmented control and a translucent tab bar that tints only the current tab.
+- **Colour:** one tint colour for actions (blue #0a5bd6). Status uses Apple's system colours in their increased-contrast variants (green #007a2d, red #d70015, yellow #ffcc00 with black text, grey #6c6c70), because Apple notes colours look darker and more muted in bright sunlight. Every text pair passes WCAG AA; axe finds nothing. Colour is never the only signal: every verdict and chip has words.
+- **Typeface:** the device's own system font first (`-apple-system`), which is SF Pro on iPhone and Mac. Apple's font licence doesn't allow embedding SF Pro on a website, so other phones get the self-hosted Inter.
+- **SOS logo:** the original 🆘 stays on the home screen, the tab bar and the walkthrough, at the owner's request.
+- **Motion:** short fade-and-rise on screens, a sheet animation for the walkthrough, a press-down on buttons; off with reduced motion.

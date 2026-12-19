@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { Car, Map, Phone } from 'lucide-react';
 
 export const WALKTHROUGH_KEY = 'snowhelp:walkthrough-seen';
 
 const STEPS = [
-  { icon: '🗺️', title: 'Plan my trip', text: 'Before you leave, see if the roads to your district are open, risky or closed, and the best time to set off.' },
-  { icon: '🚗', title: 'I’m travelling now', text: 'Start a trip timer. If you don’t check in by your arrival time, your contacts get an email with your last location.' },
+  { icon: <Map size={34} />, title: 'Plan my trip', text: 'Before you leave, see if the roads to your district are open, risky or closed, and the best time to set off.' },
+  { icon: <Car size={34} />, title: 'I’m travelling now', text: 'Start a trip timer. If you don’t check in by your arrival time, your contacts get an email with your last location.' },
   { icon: '🆘', title: 'I’m stranded', text: 'One tap tries every way to get a message out, even with no signal: SMS, a QR code for passers-by, a light and sound beacon.' },
-  { icon: '📞', title: 'Call 112 first', text: 'SnowHelp is not an emergency service and never calls anyone for you. If you can call 112, do that first.' },
+  { icon: <Phone size={34} />, title: 'Call 112 first', text: 'SnowHelp is not an emergency service and never calls anyone for you. If you can call 112, do that first.' },
 ];
 
 export function walkthroughSeen(): boolean {

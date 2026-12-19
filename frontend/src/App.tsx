@@ -29,7 +29,7 @@ import { SnowFromSpace } from './components/SnowFromSpace';
 import { NearbyHelp } from './components/NearbyHelp';
 import { SpeakButton } from './components/SpeakButton';
 import { speakUrl } from './lib/voice';
-import { Car, House, LifeBuoy, Map } from 'lucide-react';
+import { Car, House, Map } from 'lucide-react';
 
 type View = 'home' | 'plan' | 'travel' | 'stranded';
 type Sub = 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble';
@@ -318,7 +318,7 @@ export default function App() {
           <button onClick={goHome}><House size={22} aria-hidden="true" />Home</button>
           <button className={view === 'plan' ? 'on' : ''} aria-current={view === 'plan' ? 'page' : undefined} onClick={() => setNav({ view: 'plan', sub: 'sos' })}><Map size={22} aria-hidden="true" />Plan</button>
           <button className={view === 'travel' ? 'on' : ''} aria-current={view === 'travel' ? 'page' : undefined} onClick={() => setNav({ view: 'travel', sub: 'sos' })}><Car size={22} aria-hidden="true" />Travelling</button>
-          <button className={`bb-sos ${view === 'stranded' ? 'on' : ''}`} aria-current={view === 'stranded' ? 'page' : undefined} onClick={() => setNav({ view: 'stranded', sub: 'sos' })}><LifeBuoy size={22} aria-hidden="true" />Stranded</button>
+          <button className={`bb-sos ${view === 'stranded' ? 'on' : ''}`} aria-current={view === 'stranded' ? 'page' : undefined} onClick={() => setNav({ view: 'stranded', sub: 'sos' })}><span className="bb-emoji" aria-hidden="true">🆘</span>Stranded</button>
         </nav>
       )}
       {tour && <Walkthrough onDone={() => setTour(false)} />}

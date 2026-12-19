@@ -655,3 +655,159 @@ summary { display: flex; align-items: center; cursor: pointer; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* =====================================================================
+   Design: Apple-style refinement (20 Dec).
+   Built from Apple's Human Interface Guidelines: a grouped grey page with
+   white content groups, one tint colour for actions, system colours for
+   status (the increased-contrast variants, because colours look darker in
+   sunlight), the device's own system font (SF Pro on iPhone and Mac, which
+   may not be embedded on the web) with Inter elsewhere, and quiet motion.
+   ===================================================================== */
+:root {
+  --navy: #1d1d1f;
+  --bg: #f2f2f7;            /* iOS systemGroupedBackground */
+  --card: #ffffff;
+  --text: #1d1d1f;          /* Apple label (web) */
+  --muted: #515154;         /* secondary label, darkened for glare: 7.9:1 on white */
+  --line: #d1d1d6;          /* systemGray4 */
+  --sep: rgb(60 60 67 / 0.18);
+  --accent: #0a5bd6;        /* blue, increased contrast: 6:1 on white */
+  --accent-soft: #e8f0fe;
+  --open: #007a2d;          /* green, increased contrast */
+  --caution: #ffcc00;       /* yellow, with black text */
+  --closed: #d70015;        /* red, increased contrast */
+  --unknown: #6c6c70;       /* systemGray, increased contrast */
+  --sos: #d70015;
+  --r-lg: 18px;
+  --r-md: 12px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1); /* iOS-like ease-out */
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans Devanagari', 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: -0.01em;
+}
+body { background: var(--bg); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { letter-spacing: -0.022em; }
+
+/* Quiet motion */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes sheet { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+main > * { animation: rise 0.32s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Emergency bar stays a plain, strong red */
+.emergency-bar { background: var(--sos); }
+.call-btn { color: var(--sos); font-weight: 700; transition: transform 0.2s var(--ease); }
+.call-btn:active { transform: scale(0.96); }
+
+/* Navigation bar: white with a large title, like iOS */
+.header {
+  background: rgb(255 255 255 / 0.96);
+  color: var(--text);
+  border-bottom: 0.5px solid var(--sep);
+  padding: 14px 18px 16px;
+}
+.header h1 { font-size: 2.05rem; font-weight: 800; letter-spacing: -0.03em; }
+.header p { color: var(--muted); opacity: 1; font-size: 1.02rem; font-weight: 500; }
+.header-compact { padding: 10px 18px; }
+.header-compact h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.015em; }
+
+/* Content groups: white, rounded, no borders, hairline separators */
+.card { border-radius: var(--r-lg); box-shadow: none; border: 0; }
+.section { border-bottom: 0.5px solid var(--sep); padding: 16px 18px; }
+.section:last-child { border-bottom: 0; }
+.section h2 { font-size: 1.1rem; font-weight: 700; }
+.muted { color: var(--muted); }
+.source { color: var(--muted); }
+
+/* Buttons: filled for the main action, tinted for the rest */
+.btn {
+  background: var(--accent);
+  border-radius: var(--r-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 0.2s var(--ease), opacity 0.2s;
+}
+.btn:active { transform: scale(0.97); opacity: 0.9; }
+.btn-ghost, .btn-light, .back-btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 0;
+}
+.back-btn { font-weight: 600; padding: 8px 14px; }
+.btn-sos, .btn-call { background: var(--sos); color: #fff; }
+.btn-safe { background: var(--open); color: #fff; }
+.btn-stranded { background: var(--sos); border-radius: 22px; box-shadow: 0 6px 0 #9b0010; }
+.btn-stranded:active { box-shadow: 0 2px 0 #9b0010; }
+
+/* Fields */
+.picker select, .form input, .form select, .form textarea, textarea, .late input, .spot-input {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #fff;
+}
+.picker select:focus, .form input:focus, .form select:focus, textarea:focus, .spot-input:focus {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgb(10 91 214 / 0.18);
+}
+
+/* Segmented control, iOS style */
+.seg { border: 0; background: #e3e3e8; border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { background: transparent; color: var(--text); border-radius: 8px; font-weight: 600; transition: background 0.2s var(--ease), box-shadow 0.2s; }
+.seg button.on { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.04); }
+.seg button .hi { color: var(--muted); }
+
+/* Status chips */
+.chip { border-radius: 999px; font-weight: 600; }
+.chip-open, .chip-worked { background: #e3f5e8; color: #00561f; }
+.chip-caution, .chip-queued, .chip-trying, .chip-received { background: #fff4cc; color: #5c4300; }
+.chip-closed, .chip-failed { background: #ffe5e7; color: #8a000d; }
+
+/* Verdict: solid system colour, no gradients */
+.verdict { padding: 24px 20px 20px; }
+.verdict-open { background: var(--open); }
+.verdict-caution { background: var(--caution); color: #1d1d1f; }
+.verdict-closed { background: var(--closed); }
+.verdict-unknown { background: var(--unknown); }
+.verdict-label { font-weight: 800; letter-spacing: -0.03em; }
+.verdict-headline { font-weight: 600; }
+.demo-flag { border-radius: var(--r-md); border: 0; background: #fff4cc; color: #5c4300; }
+
+/* Home: a grouped list of three big rows */
+.home-q { font-size: 1.45rem; font-weight: 700; }
+.path { border: 0; border-radius: var(--r-lg); box-shadow: none; transition: transform 0.2s var(--ease), background 0.2s; }
+.path:active { transform: scale(0.985); background: #f7f7fa; }
+.path-icon {
+  width: 52px; height: 52px; border-radius: 13px;  /* app-icon squircle feel */
+  background: var(--accent); color: #fff; display: grid; place-items: center;
+}
+.path:nth-child(2) .path-icon { background: #007a2d; }
+.path-title { font-weight: 700; letter-spacing: -0.02em; }
+.path-go { color: #aeaeb2; }
+.path-stranded { background: var(--sos); }
+.path-stranded:active { background: #b80012; }
+.path-stranded .path-icon { background: #fff; font-size: 1.9rem; } /* keeps the original SOS logo */
+.path-stranded .path-sub { color: #ffe5e7; }
+.path-stranded .path-go { color: #ffc9ce; }
+
+/* Tab bar, iOS style: translucent, tint on the current tab, no pills */
+.bottom-bar {
+  background: rgb(249 249 249 / 0.97);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid rgb(60 60 67 / 0.29);
+}
+.bottom-bar button { color: #6c6c70; border-top: 0; font-weight: 600; font-size: 0.78rem; }
+.bottom-bar button.on { background: none; color: var(--accent); }
+.bottom-bar button.bb-sos { color: var(--sos); }
+.bottom-bar button.bb-sos.on { background: none; color: var(--sos); }
+.bottom-bar .bb-emoji { font-size: 1.35rem; line-height: 1; }
+
+/* SOS details */
+.layer-n { background: var(--text); }
+
+/* Walkthrough: a bottom sheet */
+.tour-backdrop { background: rgb(0 0 0 / 0.4); animation: fade 0.2s var(--ease); }
+.tour { border-radius: 28px; animation: sheet 0.35s var(--ease); }
+.tour-icon { width: 72px; height: 72px; margin: 4px auto 6px; display: grid; place-items: center; border-radius: 18px; background: var(--accent); color: #fff; font-size: 2.2rem; }
+
+.footer { color: var(--muted); }

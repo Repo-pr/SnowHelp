@@ -1,5 +1,5 @@
 import { Bi } from './Bi';
-import { Car, ChevronRight, LifeBuoy, Map } from 'lucide-react';
+import { Car, ChevronRight, Map } from 'lucide-react';
 
 export type Path = 'plan' | 'travel' | 'stranded';
 
@@ -41,7 +41,7 @@ export function HomeScreen({
         </button>
 
         <button className="path path-stranded" onClick={() => onGo('stranded')}>
-          <span className="path-icon" aria-hidden="true"><LifeBuoy size={28} strokeWidth={2.2} /></span>
+          <span className="path-icon" aria-hidden="true">🆘</span>
           <span className="path-text">
             <span className="path-title"><Bi en="I’m stranded" hi="मुझे मदद चाहिए" /></span>
             <span className="path-sub">

@@ -255,3 +255,6 @@ Fixed before deploy:
 - `POST /api/contacts` (distress function, new route): states of 1-10 emails; `send_confirmation` re-sends AWS's confirm email to unconfirmed ones (newcontact limit 30/h/network; lookups 60/h/network). SOS Setup shows "Who will get my SOS email" after Save, with Check again and Send confirmation email.
 - Lucide icons (lucide-react) replace emoji in home, bottom bar, Call/Text, Nearest help, Listen. Self-hosted Inter + Noto Sans Devanagari woff2 (latin and devanagari subsets only), precached; precache now ~690 KiB.
 - GitHub description and topics: the GitHub proxy refused ("Repository settings writes are not permitted through this proxy"), so he sets them himself in the repo's About settings. Noticed the repo is already public (private: false).
+
+### 2026-12-20 00:45 IST: design v2 reverted, Apple-style refinement instead
+- He preferred the earlier look: c76f456 reverted (6b35ffc). New Apple HIG-based layer at the end of styles.css (grouped grey page, white groups, white large-title nav bar, iOS segmented control and tab bar, increased-contrast system colours, -apple-system then Inter). Original 🆘 restored on home path, tab bar, walkthrough. Images: project files snowhelp-phase7/apple-*.png.
