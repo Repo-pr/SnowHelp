@@ -38,7 +38,7 @@ It is a PWA, so it installs on any Android phone without an app store and keeps 
 
 - **Frontend:** React + Vite + TypeScript, PWA (service worker, manifest, offline cache), hosted on AWS Amplify Hosting.
 - **Backend:** AWS Lambda (Node.js 22, TypeScript; see decisions log), API Gateway HTTP API, DynamoDB on-demand, EventBridge schedules, SNS alerts, optional Amazon Bedrock for plain-language bulletin summaries. Infrastructure as code with AWS SAM (`backend/template.yaml`).
-- **Data sources:** DGRE avalanche bulletins (via NDMA/DGRE), district daily road status reports, IMD forecasts, Open-Meteo (free, no key), optional NASA GIBS snow-cover tiles. Ingestion uses pluggable **source adapters**, and every record stores its source name and timestamp.
+- **Data sources:** DGRE avalanche bulletins (via NDMA/DGRE), district daily road status reports, IMD forecasts, Open-Meteo (free, no key), NASA GIBS satellite pictures (MODIS + VIIRS). Ingestion uses pluggable **source adapters**, and every record stores its source name and timestamp.
 - **SNS caveat:** SMS to Indian numbers needs sender registration, and new accounts start in the SNS sandbox. Demo alerts go to email subscribers and verified phone numbers only.
 
 ## Folder structure
@@ -232,3 +232,8 @@ Fixed before deploy:
 - 2026-12-17: **One SOS QR.** His ask: a single QR that opens one way with internet and works offline without. It is a SnowHelp link whose start is readable (`#sos=HELP_<name>_STRANDED_GPS-lat,lon_<n>-people_..._call-112&d=<packed SOS>`), so even a phone that can't open it shows the key facts. Online: the relay page with one-tap email. Offline on a phone that has used SnowHelp: the same page from its saved copy; one tap queues the send for Background Sync. Old `#relay=` links still open. The Text message and Plain text QR modes were removed.
 - 2026-12-17: **Relay page sends by itself.** His ask: show the details with no internet, keep checking, send when online. The page checks the phone's connection every 0.5 s (his ask; no data used) and on the online event, with a real request to SnowHelp at most every 3 s while it keeps failing (a fresh GET of /api/distress/{id} so the offline cache can't answer), then POSTs once; the server sends each SOS id once, so repeats are safe. Only the stranded person's own contacts are emailed; 112 is still the helper's own tap. A phone that has never opened SnowHelp can't show any page offline; the readable link text is all it gets.
 - 2026-12-17: **Photo of the screen as the last fallback.** On a phone with no internet and no SnowHelp, Chrome shows only its no-internet (dino) page; nothing of ours can run there. So the QR layer now also shows the SOS message in big text for the helper to photograph.
+
+### 2026-12-19: NASA picture fixed (was always black)
+- Cause: one MODIS Terra layer only, and the old NDSI snow overlay. Terra often has no data for a day, and GIBS draws "no data" as black, so the card showed a black square.
+- Fix (`SnowFromSpace.tsx`): one WMS request stacks MODIS Terra, MODIS Aqua, VIIRS SNPP and VIIRS NOAA-20 as a transparent PNG, so one satellite fills another's gaps. Snow view uses bands 7-2-1 (snow blue, cloud white) instead of the snow-cover overlay. The picture is measured on a 64 px canvas: if over 70% is empty it steps back a day by itself (up to 5). On a load error it tries a smaller stack, then says the picture can't load. Day chips still let the user pick.
+- Still can't reach NASA from the build sandbox: check on a phone after deploy.

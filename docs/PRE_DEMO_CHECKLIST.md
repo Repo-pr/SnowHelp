@@ -87,5 +87,5 @@ Open `https://main.d1mgdn23xn0huf.amplifyapp.com/?v=6` (the `?v=` makes the phon
 - [ ] Under the verdict: **Listen** and **हिंदी में सुनें** play the verdict.
 - [ ] **Official weather warnings** card shows warnings or "No official weather warning … in the latest alerts".
 - [ ] **Nearest help** lists places with Map buttons (Call where a number is known), and still shows with airplane mode on.
-- [ ] **Snow from space** shows NASA's picture for yesterday; the snow layer can be switched off.
+- [ ] **Snow from space** shows a real satellite picture, not black. If yesterday is empty it steps back a day by itself and says which day. **Snow view** shows snow bright blue and clouds white.
 - [ ] I'm stranded → Stay safe → **Save the spoken guide for offline**, then airplane mode → a topic's **Listen** still plays.

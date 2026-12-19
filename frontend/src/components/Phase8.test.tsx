@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { WeatherWarnings } from './WeatherWarnings';
-import { SnowFromSpace, daysAgo, gibsUrl } from './SnowFromSpace';
+import { STACKS, SnowFromSpace, daysAgo, emptyShare, gibsUrl } from './SnowFromSpace';
 
 const W = {
   id: 'IN-1', event: 'Snowfall', headline: 'Moderate snowfall likely', severity: 'Moderate', sender: 'India Meteorological Department',
@@ -25,16 +25,27 @@ describe('Official weather warnings card', () => {
 });
 
 describe('Snow from space (NASA GIBS)', () => {
-  it('builds a WMS 1.1.1 GetMap URL centred on the point', () => {
-    const u = new URL(gibsUrl('MODIS_Terra_CorrectedReflectance_TrueColor', '2026-12-18', 32.5716, 77.032, false));
+  it('builds one transparent WMS picture of a satellite stack, centred on the point', () => {
+    const u = new URL(gibsUrl(STACKS.photo[0], '2026-12-18', 32.5716, 77.032));
     expect(u.origin + u.pathname).toBe('https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi');
     expect(u.searchParams.get('VERSION')).toBe('1.1.1');
     expect(u.searchParams.get('TIME')).toBe('2026-12-18');
+    expect(u.searchParams.get('FORMAT')).toBe('image/png');
+    expect(u.searchParams.get('TRANSPARENT')).toBe('TRUE');
+    expect(u.searchParams.get('LAYERS')!.split(',')).toContain('VIIRS_NOAA20_CorrectedReflectance_TrueColor');
     const [w, s, e, n] = u.searchParams.get('BBOX')!.split(',').map(Number);
     expect((w + e) / 2).toBeCloseTo(77.032, 3);
     expect((s + n) / 2).toBeCloseTo(32.5716, 3);
-    expect(u.searchParams.get('TRANSPARENT')).toBeNull();
-    expect(new URL(gibsUrl('MODIS_Terra_NDSI_Snow_Cover', '2026-12-18', 32.5, 77, true)).searchParams.get('FORMAT')).toBe('image/png');
+  });
+  it('has smaller fallback stacks, and a snow view in the 7-2-1 bands', () => {
+    expect(STACKS.photo.length).toBeGreaterThan(1);
+    expect(STACKS.photo.at(-1)!.length).toBe(1);
+    expect(STACKS.snow[0].join()).toContain('Bands721');
+  });
+  it('treats transparent or black pixels as no picture', () => {
+    const px = (r: number, g: number, b: number, a: number) => [r, g, b, a];
+    const img = new Uint8ClampedArray([...px(0, 0, 0, 255), ...px(10, 10, 0, 255), ...px(200, 200, 200, 0), ...px(120, 140, 160, 255)]);
+    expect(emptyShare(img)).toBe(0.75);
   });
   it('steps back whole UTC days', () => {
     expect(daysAgo(1, new Date('2026-12-19T02:00:00Z'))).toBe('2026-12-18');
