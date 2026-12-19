@@ -104,6 +104,8 @@ Returns the travel verdict for one district on one date. How the verdict is deci
 - Only alerts with CAP `status` Actual, not cancelled, `category` Met, and an event other than Avalanche (avalanche has its own field). The English block is used when an alert has several languages.
 - An alert belongs to a district when its area text names one of the district's `alert_names` (whole words). One per event (the latest to start), soonest-ending first; expired ones are dropped when the status is built.
 - `sender` is the alert's own sender name, so a warning is only credited to IMD when the alert says IMD.
+- The feed lists only the latest alerts, so a warning still in force that has dropped off it is kept from the previous read, unless SACHET has sent a CAP `Cancel` for it. An hour in which most alert files can't be read leaves the previous record untouched.
+- Hindi area names (state nowcasts) are matched too, as whole words.
 - The stored record expires 36 hours after the last read, so an ingest that stops can't leave old warnings showing.
 
 **Additive field `nearby`** (added 19 Dec 2026): `{ fetched_at, source, radius_km, from, places: [{ kind: "hospital"|"police"|"fuel", name, lat, lon, distance_km, address, phone }] }`, or `null` before the first look-up. From Amazon Location Places, refreshed weekly per district; `distance_km` is straight-line from the district's forecast point (`from`). `phone` and `address` are `null` when the provider has none.

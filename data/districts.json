@@ -1,5 +1,5 @@
 {
-  "_about": "REFERENCE DATA (not demo data). The districts SnowHelp covers. ref_point is an approximate public location used only to fetch the weather forecast for that district. dgre_name is the district name exactly as printed in DGRE avalanche warning bulletins (null if DGRE does not cover it). alert_names lists the spellings used in NDMA SACHET (CAP) avalanche alert area descriptions.",
+  "_about": "REFERENCE DATA (not demo data). The districts SnowHelp covers. ref_point is an approximate public location used only to fetch the weather forecast for that district. dgre_name is the district name exactly as printed in DGRE avalanche warning bulletins (null if DGRE does not cover it). alert_names lists the spellings used in NDMA SACHET (CAP) alert area descriptions, including Hindi spellings used by state nowcasts.",
   "districts": [
     {
       "slug": "lahaul-spiti",
@@ -15,7 +15,9 @@
         "Lahaul-Spiti",
         "Lahaul and Spiti",
         "Lahul and Spiti",
-        "Lahul-Spiti"
+        "Lahul-Spiti",
+        "लाहौल",
+        "लाहौल-स्पीति"
       ]
     },
     {
@@ -29,7 +31,8 @@
         "lon": 77.4592
       },
       "alert_names": [
-        "Shimla"
+        "Shimla",
+        "शिमला"
       ]
     },
     {
@@ -43,7 +46,8 @@
         "lon": 78.4354
       },
       "alert_names": [
-        "Uttarkashi"
+        "Uttarkashi",
+        "उत्तरकाशी"
       ]
     },
     {
@@ -57,7 +61,8 @@
         "lon": 79.5643
       },
       "alert_names": [
-        "Chamoli"
+        "Chamoli",
+        "चमोली"
       ]
     },
     {
@@ -71,7 +76,9 @@
         "lon": 75.293
       },
       "alert_names": [
-        "Ganderbal"
+        "Ganderbal",
+        "गांदरबल",
+        "गान्दरबल"
       ]
     },
     {
@@ -85,7 +92,8 @@
         "lon": 77.5771
       },
       "alert_names": [
-        "Leh"
+        "Leh",
+        "लेह"
       ]
     },
     {
@@ -100,7 +108,8 @@
       },
       "alert_names": [
         "Mangan",
-        "North Sikkim"
+        "North Sikkim",
+        "मंगन"
       ]
     },
     {
@@ -115,7 +124,8 @@
       },
       "alert_names": [
         "Gangtok",
-        "East Sikkim"
+        "East Sikkim",
+        "गंगटोक"
       ]
     }
   ]

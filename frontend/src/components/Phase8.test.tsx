@@ -18,7 +18,7 @@ describe('Official weather warnings card', () => {
     expect(html).toContain('do not change the');
   });
   it('says plainly when none are in force, or not checked yet', () => {
-    expect(renderToString(<WeatherWarnings data={{ fetched_at: '2026-12-19T11:00:00+05:30', source: 's', items: [] }} district="Leh" />).replace(/<!-- -->/g, '')).toContain('No official weather warning is in force for Leh');
+    expect(renderToString(<WeatherWarnings data={{ fetched_at: '2026-12-19T11:00:00+05:30', source: 's', items: [] }} district="Leh" />).replace(/<!-- -->/g, '')).toContain('No official weather warning for Leh in the latest alerts');
     expect(renderToString(<WeatherWarnings data={null} district="Leh" />)).toContain('Not checked yet');
     expect(renderToString(<WeatherWarnings data={undefined} district="Leh" />)).toBe('');
   });

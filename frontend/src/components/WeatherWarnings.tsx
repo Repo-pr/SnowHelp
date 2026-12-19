@@ -23,7 +23,7 @@ export function WeatherWarnings({ data, district }: { data: WW | null | undefine
         {data === null ? (
           <p className="small">Not checked yet. SnowHelp reads the official alert feed every hour.</p>
         ) : data.items.length === 0 ? (
-          <p className="small">No official weather warning is in force for {district} right now.</p>
+          <p className="small">No official weather warning for {district} in the latest alerts. Check again before you leave.</p>
         ) : (
           <ul className="warn-list">
             {data.items.map((w) => {

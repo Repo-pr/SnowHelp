@@ -1,9 +1,9 @@
 import { DISTRICTS } from '../lib/districts';
-import { hasRecord, nearbyFetchedAt, saveAvalanche, saveForecast, saveNearby, saveRoads, saveWarnings } from '../lib/store';
+import { hasRecord, loadWarnings, nearbyFetchedAt, saveAvalanche, saveForecast, saveNearby, saveRoads, saveWarnings } from '../lib/store';
 import { NEARBY_REFRESH_DAYS, fetchNearby } from '../sources/nearby';
 import { addDays, nowIst, todayIst } from '../lib/time';
 import { fetchSachetAlerts, readingsFromAlerts } from '../sources/sachetAvalanche';
-import { WARNINGS_SOURCE, fetchWarnings, warningsFor } from '../sources/sachetWarnings';
+import { WARNINGS_SOURCE, fetchWarnings, mergeWarnings, warningsFor } from '../sources/sachetWarnings';
 import { DgreBulletinSource } from '../sources/dgreBulletin';
 import { OpenMeteoSource } from '../sources/openMeteo';
 import { DemoRoadReportSource } from '../sources/roadReports';
@@ -86,11 +86,12 @@ export async function ingestSachet(now: Date = new Date()): Promise<string[]> {
 
 /** Official weather warnings (IMD and state authorities) via SACHET, stored per district. */
 export async function ingestWarnings(now: Date = new Date()): Promise<string[]> {
-  const all = await fetchWarnings();
+  const { items: all, cancelled } = await fetchWarnings();
   const nowIso = nowIst(now);
   const counts: string[] = [];
   for (const d of DISTRICTS) {
-    const items = warningsFor(all, d, nowIso);
+    const previous = (await loadWarnings(d.slug))?.items ?? [];
+    const items = warningsFor(mergeWarnings(all, previous, cancelled, nowIso), d, nowIso);
     await saveWarnings(d.slug, { fetched_at: nowIso, source: WARNINGS_SOURCE, items });
     counts.push(`${d.slug}=${items.length}`);
   }
@@ -109,6 +110,7 @@ export async function ingestNearby(now: Date = new Date()): Promise<string[]> {
       await saveNearby(d.slug, rec);
       done.push(`${d.slug}=${rec.places.length}`);
     } catch (err) {
+      console.error(`nearby ${d.slug} failed`, err);
       done.push(`${d.slug}=ERROR ${(err as Error).name}`);
     }
   }

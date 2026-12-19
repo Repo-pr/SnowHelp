@@ -37,16 +37,23 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     return json(400, { error: 'what must be guide or verdict' });
   }
 
-  const out = await polly.send(
-    new SynthesizeSpeechCommand({
-      Text: text,
-      VoiceId: 'Kajal',
-      Engine: 'neural',
-      LanguageCode: lang === 'hi' ? 'hi-IN' : 'en-IN',
-      OutputFormat: 'mp3',
-    }),
-  );
-  const bytes = await out.AudioStream!.transformToByteArray();
+  let bytes: Uint8Array;
+  try {
+    const out = await polly.send(
+      new SynthesizeSpeechCommand({
+        Text: text,
+        VoiceId: 'Kajal',
+        Engine: 'neural',
+        LanguageCode: lang === 'hi' ? 'hi-IN' : 'en-IN',
+        OutputFormat: 'mp3',
+      }),
+    );
+    if (!out.AudioStream) throw new Error('Polly returned no audio');
+    bytes = await out.AudioStream.transformToByteArray();
+  } catch (err) {
+    console.error('polly failed', err);
+    return json(502, { error: 'The voice is not available right now. The same words are on screen.' });
+  }
   console.log(JSON.stringify({ msg: 'speak', what: q.what, lang, chars: text.length, bytes: bytes.length }));
   return {
     statusCode: 200,

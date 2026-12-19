@@ -79,3 +79,13 @@ Open `https://main.d1mgdn23xn0huf.amplifyapp.com/?v=6` (the `?v=` makes the phon
 - [ ] Each choice opens its screen; **‹ Home**, the bottom bar and the phone's Back button all return home.
 - [ ] I’m stranded shows Hindi under the English on the 112 bar, the big button and the form.
 - [ ] Outdoors in daylight: the home screen and the verdict are readable at arm's length.
+
+## After the 19 Dec deploy (5 minutes)
+
+- [ ] `out.json` from the ingest run lists `warnings:` and `nearby:` lines, with no `ERROR`.
+- [ ] Plan my trip → the picker shows **Sikkim** with Mangan (North Sikkim) and Gangtok; Ganderbal is no longer unknown.
+- [ ] Under the verdict: **Listen** and **हिंदी में सुनें** play the verdict.
+- [ ] **Official weather warnings** card shows warnings or "No official weather warning … in the latest alerts".
+- [ ] **Nearest help** lists places with Map buttons (Call where a number is known), and still shows with airplane mode on.
+- [ ] **Snow from space** shows NASA's picture for yesterday; the snow layer can be switched off.
+- [ ] I'm stranded → Stay safe → **Save the spoken guide for offline**, then airplane mode → a topic's **Listen** still plays.

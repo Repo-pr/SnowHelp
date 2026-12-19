@@ -159,6 +159,15 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - **One accent colour** (#0b4fb3) for every interactive element; emergency red only for 112 and SOS; one typeface (system UI). Darker text and borders for glare; 48 px minimum tap targets; visible focus rings; planner heading renamed "When should I leave?". *(done)*
 - Checked with axe-core on every screen (390 px phone): no findings; before phase 7 every screen had contrast failures. Tests: 70 frontend (6 new), 125 backend. Rules in `docs/DESIGN.md`; phone test docs updated to the new navigation.
 
+### 2026-12-19 (22:30 IST): review of everything built today
+Fixed before deploy:
+- **Weather warnings could say "none" when one was in force:** SACHET's feed lists only the latest alerts, and a bad hour of fetches would have saved an empty list. Now unexpired warnings from the last read are carried forward unless SACHET cancels them (CAP `Cancel` references), an hour where most alert files fail keeps the old record, and the card says "in the latest alerts".
+- **Hindi-only state nowcasts were never matched:** districts now have Hindi `alert_names`, and the district matcher treats Devanagari letters as part of a word (so लेह doesn't match लेहरा).
+- **Read aloud on iPhone:** the audio element is unlocked inside the tap before the fetch, so Safari doesn't block playback after the wait; object URLs are released.
+- **Nearest help distances** were measured from any old GPS fix (e.g. "1200 km from you" when planning from home); now only a fix under 6 h old and near the district is used.
+- **Polly errors** now return a clear 502 instead of a bare 500; failed Places look-ups are logged with the cause; the walkthrough keeps keyboard focus inside the dialog.
+- Checked and fine: IAM resource for Places (`arn:${Partition}:geo-places:${Region}::provider/default`), category IDs, HTTP API binary audio, service-worker rules order. Tests: 143 backend, 80 frontend; cfn-lint clean.
+
 ### 2026-12-19: Nearest help (Amazon Location Places) and read aloud (Amazon Polly)
 - **Nearest help** (`backend/src/sources/nearby.ts`): ingest calls Places `SearchNearby` weekly per district (categories hospital/hospital_emergency_room/hospital_or_health_care_facility, police_station, fueling_station/petrol-gasoline_station; 60 km; `IntendedUse: Storage`), keeps up to 5 per kind in `nearby#current`, sent in `/api/status` as additive `nearby`. App card in Plan my trip and I'm stranded → Numbers, with call (only when a number is listed) and map buttons, distance from the last GPS fix if any. IAM `geo-places:SearchNearby` on `provider/default`. The Places client is bundled (not taken from the Lambda runtime).
 - **Read aloud** (`backend/src/handlers/speak.ts`, `GET /api/speak`): Polly neural voice Kajal (hi-IN, en-IN) for the verdict or a survival guide topic only (no free text). The guide text is imported from `frontend/src/lib/survival.ts`, so voice and screen match. Listen buttons under the verdict and in each guide topic; "Save the spoken guide for offline" prefetches; the service worker caches guide audio (CacheFirst), never the verdict.

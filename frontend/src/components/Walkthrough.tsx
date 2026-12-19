@@ -21,13 +21,23 @@ export function walkthroughSeen(): boolean {
 export function Walkthrough({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0);
   const next = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const finish = () => {
     try { localStorage.setItem(WALKTHROUGH_KEY, '1'); } catch { /* private mode: show again next time */ }
     onDone();
   };
   useEffect(() => { next.current?.focus(); }, [i]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(); };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') finish();
+      // Keep keyboard focus inside the dialog while it is open
+      if (e.key === 'Tab' && box.current) {
+        const f = [...box.current.querySelectorAll<HTMLElement>('button')];
+        const i = f.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1]?.focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0]?.focus(); }
+      }
+    };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   });
@@ -35,7 +45,7 @@ export function Walkthrough({ onDone }: { onDone: () => void }) {
   const last = i === STEPS.length - 1;
   return (
     <div className="tour-backdrop">
-      <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
+      <div className="tour" ref={box} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
         <p className="tour-count">Step {i + 1} of {STEPS.length}</p>
         <div className="tour-icon" aria-hidden="true">{s.icon}</div>
         <h2 id="tour-title">{s.title}</h2>

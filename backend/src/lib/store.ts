@@ -121,3 +121,9 @@ export async function nearbyFetchedAt(slug: string): Promise<string | null> {
   const res = await db.send(new GetCommand({ TableName: TABLE, Key: { district: slug, record: 'nearby#current' } }));
   return (res.Item?.data as NearbyRecord | undefined)?.fetched_at ?? null;
 }
+
+/** The last stored weather warnings for one district, or null */
+export async function loadWarnings(slug: string): Promise<WarningsRecord | null> {
+  const res = await db.send(new GetCommand({ TableName: TABLE, Key: { district: slug, record: 'warnings#current' } }));
+  return (res.Item?.data as WarningsRecord | undefined) ?? null;
+}

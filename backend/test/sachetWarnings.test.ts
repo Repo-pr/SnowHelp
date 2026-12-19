@@ -61,3 +61,31 @@ describe('SACHET weather warnings', () => {
     expect(s.verdict).toBe(empty.verdict); // warnings never change the verdict
   });
 });
+
+import { cancelledIds, mergeWarnings } from '../src/sources/sachetWarnings';
+import { alertCovers } from '../src/sources/sachetAvalanche';
+
+describe('SACHET weather warnings: robustness', () => {
+  const base = parseWarningCap(cap(), 'u')!;
+  const w = (id: string, expires: string) => ({ ...base, id, expires });
+  const now = '2026-12-19T12:00:00+05:30';
+
+  it('reads which alerts a Cancel withdraws', () => {
+    const xml = cap({ msgType: 'Cancel' }).replace('<cap:msgType>', '<cap:references>IMD-Shimla,IN-OLD-7,2026-12-19T07:00:00+05:30 X,IN-OLD-8,2026-12-19T07:05:00+05:30</cap:references><cap:msgType>');
+    expect(cancelledIds(xml)).toEqual(['IN-OLD-7', 'IN-OLD-8']);
+    expect(cancelledIds(cap())).toEqual([]);
+  });
+
+  it('keeps warnings still in force that dropped off the feed, unless cancelled or expired', () => {
+    const fresh = [w('A', '2026-12-20T00:00:00+05:30')];
+    const previous = [w('A', '2026-12-20T00:00:00+05:30'), w('B', '2026-12-20T00:00:00+05:30'), w('C', '2026-12-19T10:00:00+05:30'), w('D', '2026-12-20T00:00:00+05:30')];
+    expect(mergeWarnings(fresh, previous, new Set(['D']), now).map((x) => x.id)).toEqual(['A', 'B']);
+  });
+
+  it('matches Hindi district names as whole words only', () => {
+    const leh = findDistrict('leh')!;
+    expect(alertCovers({ areaDesc: 'लेह, कारगिल' }, leh)).toBe(true);
+    expect(alertCovers({ areaDesc: 'लेहरा गाँव' }, leh)).toBe(false);
+    expect(alertCovers({ areaDesc: 'अगले 3 घंटों में उत्तरकाशी और चमोली में' }, findDistrict('chamoli')!)).toBe(true);
+  });
+});

@@ -18,8 +18,12 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { timeZo
  */
 export function NearbyHelp({ data, district }: { data: Nearby | null | undefined; district: string | null }) {
   if (data === undefined) return null; // older backend
+  // Measure from your own last GPS fix only if it is recent and you are actually in this area;
+  // otherwise (planning from home, or an old fix) measure from the district's reference point.
   const fix = lastFix();
-  const from = fix ? { lat: fix.lat, lon: fix.lon } : null;
+  const recent = fix && Date.now() - Date.parse(fix.at) < 6 * 3_600_000;
+  const near = recent && data?.places.length ? Math.min(...data.places.map((p) => kmBetween(fix, p))) < (data.radius_km ?? 60) * 1.5 : false;
+  const from = recent && near ? { lat: fix!.lat, lon: fix!.lon } : null;
   return (
     <section className="card nearby" aria-labelledby="nearby-title">
       <div className="section">

@@ -89,7 +89,8 @@ export function parseCap(xml: string, url: string): CapAvalancheAlert | null {
 /** Does this alert's area text name the district? Uses the district's alert_names (word match). */
 export function alertCovers(alert: Pick<CapAvalancheAlert, 'areaDesc'>, district: District): boolean {
   const names = district.alert_names ?? [district.name];
-  return names.some((n) => new RegExp(`(^|[^A-Za-z])${n.replace(/[-\s]+/g, '[-\\s]+')}([^A-Za-z]|$)`, 'i').test(alert.areaDesc));
+  // Word edges count Latin and Devanagari letters, so Hindi names (e.g. लेह) don't match inside longer words
+  return names.some((n) => new RegExp(`(^|[^A-Za-z\u0900-\u097F])${n.replace(/[-\s]+/g, '[-\\s]+')}([^A-Za-z\u0900-\u097F]|$)`, 'i').test(alert.areaDesc));
 }
 
 export interface SachetRecord {

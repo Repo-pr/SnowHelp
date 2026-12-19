@@ -53,6 +53,24 @@ const decode = (s: string) =>
   s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
+/** Pure: identifiers that a CAP Cancel message withdraws (CAP references are "sender,identifier,sent" triples) */
+export function cancelledIds(xml: string): string[] {
+  if (!/cancel/i.test(tagIn(xml, 'msgType') ?? '')) return [];
+  const refs = tagIn(xml, 'references') ?? '';
+  return refs.split(/\s+/).map((r) => r.split(',')[1]).filter((x): x is string => !!x);
+}
+
+/**
+ * Pure: carry forward warnings from the last read that are still in force but have dropped off
+ * the feed (it only lists the latest alerts), unless SACHET has cancelled them. New copies win.
+ */
+export function mergeWarnings(fresh: WeatherWarning[], previous: WeatherWarning[], cancelled: Set<string>, nowIso: string): WeatherWarning[] {
+  const now = Date.parse(nowIso);
+  const seen = new Set(fresh.map((w) => w.id));
+  const kept = previous.filter((w) => !seen.has(w.id) && !cancelled.has(w.id) && Date.parse(w.expires) > now);
+  return [...fresh.filter((w) => !cancelled.has(w.id)), ...kept];
+}
+
 /** Pure: one CAP XML -> weather warning, or null if it isn't a live, actual, meteorological alert */
 export function parseWarningCap(xml: string, url: string): WeatherWarning | null {
   if ((tagIn(xml, 'status') ?? '') !== 'Actual') return null;
@@ -101,24 +119,34 @@ export function warningsFor(all: WeatherWarning[], district: District, nowIso: s
   return [...byEvent.values()].sort((a, b) => Date.parse(a.expires) - Date.parse(b.expires));
 }
 
-/** Network: read the feed and the CAP file of each candidate alert, 8 at a time (at most `max`). */
-export async function fetchWarnings(max = 60): Promise<WeatherWarning[]> {
+/**
+ * Network: read the feed and the CAP file of each candidate alert, 8 at a time (at most `max`).
+ * Throws when most files could not be read, so a bad hour never overwrites good data with "none".
+ */
+export async function fetchWarnings(max = 60): Promise<{ items: WeatherWarning[]; cancelled: Set<string> }> {
   const feed = await fetch(SACHET_FEED, { headers: UA, signal: AbortSignal.timeout(20_000) });
   if (!feed.ok) throw new Error(`SACHET feed HTTP ${feed.status}`);
   const links = parseWarningLinks(await feed.text()).slice(0, max);
-  const out: WeatherWarning[] = [];
+  const items: WeatherWarning[] = [];
+  const cancelled = new Set<string>();
+  let failed = 0;
   for (let i = 0; i < links.length; i += 8) {
     const batch = await Promise.all(
       links.slice(i, i + 8).map(async ({ url }) => {
         try {
           const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(10_000) });
-          return res.ok ? parseWarningCap(await res.text(), url) : null;
+          if (!res.ok) { failed++; return null; }
+          const xml = await res.text();
+          for (const id of cancelledIds(xml)) cancelled.add(id);
+          return parseWarningCap(xml, url);
         } catch {
+          failed++;
           return null;
         }
       }),
     );
-    for (const w of batch) if (w) out.push(w);
+    for (const w of batch) if (w) items.push(w);
   }
-  return out;
+  if (links.length > 0 && failed > links.length / 2) throw new Error(`could not read ${failed} of ${links.length} SACHET alerts`);
+  return { items, cancelled };
 }

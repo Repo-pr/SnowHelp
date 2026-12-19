@@ -10,9 +10,9 @@ export function SpeakButton({ url, label, lang }: { url: string; label: string; 
     try {
       const a = await play(url);
       setState('playing');
-      a.onended = () => setState('idle');
-    } catch {
-      setState('error');
+      a.onended = () => { stop(); setState('idle'); };
+    } catch (e) {
+      setState((e as Error).message === 'stopped' ? 'idle' : 'error');
     }
   };
   return (
