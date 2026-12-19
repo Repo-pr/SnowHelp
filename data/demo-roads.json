@@ -1,8 +1,9 @@
 {
-  "_about": "DEMO DATA. Hand-entered road-status scenarios for the hackathon demo. These are NOT official road reports and must never be shown without a 'demo data' label. No machine-readable official district road report was found (see docs/SOURCES.md). Ganderbal is deliberately left out to show how SnowHelp answers 'unknown' when there is no road report.",
+  "_about": "DEMO DATA. Hand-entered road-status scenarios for the hackathon demo. These are NOT official road reports and must never be shown without a 'demo data' label. No machine-readable official district road report was found (see docs/SOURCES.md). A district with no entry here gets verdict 'unknown' with the reason, because SnowHelp never guesses road status.",
   "demo_data": true,
   "source": "demo data: hand-entered scenario, not an official report",
   "entered_at": "2026-12-17T15:00:00+05:30",
+  "entered_at_update": "2026-12-19T21:00:00+05:30: added Ganderbal, Mangan and Gangtok scenarios",
   "reports": [
     {
       "district": "lahaul-spiti",
@@ -34,10 +35,32 @@
       ]
     },
     {
+      "district": "ganderbal",
+      "roads": [
+        { "name": "Srinagar-Sonamarg (NH-1)", "status": "caution", "reason": "snow on road beyond Gund, chains advised" },
+        { "name": "Sonamarg-Zoji La-Drass (NH-1)", "status": "closed", "reason": "snowfall" }
+      ]
+    },
+    {
       "district": "leh",
       "roads": [
         { "name": "Leh-Khardung La", "status": "caution", "reason": "icy stretches, chains required" },
         { "name": "Leh-Karu (NH-3)", "status": "open", "reason": null }
+      ]
+    },
+    {
+      "district": "mangan",
+      "roads": [
+        { "name": "Gangtok-Mangan-Chungthang (North Sikkim Highway)", "status": "open", "reason": null },
+        { "name": "Chungthang-Lachung", "status": "caution", "reason": "black ice after dark" },
+        { "name": "Lachung-Yumthang-Zero Point", "status": "closed", "reason": "snowfall" }
+      ]
+    },
+    {
+      "district": "gangtok",
+      "roads": [
+        { "name": "Gangtok-Tsomgo Lake (JN Marg)", "status": "caution", "reason": "snow above 12th Mile, 4x4 advised" },
+        { "name": "Tsomgo Lake-Nathu La", "status": "closed", "reason": "snowfall" }
       ]
     }
   ]

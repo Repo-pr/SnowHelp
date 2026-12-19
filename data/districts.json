@@ -87,6 +87,36 @@
       "alert_names": [
         "Leh"
       ]
+    },
+    {
+      "slug": "mangan",
+      "name": "Mangan (North Sikkim)",
+      "state": "Sikkim",
+      "dgre_name": "Mangan",
+      "ref_point": {
+        "name": "Lachung",
+        "lat": 27.6894,
+        "lon": 88.7461
+      },
+      "alert_names": [
+        "Mangan",
+        "North Sikkim"
+      ]
+    },
+    {
+      "slug": "gangtok",
+      "name": "Gangtok",
+      "state": "Sikkim",
+      "dgre_name": "Gangtok",
+      "ref_point": {
+        "name": "Tsomgo (Changu) Lake",
+        "lat": 27.3742,
+        "lon": 88.7637
+      },
+      "alert_names": [
+        "Gangtok",
+        "East Sikkim"
+      ]
     }
   ]
 }

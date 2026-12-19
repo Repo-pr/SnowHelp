@@ -159,6 +159,10 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - **One accent colour** (#0b4fb3) for every interactive element; emergency red only for 112 and SOS; one typeface (system UI). Darker text and borders for glare; 48 px minimum tap targets; visible focus rings; planner heading renamed "When should I leave?". *(done)*
 - Checked with axe-core on every screen (390 px phone): no findings; before phase 7 every screen had contrast failures. Tests: 70 frontend (6 new), 125 backend. Rules in `docs/DESIGN.md`; phone test docs updated to the new navigation.
 
+### 2026-12-19: Ganderbal roads and Sikkim
+- **Ganderbal** had no demo road scenario (left out on purpose to show `unknown`), so its verdict was always unknown. At his request it now has a labelled demo scenario (Srinagar-Sonamarg caution, Zoji La closed). Avalanche data for it was already live.
+- **Sikkim added:** Mangan (North Sikkim; forecast point Lachung) and Gangtok (forecast point Tsomgo Lake). DGRE prints both in its bulletin table under "(E) Sikkim" (`dgre_name` Mangan, Gangtok); SACHET names Mangan / North Sikkim and Gangtok / East Sikkim. Labelled demo road scenarios, two routes (Gangtok to Nathu La, NH 310; Gangtok to Lachung, North Sikkim Highway). Emergency numbers already had Sikkim. TRAI has a Sikkim drive test (NH 310 to Nathu La) not yet copied into `coverage-gaps.json`, so the dead-zone card says not tested. Now 8 districts.
+
 ## Decisions log
 
 - 2026-12-17: MIT licence for our own code (owner may change before submission).

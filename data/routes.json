@@ -65,6 +65,25 @@
         "Dehradun",
         "Tehri Garhwal"
       ]
+    },
+    {
+      "id": "gangtok-nathula",
+      "name": "Gangtok to Tsomgo Lake and Nathu La",
+      "highway": "NH 310 (Jawaharlal Nehru Marg)",
+      "districts": [
+        "gangtok"
+      ],
+      "not_covered": []
+    },
+    {
+      "id": "gangtok-lachung",
+      "name": "Gangtok to Lachung and Yumthang (North Sikkim)",
+      "highway": "North Sikkim Highway (NH 310A)",
+      "districts": [
+        "gangtok",
+        "mangan"
+      ],
+      "not_covered": []
     }
   ]
 }

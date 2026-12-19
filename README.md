@@ -1,6 +1,6 @@
 # SnowHelp
 
-A winter safety web app for people travelling hill roads in India. It covers six districts: Lahaul-Spiti and Shimla (Himachal Pradesh), Uttarkashi and Chamoli (Uttarakhand), Ganderbal (Jammu & Kashmir) and Leh (Ladakh). Sikkim is not covered yet.
+A winter safety web app for people travelling hill roads in India. It covers eight districts: Lahaul-Spiti and Shimla (Himachal Pradesh), Uttarkashi and Chamoli (Uttarakhand), Ganderbal (Jammu & Kashmir), Leh (Ladakh), and Mangan (North Sikkim) and Gangtok (Sikkim).
 
 > **SnowHelp is not a replacement for emergency services. In an emergency call 112.**
 
