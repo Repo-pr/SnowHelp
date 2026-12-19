@@ -136,6 +136,26 @@ Lists the districts SnowHelp covers, for the district picker. Cached for 5 minut
 
 ---
 
+### `GET /api/overview` (added 20 Dec 2026): the home screen's bulletin
+
+Built from the same stored records as `/api/status` for every district, so it adds no source and invents nothing. Served by the GetStatus function. The app saves the last copy for offline use.
+
+```json
+{
+  "as_of": "2026-12-20T02:00:00.000Z",
+  "districts": [{ "slug": "leh", "name": "Leh", "state": "Ladakh", "verdict": "unknown", "headline": "…", "avalanche_level": 2, "avalanche_label": "yellow", "warnings": 0 }],
+  "avalanche_bulletin": { "issued_at": "…", "bulletin_id": "…", "url": "…", "source": "DGRE" },
+  "elevated_avalanche": [{ "name": "Leh", "level": 2, "label": "yellow" }],
+  "warnings": [{ "district": "Chamoli", "event": "Cold Wave", "headline": "…", "sender": "IMD …", "severity": "Moderate", "expires": "…", "url": "…" }],
+  "demo_roads": true
+}
+```
+
+- `avalanche_bulletin` is the newest DGRE bulletin seen across districts, or `null`.
+- `elevated_avalanche` lists districts at danger level 2 or higher.
+- `warnings`: up to 8 official weather warnings in force, the same headline only once, soonest to expire first.
+- `demo_roads` is `true` when any district's roads are labelled demo data.
+
 ### `GET /api/departure` (added 17 Dec 2026, parameters changed in Phase 2)
 
 "If I leave at X and the drive takes N minutes, will the road still be open when I arrive?" Feature 2.

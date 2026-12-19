@@ -260,6 +260,7 @@ Fixed before deploy:
 - He preferred the earlier look: c76f456 reverted (6b35ffc). New Apple HIG-based layer at the end of styles.css (grouped grey page, white groups, white large-title nav bar, iOS segmented control and tab bar, increased-contrast system colours, -apple-system then Inter). Original 🆘 restored on home path, tab bar, walkthrough. Images: project files snowhelp-phase7/apple-*.png.
 
 ### 2026-12-20 01:30 IST: starting point and real drive time (his ask)
+- 20 Dec: design back to the 0e0aec0 look (owner's choice). Home keeps the three paths and adds: Your destination (saved verdict), Official bulletin (DGRE avalanche bulletin + SACHET weather warnings from new GET /api/overview), All districts with verdict chips, Before you go checklist (ticks saved on the phone, `snowhelp:checklist`), quick links. Bottom bar now shows on home too, Home highlighted.
 - New `geo` Lambda (13th): GET /api/places (Places Geocode, IND) and GET /api/route (Routes CalculateRoutes, Car, DepartNow). IAM geo-routes:CalculateRoutes, geo-places:Geocode on provider/default. Rate limit 120/h/network.
 - TripPlanner: Starting from (Use my location, or search a town), drive time card ("About 8 h 32 min · 427 km by road"), drive time feeds the planner (rounded to 15 min, manual override kept), "Best time to leave" card = earliest run of best verdict + confidence (says weather and daylight only when roads are unknown).
 - Not seen live yet: Routes and Geocode only run on AWS; check after deploy.

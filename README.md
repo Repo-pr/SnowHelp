@@ -28,7 +28,7 @@ Honest status as of 19 Dec 2026. **Working** means confirmed on a real phone. **
 | SOS beacon (screen, flashlight, sound) | Built, not yet confirmed | Flashlight depends on the phone |
 | Survival tools: CO safety timer (a reminder, not a gas detector), fuel, cold risk, avalanche timer, guide in Hindi | Built, not yet confirmed | Work offline |
 | Emergency numbers and spot words | Built, not yet confirmed | Work offline |
-| Home screen with three paths, walkthrough, Hindi on emergency screens | Built, not yet confirmed | Automated accessibility scan (axe) finds no issues |
+| Home screen with three paths, official bulletin, all districts, checklist, walkthrough, Hindi on emergency screens | Built, not yet confirmed | Automated accessibility scan (axe) finds no issues |
 | Route alerts by email | Built, not yet confirmed | Email only; SMS is blocked on this AWS account |
 | Crowd reports | Experimental | Marked Unverified, never changes the verdict |
 | Phone to phone over a hotspot (WebRTC) | Experimental | Needs one phone's hotspot; no internet needed after that |

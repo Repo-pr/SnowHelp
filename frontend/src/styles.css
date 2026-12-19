@@ -886,3 +886,41 @@ main > * { animation: rise 0.32s var(--ease) both; }
 .best-label { font-size: 0.8rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
 .best-when { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
 .best-time .btn { justify-self: start; width: auto; margin-top: 6px; }
+
+/* ---------- Home: destination, official bulletin, all districts, checklist (20 Dec) ---------- */
+.hcard { background: #fff; border-radius: var(--r-lg, 16px); padding: 14px 16px; margin-top: 16px; }
+.hcard-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.05rem; font-weight: 700; }
+.hcard-title svg { color: var(--accent); flex: none; }
+.hcard-count { margin-left: auto; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.hcard-empty { margin: 0; color: var(--muted); }
+.hcard-foot { margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); }
+.dest-row, .all-row, .check-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0;
+  padding: 10px 0; font: inherit; color: inherit; cursor: pointer;
+}
+.dest-text, .all-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dest-name, .all-name { font-weight: 700; font-size: 1.05rem; }
+.dest-sub { color: var(--text); }
+.dest-time, .all-sub { color: var(--muted); font-size: 0.88rem; }
+.all-list, .check-list { list-style: none; margin: 0; padding: 0; }
+.all-list li + li, .check-list li + li { border-top: 1px solid var(--line); }
+.all-row:disabled { cursor: default; }
+.home .chip { flex: none; min-width: 76px; text-align: center; }
+.chip-unknown { background: #ececf0; color: #3a3a3e; }
+.news-item { display: flex; gap: 10px; padding: 8px 0; }
+.news-item + .news-item { border-top: 1px solid var(--line); }
+.news-icon { flex: none; margin-top: 2px; color: var(--muted); }
+.news-warn { color: #b25000; }
+.news-head { margin: 0 0 2px; font-weight: 700; }
+.news-sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.news-sub a { white-space: nowrap; }
+.news-sub a svg { vertical-align: -0.1em; }
+.check-row svg { flex: none; color: var(--muted); }
+.check-row.done svg { color: var(--open); }
+.check-row.done span { color: var(--muted); text-decoration: line-through; }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 8px; }
+.quick-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 84px; padding: 14px;
+  background: #fff; border: 0; border-radius: var(--r-lg, 16px); font: inherit; font-weight: 600; color: var(--text); text-align: left; cursor: pointer;
+}
+.quick-btn svg { color: var(--accent); }

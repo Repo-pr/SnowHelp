@@ -9,7 +9,7 @@ const noop = () => {};
 
 describe('Home screen', () => {
   it('offers exactly the three paths, stranded last', () => {
-    const html = renderToString(<HomeScreen onGo={noop} tripActive={false} sosActive={false} onNumbers={noop} onWalkthrough={noop} />);
+    const html = renderToString(<HomeScreen onGo={noop} tripActive={false} sosActive={false} onNumbers={noop} onWalkthrough={noop} onSurvive={noop} slug={null} onPick={noop} />);
     const titles = [...html.matchAll(/class="path-title">(.*?)<\/span>/g)].map((m) => m[1]);
     expect(titles[0]).toBe('Plan my trip');
     expect(titles[1]).toBe('I’m travelling now');
@@ -17,14 +17,29 @@ describe('Home screen', () => {
     expect(html.match(/class="path[ "]/g)).toHaveLength(3);
   });
   it('says when a trip or an SOS is already running', () => {
-    const html = renderToString(<HomeScreen onGo={noop} tripActive sosActive onNumbers={noop} onWalkthrough={noop} />);
+    const html = renderToString(<HomeScreen onGo={noop} tripActive sosActive onNumbers={noop} onWalkthrough={noop} onSurvive={noop} slug={null} onPick={noop} />);
     expect(html).toContain('Your trip timer is running');
     expect(html).toContain('Your SOS is open');
   });
   it('labels the stranded path in Hindi too, marked as Hindi', () => {
-    const html = renderToString(<HomeScreen onGo={noop} tripActive={false} sosActive={false} onNumbers={noop} onWalkthrough={noop} />);
+    const html = renderToString(<HomeScreen onGo={noop} tripActive={false} sosActive={false} onNumbers={noop} onWalkthrough={noop} onSurvive={noop} slug={null} onPick={noop} />);
     expect(html).toContain('lang="hi"');
     expect(html).toContain('मुझे मदद चाहिए');
+  });
+});
+
+describe('Home screen content', () => {
+  it('keeps the paths first, then destination, bulletin, checklist and quick links', () => {
+    const html = renderToString(<HomeScreen onGo={noop} tripActive={false} sosActive={false} onNumbers={noop} onWalkthrough={noop} onSurvive={noop} slug={null} onPick={noop} />);
+    const order = ['class="paths"', 'Your destination', 'Official bulletin', 'Before you go', 'Emergency numbers'].map((t) => html.indexOf(t));
+    expect(order.every((n) => n >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html).toContain('Loading the latest official alerts');
+  });
+  it('lists the winter checklist with a count', () => {
+    const html = renderToString(<HomeScreen onGo={noop} tripActive={false} sosActive={false} onNumbers={noop} onWalkthrough={noop} onSurvive={noop} slug={null} onPick={noop} />);
+    expect(html.replace(/<!-- -->/g, '')).toContain('0 of 8');
+    expect(html.match(/class="check-row /g)).toHaveLength(8);
   });
 });
 

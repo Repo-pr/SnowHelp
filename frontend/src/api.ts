@@ -1,4 +1,4 @@
-import type { ContactState, Departure, DistrictSummary, Status, Trip } from './types';
+import type { ContactState, Departure, DistrictSummary, Overview, Status, Trip } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
@@ -46,6 +46,27 @@ export async function fetchStatus(slug: string): Promise<{ status: Status; saved
     if (saved) return { status: saved.data, savedAt: saved.savedAt, offline: true };
     throw err;
   }
+}
+
+const OVERVIEW_KEY = 'snowhelp:overview';
+
+/** Home bulletin. On failure, the last saved copy is returned with `offline: true`. */
+export async function fetchOverview(): Promise<{ overview: Overview; savedAt: string; offline: boolean }> {
+  try {
+    const overview = await getJson<Overview>('/api/overview');
+    save(OVERVIEW_KEY, overview);
+    return { overview, savedAt: new Date().toISOString(), offline: false };
+  } catch (err) {
+    const saved = load<Overview>(OVERVIEW_KEY);
+    if (saved) return { overview: saved.data, savedAt: saved.savedAt, offline: true };
+    throw err;
+  }
+}
+
+/** The last saved status for a district, without a network call. */
+export function savedStatus(slug: string): { status: Status; savedAt: string } | null {
+  const s = load<Status>(SAVED_PREFIX + slug);
+  return s ? { status: s.data, savedAt: s.savedAt } : null;
 }
 
 export async function fetchDistricts(): Promise<DistrictSummary[]> {

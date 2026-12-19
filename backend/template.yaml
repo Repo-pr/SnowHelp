@@ -176,6 +176,12 @@ Resources:
             ApiId: !Ref SnowHelpApi
             Path: /api/status
             Method: GET
+        Overview:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowHelpApi
+            Path: /api/overview
+            Method: GET
     Metadata:
       BuildMethod: esbuild
       BuildProperties:

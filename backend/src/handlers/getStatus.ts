@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
-import { findDistrict } from '../lib/districts';
+import { DISTRICTS, findDistrict } from '../lib/districts';
+import { overviewOf } from '../lib/overview';
 import { json } from '../lib/http';
 import { listReports } from '../lib/communityStore';
 import { SHOW_HOURS, summarise } from '../lib/reports';
@@ -9,6 +10,12 @@ import { isValidDate, isValidSlug, todayIst } from '../lib/time';
 
 /** GET /api/status?district=<slug>&date=<YYYY-MM-DD>. See docs/API.md */
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+  if (event.routeKey === 'GET /api/overview') {
+    // Home screen bulletin: every district's verdict and the official alerts in force, in one call
+    const date = todayIst();
+    const statuses = await Promise.all(DISTRICTS.map(async (d) => ({ ...buildStatus(d, date, await loadDistrict(d.slug)), slug: d.slug })));
+    return json(200, overviewOf(statuses, new Date().toISOString()));
+  }
   const slug = event.queryStringParameters?.district?.trim().toLowerCase();
   const date = event.queryStringParameters?.date ?? todayIst();
 

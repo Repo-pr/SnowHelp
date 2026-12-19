@@ -4,12 +4,12 @@ SnowHelp has to work for a stranger who opens it once, outdoors, in glare, with 
 
 ## Structure
 
-- **Home screen, three paths only:** Plan my trip · I’m travelling now · I’m stranded. Everything else sits under one of them.
+- **Home screen, three paths first:** Plan my trip · I’m travelling now · I’m stranded. Below them: your destination's saved verdict, the official bulletin (DGRE avalanche bulletin and weather warnings, each with its source), all districts at a glance, a Before you go checklist and quick links.
   - Plan my trip: district verdict, departure check, dead-zone warning, traveller reports, route email alerts.
   - I’m travelling now: trip timer (check in / I’m safe), plus a link to the stay-safe tools.
   - I’m stranded: Send SOS · Stay safe (survival guide, fuel and CO timers, cold risk, avalanche timer) · Numbers. Phone to phone and Bluetooth hang off Send SOS.
 - **I’m stranded is last** on the home screen so it sits nearest the thumb, and it is the only red card.
-- **Sub-screens** have a "‹ Home" button at the top and a bottom bar (Home, Plan, Travelling, Stranded) within thumb reach. The phone’s Back button returns to the home screen instead of leaving the app.
+- **Every screen, home included,** has the bottom bar (Home, Plan, Travelling, Stranded) within thumb reach, with the current screen highlighted. Sub-screens also have a "‹ Home" button at the top. The phone’s Back button returns to the home screen instead of leaving the app.
 - If an SOS is open or a trip is running, SnowHelp opens straight on that screen, not on the home screen, and the walkthrough never shows.
 
 ## Colour

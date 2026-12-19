@@ -184,6 +184,9 @@ export default function App() {
           sosActive={!!loadCurrent()}
           onNumbers={() => go('stranded', 'numbers')}
           onWalkthrough={() => setTour(true)}
+          onSurvive={() => go('stranded', 'survive')}
+          slug={slug}
+          onPick={(s) => { choose(s); go('plan'); }}
         />
       ) : (
       <>
@@ -341,14 +344,12 @@ export default function App() {
       </>
       )}
 
-      {view !== 'home' && (
-        <nav className="bottom-bar" aria-label="Main">
-          <button onClick={goHome}><House size={22} aria-hidden="true" />Home</button>
-          <button className={view === 'plan' ? 'on' : ''} aria-current={view === 'plan' ? 'page' : undefined} onClick={() => setNav({ view: 'plan', sub: 'sos' })}><Map size={22} aria-hidden="true" />Plan</button>
-          <button className={view === 'travel' ? 'on' : ''} aria-current={view === 'travel' ? 'page' : undefined} onClick={() => setNav({ view: 'travel', sub: 'sos' })}><Car size={22} aria-hidden="true" />Travelling</button>
-          <button className={`bb-sos ${view === 'stranded' ? 'on' : ''}`} aria-current={view === 'stranded' ? 'page' : undefined} onClick={() => setNav({ view: 'stranded', sub: 'sos' })}><span className="bb-emoji" aria-hidden="true">🆘</span>Stranded</button>
-        </nav>
-      )}
+      <nav className="bottom-bar" aria-label="Main">
+        <button className={view === 'home' ? 'on' : ''} aria-current={view === 'home' ? 'page' : undefined} onClick={() => { if (view !== 'home') goHome(); }}><House size={22} aria-hidden="true" />Home</button>
+        <button className={view === 'plan' ? 'on' : ''} aria-current={view === 'plan' ? 'page' : undefined} onClick={() => setNav({ view: 'plan', sub: 'sos' })}><Map size={22} aria-hidden="true" />Plan</button>
+        <button className={view === 'travel' ? 'on' : ''} aria-current={view === 'travel' ? 'page' : undefined} onClick={() => setNav({ view: 'travel', sub: 'sos' })}><Car size={22} aria-hidden="true" />Travelling</button>
+        <button className={`bb-sos ${view === 'stranded' ? 'on' : ''}`} aria-current={view === 'stranded' ? 'page' : undefined} onClick={() => setNav({ view: 'stranded', sub: 'sos' })}><span className="bb-emoji" aria-hidden="true">🆘</span>Stranded</button>
+      </nav>
       {tour && <Walkthrough onDone={() => setTour(false)} />}
       </>
       )}
