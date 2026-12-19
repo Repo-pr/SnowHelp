@@ -2,11 +2,12 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import type { AvalancheReading, ForecastSeries, RoadReport } from '../sources/types';
 import type { WarningsRecord } from '../sources/sachetWarnings';
+import type { NearbyRecord } from '../sources/nearby';
 
 /**
  * DynamoDB access. Table DistrictStatus:
  *   district (partition key) = slug, e.g. "lahaul-spiti"
- *   record   (sort key)      = "avalanche#<issue date>" | "roads#<date|demo>" | "forecast#latest" | "warnings#current"
+ *   record   (sort key)      = "avalanche#<issue date>" | "roads#<date|demo>" | "forecast#latest" | "warnings#current" | "nearby#current"
  * Every item carries its source and a timestamp. Items with expires_at are
  * removed automatically by DynamoDB TTL.
  */
@@ -24,10 +25,11 @@ export interface DistrictRecords {
   roads: RoadReport[];
   forecast: ForecastSeries | null;
   warnings?: WarningsRecord | null;
+  nearby?: NearbyRecord | null;
 }
 
 export async function loadDistrict(slug: string): Promise<DistrictRecords> {
-  const out: DistrictRecords = { avalanche: [], roads: [], forecast: null, warnings: null };
+  const out: DistrictRecords = { avalanche: [], roads: [], forecast: null, warnings: null, nearby: null };
   let startKey: Record<string, unknown> | undefined;
   do {
     const res = await db.send(
@@ -44,6 +46,7 @@ export async function loadDistrict(slug: string): Promise<DistrictRecords> {
       else if (rec.startsWith('roads#')) out.roads.push(item.data as RoadReport);
       else if (rec === 'forecast#latest') out.forecast = item.data as ForecastSeries;
       else if (rec === 'warnings#current') out.warnings = item.data as WarningsRecord;
+      else if (rec === 'nearby#current') out.nearby = item.data as NearbyRecord;
     }
     startKey = res.LastEvaluatedKey;
   } while (startKey);
@@ -101,4 +104,20 @@ export async function saveWarnings(slug: string, rec: WarningsRecord) {
       Item: { district: slug, record: 'warnings#current', data: rec, expires_at: epoch(rec.fetched_at) + 36 * 60 * 60 },
     }),
   );
+}
+
+/** Nearest help for one district; refreshed weekly, kept 30 days if the refresh stops. */
+export async function saveNearby(slug: string, rec: NearbyRecord) {
+  await db.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: { district: slug, record: 'nearby#current', data: rec, expires_at: epoch(rec.fetched_at) + 30 * DAY_S },
+    }),
+  );
+}
+
+/** When the stored nearby list was fetched, or null if there is none */
+export async function nearbyFetchedAt(slug: string): Promise<string | null> {
+  const res = await db.send(new GetCommand({ TableName: TABLE, Key: { district: slug, record: 'nearby#current' } }));
+  return (res.Item?.data as NearbyRecord | undefined)?.fetched_at ?? null;
 }

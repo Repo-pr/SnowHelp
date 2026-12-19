@@ -22,6 +22,7 @@ flowchart TB
       reports["reports<br/>crowd reports"]
       watch["watch<br/>route alert sign-up"]
       awsinfo["awsInfo<br/>live AWS proof"]
+      speak["speak<br/>read aloud"]
       ingest["ingest"]
       checktrips["checkTrips"]
       checkwatches["checkWatches"]
@@ -37,10 +38,12 @@ flowchart TB
     eb["Amazon EventBridge rules<br/>every 1 h, 5 min, 15 min"]
     sns["Amazon SNS topic<br/>snowhelp-trip-alerts, email"]
     logs["Amazon CloudWatch Logs<br/>one log group per function"]
+    polly["Amazon Polly<br/>voice Kajal, Hindi and English"]
+    places["Amazon Location Places<br/>hospitals, police, fuel"]
   end
 
   subgraph outside["Official and open data, read by ingest"]
-    sachet["NDMA SACHET<br/>DGRE avalanche alerts"]
+    sachet["NDMA SACHET<br/>DGRE avalanche alerts,<br/>IMD and state weather warnings"]
     dgre["DGRE bulletin PDF"]
     meteo["Open-Meteo<br/>snow, wind, pressure"]
   end
@@ -50,7 +53,11 @@ flowchart TB
   user -->|HTTPS| api
   helper -->|relays SOS| api
 
-  api --> status & departure & districts & trips & distress & reports & watch & awsinfo
+  api --> status & departure & districts & trips & distress & reports & watch & awsinfo & speak
+  speak --> polly
+  speak --> tStatus
+  ingest -->|weekly| places
+  user -->|satellite picture| nasa["NASA GIBS<br/>MODIS snow cover"]
 
   status --> tStatus
   status --> tCommunity

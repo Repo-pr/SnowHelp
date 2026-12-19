@@ -106,6 +106,8 @@ Returns the travel verdict for one district on one date. How the verdict is deci
 - `sender` is the alert's own sender name, so a warning is only credited to IMD when the alert says IMD.
 - The stored record expires 36 hours after the last read, so an ingest that stops can't leave old warnings showing.
 
+**Additive field `nearby`** (added 19 Dec 2026): `{ fetched_at, source, radius_km, from, places: [{ kind: "hospital"|"police"|"fuel", name, lat, lon, distance_km, address, phone }] }`, or `null` before the first look-up. From Amazon Location Places, refreshed weekly per district; `distance_km` is straight-line from the district's forecast point (`from`). `phone` and `address` are `null` when the provider has none.
+
 **Errors** (body: `{ "error": "<plain-language message>" }`)
 
 | Status | When |
@@ -298,6 +300,12 @@ Used by the app's "How this runs on AWS" page (footer link, or `#aws` on the app
 ```
 
 If DynamoDB can't be read, `dynamodb` is `{ "ok": false, "table": "…", "error": "Could not read DynamoDB just now." }` and the status is still 200. The same request ids are logged as one JSON line (`"msg":"aws-info"`), so the request can be found in CloudWatch Logs.
+
+### `GET /api/speak` (added 19 Dec 2026): read aloud with Amazon Polly
+
+- `?what=guide&id=<topic>&lang=en|hi`: a survival guide topic (`car`, `co`, `hypothermia`, `frostbite`), the same words the app shows. `Cache-Control: max-age=604800`; the app's service worker keeps it for offline use.
+- `?what=verdict&district=<slug>&lang=en|hi`: the district's current verdict and headline (Hindi: a fixed sentence per verdict, since headlines are English). `Cache-Control: max-age=300`, never served from the app's cache.
+- Response: `audio/mpeg` (MP3), voice Kajal (neural, bilingual). Only these texts can be spoken; anything else is 400 (`what` or `lang` missing) or 404 (unknown topic or district).
 
 ### Limits and errors (all endpoints)
 

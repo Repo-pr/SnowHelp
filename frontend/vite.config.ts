@@ -57,6 +57,21 @@ export default defineConfig({
             handler: 'NetworkOnly',
           },
           {
+            // Read-aloud audio (Amazon Polly): a guide topic never changes, so keep it once played
+            urlPattern: ({ url }) => url.pathname === '/api/speak' && url.searchParams.get('what') === 'guide',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'snowhelp-voice',
+              expiration: { maxEntries: 40, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // The spoken verdict changes with the data: never from a saved copy
+            urlPattern: ({ url }) => url.pathname === '/api/speak',
+            handler: 'NetworkOnly',
+          },
+          {
             // API: try the network first, fall back to the last saved answer when offline
             urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
             handler: 'NetworkFirst',

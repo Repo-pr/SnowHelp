@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { SpeakButton } from './SpeakButton';
+import { saveForOffline, speakUrl } from '../lib/voice';
 import { AvalancheTimer } from './AvalancheTimer';
 import { CoTimer } from './CoTimer';
 import { ColdRisk } from './ColdRisk';
@@ -182,12 +184,14 @@ function SurvivalGuide() {
         <button className={hi ? 'on' : ''} onClick={() => setLang('hi')} lang="hi">हिंदी</button>
       </div>
       <p className="small"><strong>{ui.general}</strong> {ui.tap}</p>
+      <SaveVoice lang={lang} />
       {GUIDE.map((t) => (
         <details className="guide" key={t.id}>
           <summary>
             <span className="guide-title">{hi ? t.titleHi : t.title}</span>
             <span className="guide-gist">{hi ? t.gistHi : t.gist}</span>
           </summary>
+          <SpeakButton url={speakUrl({ what: 'guide', id: t.id, lang })} label={hi ? 'सुनें' : 'Listen'} lang={lang} />
           {t.blocks.map((b) => (
             <div key={b.heading} className="guide-block">
               <h3>{hi ? b.headingHi : b.heading}</h3>
@@ -228,3 +232,25 @@ function SurvivalGuide() {
 
 const shortName = (id: string) =>
   ({ nws: 'NWS', cdcStorm: 'CDC', cdcCo: 'CDC', niosh: 'CDC NIOSH', cdcCold: 'CDC', ndma: 'NDMA' })[id] ?? id;
+
+/** Download the spoken guide (Amazon Polly) once, so it plays with no signal */
+function SaveVoice({ lang }: { lang: 'en' | 'hi' }) {
+  const [state, setState] = useState<'idle' | 'saving' | string>('idle');
+  const hi = lang === 'hi';
+  return (
+    <p className="small">
+      <button
+        className="btn btn-small btn-ghost"
+        disabled={state === 'saving' || !navigator.onLine}
+        onClick={async () => {
+          setState('saving');
+          const n = await saveForOffline(GUIDE.map((t) => t.id), lang);
+          setState(hi ? `${GUIDE.length} में से ${n} आवाज़ें सेव हुईं` : `Saved ${n} of ${GUIDE.length} spoken topics on this phone`);
+        }}
+      >
+        {state === 'saving' ? '⏳…' : hi ? '🔊 आवाज़ ऑफ़लाइन के लिए सेव करें' : '🔊 Save the spoken guide for offline'}
+      </button>{' '}
+      {state !== 'idle' && state !== 'saving' && <span>{state}</span>}
+    </p>
+  );
+}

@@ -71,6 +71,28 @@ export interface Status {
   ref_point?: { name: string; lat: number; lon: number };
   /** optional, additive (19 Dec): official weather warnings via NDMA SACHET; null before the first read */
   weather_warnings?: WeatherWarnings | null;
+  /** optional, additive (19 Dec): nearest hospitals, police and fuel from Amazon Location Places; null before the first fetch */
+  nearby?: Nearby | null;
+}
+
+export type HelpKind = 'hospital' | 'police' | 'fuel';
+
+export interface HelpPlace {
+  kind: HelpKind;
+  name: string;
+  lat: number;
+  lon: number;
+  distance_km: number;
+  address: string | null;
+  phone: string | null;
+}
+
+export interface Nearby {
+  fetched_at: string;
+  source: string;
+  radius_km: number;
+  from: string;
+  places: HelpPlace[];
 }
 
 export interface WeatherWarning {

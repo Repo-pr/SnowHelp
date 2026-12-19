@@ -1,0 +1,71 @@
+import type { HelpKind, Nearby } from '../types';
+import { lastFix, mapsLink } from '../lib/distress';
+import { kmBetween } from '../lib/geo';
+import { Bi } from './Bi';
+
+const KIND: Record<HelpKind, { icon: string; en: string; hi: string }> = {
+  hospital: { icon: '🏥', en: 'Hospitals', hi: 'अस्पताल' },
+  police: { icon: '🚓', en: 'Police', hi: 'पुलिस' },
+  fuel: { icon: '⛽', en: 'Fuel', hi: 'पेट्रोल पंप' },
+};
+
+const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
+
+/**
+ * Nearest help for the chosen district, from Amazon Location Places, saved on the phone with
+ * the district's status so it still shows with no signal. Distances are from your last GPS fix
+ * when SnowHelp has one, otherwise from the district's reference point.
+ */
+export function NearbyHelp({ data, district }: { data: Nearby | null | undefined; district: string | null }) {
+  if (data === undefined) return null; // older backend
+  const fix = lastFix();
+  const from = fix ? { lat: fix.lat, lon: fix.lon } : null;
+  return (
+    <section className="card nearby" aria-labelledby="nearby-title">
+      <div className="section">
+        <h2 id="nearby-title"><Bi en="Nearest help" hi="सबसे पास मदद" inline /></h2>
+        {!district ? (
+          <p className="small">Choose your district in Plan my trip and SnowHelp saves the nearest hospitals, police and fuel on this phone.</p>
+        ) : data === null ? (
+          <p className="small">Not looked up yet for {district}. SnowHelp checks once a week.</p>
+        ) : data.places.length === 0 ? (
+          <p className="small">Amazon Location found no hospital, police station or fuel within {data.radius_km} km of {data.from}. Call 112.</p>
+        ) : (
+          (Object.keys(KIND) as HelpKind[]).map((k) => {
+            const list = data.places.filter((p) => p.kind === k).slice(0, 3);
+            return (
+              <div className="help-group" key={k}>
+                <h3><span aria-hidden="true">{KIND[k].icon} </span><Bi en={KIND[k].en} hi={KIND[k].hi} inline /></h3>
+                {list.length === 0 ? (
+                  <p className="small muted">None found within {data.radius_km} km of {data.from}.</p>
+                ) : (
+                  <ul className="help-list">
+                    {list.map((p) => {
+                      const km = from ? kmBetween(from, p) : p.distance_km;
+                      return (
+                        <li key={`${p.name}-${p.lat}`}>
+                          <div className="help-name"><strong>{p.name}</strong> <span className="muted small">{km.toFixed(km < 10 ? 1 : 0)} km {from ? 'from you' : `from ${data.from}`}</span></div>
+                          {p.address && <div className="small muted">{p.address}</div>}
+                          <div className="row-links">
+                            {p.phone && <a className="btn btn-small" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>📞 Call</a>}
+                            <a className="btn btn-small btn-ghost" href={mapsLink(p.lat, p.lon)} target="_blank" rel="noreferrer">Map</a>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })
+        )}
+        {data && (
+          <p className="source">
+            Source: {data.source}, looked up {when(data.fetched_at)}. Distances are straight-line; by road it is further.
+            Places can be closed or listed wrongly, so call first if you can. In an emergency call 112.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}

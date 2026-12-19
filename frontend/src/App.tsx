@@ -26,6 +26,9 @@ import { Walkthrough, walkthroughSeen } from './components/Walkthrough';
 import { Bi } from './components/Bi';
 import { WeatherWarnings } from './components/WeatherWarnings';
 import { SnowFromSpace } from './components/SnowFromSpace';
+import { NearbyHelp } from './components/NearbyHelp';
+import { SpeakButton } from './components/SpeakButton';
+import { speakUrl } from './lib/voice';
 
 type View = 'home' | 'plan' | 'travel' | 'stranded';
 type Sub = 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble';
@@ -233,6 +236,7 @@ export default function App() {
         </main>
       ) : view === 'stranded' ? (
         <main className="trip-wrap">
+          <NearbyHelp data={load.state === 'ready' ? load.status.nearby : slug ? undefined : null} district={load.state === 'ready' ? load.status.district : null} />
           <NumbersScreen />
         </main>
       ) : view === 'travel' ? (
@@ -274,7 +278,14 @@ export default function App() {
             onRefresh={() => refresh(slug)}
           />
         )}
+        {load.state === 'ready' && online && (
+          <div className="listen-row" role="group" aria-label="Listen to the verdict">
+            <SpeakButton url={speakUrl({ what: 'verdict', district: slug, lang: 'en' })} label="Listen" lang="en" />
+            <SpeakButton url={speakUrl({ what: 'verdict', district: slug, lang: 'hi' })} label="हिंदी में सुनें" lang="hi" />
+          </div>
+        )}
         {load.state === 'ready' && <WeatherWarnings data={load.status.weather_warnings} district={load.status.district} />}
+        {load.state === 'ready' && <NearbyHelp data={load.status.nearby} district={load.status.district} />}
         {load.state === 'ready' && load.status.ref_point && (
           <SnowFromSpace lat={load.status.ref_point.lat} lon={load.status.ref_point.lon} place={load.status.ref_point.name} online={online} />
         )}

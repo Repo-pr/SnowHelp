@@ -19,6 +19,7 @@ SnowHelp is a phone web app (PWA) that keeps working offline once it has been op
 - **On the road:** a trip timer. If you don't check in by your arrival time, your contacts get an email with your last known location.
 - **If you're stuck:** an SOS screen with one QR code that another phone can scan to email your contacts, even if neither phone had signal at first. It also has survival steps, a fuel and engine-run calculator with carbon monoxide warnings, and local emergency numbers.
 - **Community:** road reports from other travellers, and email alerts for a route you watch.
+- **Nearest help and read aloud:** the nearest hospitals, police stations and fuel for the district, saved on the phone, and the verdict and survival steps spoken in Hindi or English.
 - **Official warnings and a view from space:** IMD and state weather warnings for the district, read every hour from NDMA SACHET, and yesterday's NASA satellite picture of the area with a snow-cover layer.
 
 Districts covered: Lahaul-Spiti and Shimla (HP), Uttarkashi and Chamoli (Uttarakhand), Ganderbal (J&K), Leh (Ladakh), and Mangan (North Sikkim) and Gangtok (Sikkim).
@@ -34,12 +35,13 @@ Districts covered: Lahaul-Spiti and Shimla (HP), Uttarkashi and Chamoli (Uttarak
 
 The whole backend is one AWS SAM template, deployed to Sydney (ap-southeast-2).
 
-- **AWS Lambda:** 11 functions, Node.js 22 on arm64.
+- **AWS Lambda:** 12 functions, Node.js 22 on arm64.
 - **Amazon API Gateway:** HTTP API with throttling and CORS limited to the app.
 - **Amazon DynamoDB:** 4 on-demand tables (district status, trips, distress, community), with items that expire on their own.
 - **Amazon EventBridge:** ingest every hour, trip checks every 5 minutes, route alerts every 15 minutes.
 - **Amazon SNS:** email alerts, each contact filtered to their own messages.
-- **Amazon Location Service:** map tiles.
+- **Amazon Location Service:** map tiles, and Places search for the nearest help.
+- **Amazon Polly:** reads the verdict and survival steps aloud in Hindi and English (neural voice Kajal).
 - **Amazon CloudWatch:** logs for every function.
 - **AWS Amplify Hosting:** the PWA.
 

@@ -1,5 +1,6 @@
 import { DISTRICTS } from '../lib/districts';
-import { hasRecord, saveAvalanche, saveForecast, saveRoads, saveWarnings } from '../lib/store';
+import { hasRecord, nearbyFetchedAt, saveAvalanche, saveForecast, saveNearby, saveRoads, saveWarnings } from '../lib/store';
+import { NEARBY_REFRESH_DAYS, fetchNearby } from '../sources/nearby';
 import { addDays, nowIst, todayIst } from '../lib/time';
 import { fetchSachetAlerts, readingsFromAlerts } from '../sources/sachetAvalanche';
 import { WARNINGS_SOURCE, fetchWarnings, warningsFor } from '../sources/sachetWarnings';
@@ -96,6 +97,24 @@ export async function ingestWarnings(now: Date = new Date()): Promise<string[]> 
   return [`warnings: ${all.length} weather alerts read; ${counts.join(', ')}`];
 }
 
+/** Nearest help via Amazon Location Places: only districts whose list is missing or a week old. */
+export async function ingestNearby(now: Date = new Date()): Promise<string[]> {
+  const nowIso = nowIst(now);
+  const done: string[] = [];
+  for (const d of DISTRICTS) {
+    const at = await nearbyFetchedAt(d.slug);
+    if (at && now.getTime() - Date.parse(at) < NEARBY_REFRESH_DAYS * 86_400_000) continue;
+    try {
+      const rec = await fetchNearby(d, nowIso);
+      await saveNearby(d.slug, rec);
+      done.push(`${d.slug}=${rec.places.length}`);
+    } catch (err) {
+      done.push(`${d.slug}=ERROR ${(err as Error).name}`);
+    }
+  }
+  return [`nearby: ${done.length ? done.join(', ') : 'all fresh'}`];
+}
+
 async function ingestRoads(): Promise<string[]> {
   const log: string[] = [];
   const known = new Set(DISTRICTS.map((d) => d.slug));
@@ -125,6 +144,7 @@ export async function handler() {
     ['avalanche', () => ingestAvalanche()],
     ['sachet', () => ingestSachet()],
     ['warnings', () => ingestWarnings()],
+    ['nearby', () => ingestNearby()],
     ['roads', ingestRoads],
     ['weather', ingestWeather],
   ] as const) {

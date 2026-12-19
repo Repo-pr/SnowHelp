@@ -48,5 +48,6 @@ export function buildStatus(district: District, date: string, records: DistrictR
           items: records.warnings.items.filter((w) => Date.parse(w.expires) > now.getTime()),
         }
       : null,
+    nearby: records.nearby ?? null,
   };
 }

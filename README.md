@@ -8,7 +8,7 @@ A winter safety web app for people travelling hill roads in India. It covers eig
 - **Communication when stranded:** a layered fallback so a distress message gets out even without data signal.
 - **Survival while waiting:** offline guidance and tools for carbon monoxide, hypothermia and frostbite.
 
-Built for Winter Hacks (WeMakeDevs x AWS, 17–20 Dec 2026) on AWS Lambda, API Gateway, DynamoDB, EventBridge, SNS, Amazon Location Service, CloudWatch and Amplify Hosting, all in one SAM template. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/AWS_USAGE.md`](docs/AWS_USAGE.md). In the app, the footer link **How this runs on AWS** shows live proof from the running Lambda.
+Built for Winter Hacks (WeMakeDevs x AWS, 17–20 Dec 2026) on AWS Lambda, API Gateway, DynamoDB, EventBridge, SNS, Amazon Location Service (maps and places), Amazon Polly, CloudWatch and Amplify Hosting, all in one SAM template. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/AWS_USAGE.md`](docs/AWS_USAGE.md). In the app, the footer link **How this runs on AWS** shows live proof from the running Lambda.
 
 ## Repo layout
 

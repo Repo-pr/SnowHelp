@@ -24,6 +24,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@aws-sdk/client-geo-places": "^3.1194.0",
+    "@aws-sdk/client-polly": "^3.1194.0",
     "unpdf": "^3.1.0"
   },
   "type": "module"

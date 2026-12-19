@@ -11,11 +11,11 @@ About 60 to 75 seconds of the 3-minute video. Do it in this order, because each 
 
 ## 1. CloudFormation: one template, whole backend (8 s)
 
-CloudFormation → **Stacks** → `snowhelp` → **Resources** tab. Scroll once: 11 Lambda functions, 4 DynamoDB tables, the HTTP API, 3 EventBridge rules, the SNS topic, the map key, the log groups. Say: "the whole backend is one SAM template, deployed with one command".
+CloudFormation → **Stacks** → `snowhelp` → **Resources** tab. Scroll once: 12 Lambda functions, 4 DynamoDB tables, the HTTP API, 3 EventBridge rules, the SNS topic, the map key, the log groups. Say: "the whole backend is one SAM template, deployed with one command".
 
 ## 2. Lambda: the functions (8 s)
 
-Lambda → **Functions** → type `snowhelp` in the search box. Show the list of 11, with runtime **Node.js 22.x** and architecture **arm64**. Click `snowhelp-CheckTripsFunction-…` → **Configuration** → **Triggers**: the EventBridge rule, every 5 minutes. (Optional: **Monitor** tab for invocations.)
+Lambda → **Functions** → type `snowhelp` in the search box. Show the list of 12, with runtime **Node.js 22.x** and architecture **arm64**. Click `snowhelp-CheckTripsFunction-…` → **Configuration** → **Triggers**: the EventBridge rule, every 5 minutes. (Optional: **Monitor** tab for invocations.)
 
 ## 3. CloudWatch Logs: the exact request from the app (12 s)
 
