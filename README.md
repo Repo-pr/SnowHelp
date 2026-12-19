@@ -24,7 +24,7 @@ Honest status as of 19 Dec 2026. **Working** means confirmed on a real phone. **
 | Read aloud in English and Hindi (Amazon Polly) | Built, not yet confirmed | Verdict and survival guide; guide audio can be saved offline |
 | Dead-zone warning | Built, not yet confirmed | TRAI drive-test figures where published |
 | Dead man's switch (trip check-in with email alert) | Built, not yet confirmed | Email only; `?test=1` gives a 1-minute wait for testing |
-| SOS: email, SMS text, QR relay, offline queue | Built, not yet confirmed | Shows "Received · nobody emailed" when no contact has confirmed email alerts; the SMS step only opens your SMS app. Nothing calls 112 by itself |
+| SOS: email, SMS text, QR relay, offline queue | Built, not yet confirmed | Setup checks which emails will really get the SOS and can send AWS's confirmation email. Shows "Received · nobody emailed" when no contact has confirmed; the SMS step only opens your SMS app. Nothing calls 112 by itself |
 | SOS beacon (screen, flashlight, sound) | Built, not yet confirmed | Flashlight depends on the phone |
 | Survival tools: CO safety timer (a reminder, not a gas detector), fuel, cold risk, avalanche timer, guide in Hindi | Built, not yet confirmed | Work offline |
 | Emergency numbers and spot words | Built, not yet confirmed | Work offline |

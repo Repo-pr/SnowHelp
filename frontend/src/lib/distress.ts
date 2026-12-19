@@ -288,3 +288,20 @@ export async function probeDistress(id: string): Promise<'received' | 'not-recei
 export function mapsLink(lat: number, lon: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lon}`;
 }
+
+// ---------- Contact check (SOS setup) ----------
+
+export type ContactCheckState = 'confirmed' | 'pending' | 'not_subscribed';
+
+/** Which of these emails will really get an SOS email. With sendConfirmation, unconfirmed ones get AWS's email again. */
+export async function checkContacts(emails: string[], sendConfirmation = false): Promise<Record<string, ContactCheckState>> {
+  const r = await fetch(`${API_URL}/api/contacts`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ emails: emails.slice(0, 10), send_confirmation: sendConfirmation }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error ?? `Error ${r.status}`);
+  return body.contacts ?? {};
+}

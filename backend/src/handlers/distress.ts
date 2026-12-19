@@ -5,7 +5,7 @@ import { getDistress, putDistressOnce, setNotifyResult } from '../lib/distressSt
 import { json } from '../lib/http';
 import { NETWORK_LIMITS, withinLimit } from '../lib/limits';
 import { getTrip } from '../lib/tripStore';
-import { InputError, tokenMatches } from '../lib/trips';
+import { EMAIL, InputError, tokenMatches } from '../lib/trips';
 
 /**
  * "I'm stranded" (see docs/API.md).
@@ -24,6 +24,9 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const raw = event.body ? (event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body) : '{}';
     if (raw.length > 64_000) throw new InputError('Request too large.');
     const body = JSON.parse(raw);
+
+    if (event.routeKey === 'POST /api/contacts') return await checkContacts(body, event.requestContext.http.sourceIp);
+
     const d = parseDistress(body, Date.now());
 
     // If this was sent during a trip (with the trip's token), its contacts are included too
@@ -72,4 +75,28 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     console.error(e);
     return json(500, { error: 'Something went wrong. Use SMS and call 112.' });
   }
+}
+
+/**
+ * POST /api/contacts  { emails: string[], send_confirmation?: boolean }
+ * SOS setup check: which contacts will really get an SOS email. With send_confirmation,
+ * anyone not confirmed gets AWS's "Confirm subscription" email again (limited per network).
+ */
+export async function checkContacts(body: unknown, ip: string | undefined): Promise<APIGatewayProxyResultV2> {
+  const b = (body ?? {}) as { emails?: unknown; send_confirmation?: unknown };
+  if (!Array.isArray(b.emails) || b.emails.length < 1 || b.emails.length > 10) throw new InputError('Send 1 to 10 email addresses.');
+  const emails = [...new Set(b.emails.map((e) => String(e).trim().toLowerCase()))];
+  for (const e of emails) if (!EMAIL.test(e)) throw new InputError(`"${e}" is not a valid email address.`);
+  if (!(await withinLimit('contactcheck', ip, 60))) return json(429, { error: 'Too many checks from this network. Try again in an hour.' });
+
+  let states = await contactStates(emails);
+  if (b.send_confirmation === true) {
+    const allowed: string[] = [];
+    for (const e of emails) {
+      if (states[e] === 'confirmed') continue;
+      if (await withinLimit('newcontact', ip, NETWORK_LIMITS.newContactsPerHour)) allowed.push(e);
+    }
+    if (allowed.length) states = { ...states, ...(await ensureSubscribed(allowed)) };
+  }
+  return json(200, { contacts: states });
 }

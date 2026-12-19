@@ -226,6 +226,8 @@ No token: the `key` from the tracking link is enough, and it is read-only. The l
 Never includes contacts or the token. Once the traveller presses "I'm safe", `lastKnownLocation` is `null` and `trail` is empty: sharing stops when the trip ends.
 
 ### `POST /api/distress` (added 17 Dec 2026): "I'm stranded"
+
+The answer includes `emailed` (how many confirmed contacts were emailed). The app shows "Received · nobody emailed" when it is 0.
 The phone makes the `id` (a UUID), so the same message can be retried any number of times (Background Sync, flaky signal, a passer-by relaying the QR code): it is **stored and emailed once**. Everything except `id` and `sent_at` is optional, so one tap works.
 ```
 POST /api/distress
@@ -249,6 +251,10 @@ Authorization: Bearer <trip token>        (optional: only with trip_id, adds tha
 -> 400 { "error": "…" }
 ```
 Emails go through the same SNS topic as trip alerts: only contacts who have confirmed their subscription receive them. A contact who has never subscribed is subscribed now (AWS sends them a confirmation email for next time). Stored in DynamoDB `snowhelp-Distress`, deleted after 1 year (TTL).
+
+### `POST /api/contacts` (added 19 Dec 2026): SOS setup contact check
+
+Body: `{ "emails": ["a@example.com"], "send_confirmation": false }` (1 to 10 addresses). Answers `{ "contacts": { "a@example.com": "confirmed" | "pending" | "not_subscribed" } }`. Only `confirmed` addresses receive SOS and trip emails. With `"send_confirmation": true`, every address that is not confirmed gets AWS's "Confirm subscription" email (counted against the same per-network limit of 30 new addresses an hour as SOS and trips). Lookups are limited to 60 an hour per network. Served by the distress function.
 
 ### `GET /api/distress/{id}` (added 17 Dec 2026)
 Delivery status only, no personal data: `{ "id", "received": true, "received_at", "notified" }`, or `404 { "received": false }`. The app uses it to show "delivered" after an offline message is sent by Background Sync.

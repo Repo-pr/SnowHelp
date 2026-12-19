@@ -2,6 +2,7 @@ import type { HelpKind, Nearby } from '../types';
 import { lastFix, mapsLink } from '../lib/distress';
 import { kmBetween } from '../lib/geo';
 import { Bi } from './Bi';
+import { MapPin, Phone } from 'lucide-react';
 
 const KIND: Record<HelpKind, { icon: string; en: string; hi: string }> = {
   hospital: { icon: '🏥', en: 'Hospitals', hi: 'अस्पताल' },
@@ -51,8 +52,8 @@ export function NearbyHelp({ data, district }: { data: Nearby | null | undefined
                           <div className="help-name"><strong>{p.name}</strong> <span className="muted small">{km.toFixed(km < 10 ? 1 : 0)} km {from ? 'from you' : `from ${data.from}`}</span></div>
                           {p.address && <div className="small muted">{p.address}</div>}
                           <div className="row-links">
-                            {p.phone && <a className="btn btn-small" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>📞 Call</a>}
-                            <a className="btn btn-small btn-ghost" href={mapsLink(p.lat, p.lon)} target="_blank" rel="noreferrer">Map</a>
+                            {p.phone && <a className="btn btn-small" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}><Phone size={16} aria-hidden="true" /> Call</a>}
+                            <a className="btn btn-small btn-ghost" href={mapsLink(p.lat, p.lon)} target="_blank" rel="noreferrer"><MapPin size={16} aria-hidden="true" /> Map</a>
                           </div>
                         </li>
                       );

@@ -408,6 +408,9 @@ Resources:
         Status:
           Type: HttpApi
           Properties: { ApiId: !Ref SnowHelpApi, Path: '/api/distress/{id}', Method: GET }
+        Contacts:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/contacts, Method: POST }
     Metadata:
       BuildMethod: esbuild
       BuildProperties:

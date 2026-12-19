@@ -36,3 +36,7 @@ SnowHelp has to work for a stranger who opens it once, outdoors, in glare, with 
 - Every input has a visible label; icons are `aria-hidden` and never carry meaning alone.
 - Text contrast meets WCAG AA. An axe-core check of all screens on 19 Dec found no contrast, label or landmark problems (the version before phase 7 had contrast failures on every screen).
 - The walkthrough is a labelled modal dialog: focus moves to its main button, Escape or Skip closes it, and it never shows again once closed.
+
+## 19 Dec: one icon set and one typeface
+- **Icons:** [Lucide](https://lucide.dev) (ISC licence) replaces emoji on the home screen, the bottom bar, Call and Text buttons, Nearest help and Listen. Icons are `aria-hidden`; every button keeps its text label.
+- **Typeface:** Inter for Latin text and Noto Sans Devanagari for Hindi, self-hosted in `frontend/src/assets/fonts/` (SIL OFL 1.1, licences beside the files) and precached, so they work offline. Tabular figures for times and distances.

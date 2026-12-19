@@ -29,7 +29,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell is precached, so the app opens with no signal
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         // The map (about 1 MB) is not precached: map tiles need signal anyway.
         // It is cached the first time it is used instead (below).
         globIgnores: ['**/MapView-*'],

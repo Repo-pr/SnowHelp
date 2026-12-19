@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
-  emailedCount, NOBODY_EMAILED,
+  checkContacts, emailedCount, NOBODY_EMAILED, type ContactCheckState,
   FUEL_OPTIONS, INJURY_OPTIONS, buildPayload, checkReceived, getFix, hasBackgroundSync, lastFix, loadCurrent, loadSettings,
   messageText, relayUrl, saveCurrent, saveSettings, sendDistress, smsLink, type CurrentDistress, type LayerState, type SosSettings,
 } from '../lib/distress';
 import { SosBeacon, type BeaconReport } from './SosBeacon';
 import { SatelliteGuide } from './SatelliteGuide';
 import { Bi } from './Bi';
+import { MessageSquare, Phone } from 'lucide-react';
 
 /** Hindi for the injury and fuel choices (shown under the English). */
 const INJURY_HI: Record<string, string> = {
@@ -243,11 +244,71 @@ function SettingsForm({ settings, onSave }: { settings: SosSettings; onSave: (s:
         <textarea rows={2} value={emails} onChange={(e) => { setEmails(e.target.value); setSaved(false); }} placeholder="family@example.com" inputMode="email" />
       </label>
       <p className="source">
-        Saved only on this phone. Emails work only after the person has clicked “Confirm subscription” in the email from “AWS
-        Notifications” (they get it the first time you start a trip or send an SOS with their address). Texts are sent by your
+        Saved only on this phone. Emails work only after the person has pressed “Confirm subscription” in the email from “AWS
+        Notifications”. After you save, SnowHelp checks each address and can send that email for you. Texts are sent by your
         own phone’s SMS app, so they work on a basic 2G signal.
       </p>
       <button className="btn" onClick={save}>{saved ? '✓ Saved' : 'Save'}</button>
+      {saved && <ContactCheck emails={settings.emails} />}
+    </div>
+  );
+}
+
+const CONTACT_TEXT: Record<ContactCheckState, string> = {
+  confirmed: '✓ Will get your SOS email',
+  pending: '⏳ Not confirmed yet: they must open the email from “AWS Notifications” and press “Confirm subscription”',
+  not_subscribed: '✗ Will not get your SOS email yet: send them the confirmation email',
+};
+
+/** After saving: show which emails will really receive an SOS, and let the user send AWS's confirmation email. */
+export function ContactCheck({ emails }: { emails: string[] }) {
+  const [states, setStates] = useState<Record<string, ContactCheckState> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [sent, setSent] = useState(false);
+  const run = async (send: boolean) => {
+    setBusy(true);
+    setErr('');
+    try {
+      setStates(await checkContacts(emails, send));
+      if (send) setSent(true);
+    } catch (e) {
+      setErr(navigator.onLine ? (e as Error).message : 'Checking needs internet. Try again when you have signal.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (emails.length && navigator.onLine) void run(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emails.join(',')]);
+  if (!emails.length) return <p className="small error-text">No emails saved, so nobody will be emailed. Texts still work.</p>;
+  const waiting = states ? emails.filter((e) => states[e] && states[e] !== 'confirmed') : [];
+  return (
+    <div className="contact-check" aria-live="polite">
+      <h3>Who will get my SOS email</h3>
+      {states ? (
+        <ul className="contact-list">
+          {emails.slice(0, 10).map((e) => (
+            <li key={e}>
+              <strong>{e}</strong>
+              <span className={`small ${states[e] === 'confirmed' ? '' : 'error-text'}`}>{CONTACT_TEXT[states[e] ?? 'not_subscribed']}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !err && <p className="small">{busy ? 'Checking…' : 'Not checked yet.'}</p>
+      )}
+      {err && <p className="small error-text" role="alert">{err}</p>}
+      <div className="row-links">
+        <button className="btn btn-small" onClick={() => run(false)} disabled={busy}>Check again</button>
+        {waiting.length > 0 && (
+          <button className="btn btn-small" onClick={() => run(true)} disabled={busy}>
+            Send confirmation email to {waiting.length}
+          </button>
+        )}
+      </div>
+      {sent && <p className="source">AWS has sent “Confirm subscription” emails. Ask each person to press it, then tap Check again.</p>}
     </div>
   );
 }
@@ -306,7 +367,7 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
       </div>
 
       <div className="section">
-        <a className="btn btn-call" href="tel:112"><Bi en="📞 Call 112" hi="112 पर कॉल करें" /></a>
+        <a className="btn btn-call" href="tel:112"><Phone size={20} aria-hidden="true" /> <Bi en="Call 112" hi="112 पर कॉल करें" /></a>
         <p className="small"><Bi en="Try these in order. You can use several at once." hi="इन्हें क्रम से आज़माएँ। एक साथ कई भी चला सकते हैं।" /></p>
       </div>
 
@@ -336,9 +397,9 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
           <p className="small">Opens your SMS app with the message filled in. <strong>You still press send.</strong></p>
           <div className="row-links">
             {settings.smsNumbers.map((n) => (
-              <a key={n} className="btn" href={smsLink(n, text)} onClick={() => setSmsOpened(true)}>💬 Text {n}</a>
+              <a key={n} className="btn" href={smsLink(n, text)} onClick={() => setSmsOpened(true)}><MessageSquare size={18} aria-hidden="true" /> Text {n}</a>
             ))}
-            <a className="btn btn-ghost" href={smsLink('112', text)} onClick={() => setSmsOpened(true)}>💬 Text 112</a>
+            <a className="btn btn-ghost" href={smsLink('112', text)} onClick={() => setSmsOpened(true)}><MessageSquare size={18} aria-hidden="true" /> Text 112</a>
           </div>
           {!settings.smsNumbers.length && <p className="source">No phone numbers in Setup yet: add family or friends there.</p>}
           <p className="source">
