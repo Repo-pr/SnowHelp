@@ -40,3 +40,11 @@ SnowHelp has to work for a stranger who opens it once, outdoors, in glare, with 
 ## 19 Dec: one icon set and one typeface
 - **Icons:** [Lucide](https://lucide.dev) (ISC licence) replaces emoji on the home screen, the bottom bar, Call and Text buttons, Nearest help and Listen. Icons are `aria-hidden`; every button keeps its text label.
 - **Typeface:** Inter for Latin text and Noto Sans Devanagari for Hindi, self-hosted in `frontend/src/assets/fonts/` (SIL OFL 1.1, licences beside the files) and precached, so they work offline. Tabular figures for times and distances.
+
+## 20 Dec: design v2 (modern, polished)
+- Colours follow Tailwind's slate, blue, red, green and amber scales, so every text pair keeps WCAG AA contrast (axe finds nothing).
+- Header: deep navy-to-blue gradient with a faint snow-dot pattern and a snowflake mark. Emergency bar: red gradient; the Call 112 button pulses softly.
+- Cards: 20 px corners, hairline border, soft layered shadow. Verdict: a gradient hero card per state.
+- Buttons: gradient fill, press-down scale. I'm stranded: a gentle glow pulse. Segmented tabs: pill style. Bottom bar: solid white with a pill behind the current tab.
+- Motion: screens and cards fade up in a short stagger; the walkthrough scales in over a blurred backdrop. All motion stops when the phone asks for reduced motion.
+- Done as one design layer at the end of `styles.css` rather than a rewrite in Tailwind classes: same look, no change to the screens' logic a day before submission.
