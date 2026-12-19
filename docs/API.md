@@ -71,7 +71,7 @@ Returns the travel verdict for one district on one date. How the verdict is deci
 
 **Field rules**
 
-- `verdict` is exactly one of `open | caution | closed | unknown`.
+- `verdict` is exactly one of `open | caution | closed | unknown`. Without an official road report it is never `open`: a current DGRE avalanche bulletin gives `caution` (or `closed` at Red/Black), no official data gives `unknown` (rules: `docs/VERDICT_RULES.md`).
 - `avalanche` is `null` when no DGRE bulletin is valid at that time. `forecast` is `null` when no current forecast exists. `roads` is `[]` when there is no road report.
 - `coverage.note` explains anything missing. Demo data is labelled in `roads[].source`, `roads[].demo_data`, the top-level `demo_data` and `coverage.note`.
 - `reports` holds unverified traveller reports, always kept separate from official data and never used for the verdict. Filled since Phase 5 (17 Dec 2026): one entry per kind of report in the last 24 hours, newest first, `{ "text": "Road blocked", "verified": false, "count": 2, "at": "...", "kind": "blocked" }`. `text` is the kind's label (the free notes are only in `GET /api/reports`), `count` is how many different phones reported it, `kind` is additive. Empty when crowd reports are switched off or cannot be read in 1.5 s, so the verdict never waits on them.

@@ -9,7 +9,7 @@ function SpotDecoder() {
   const d = text.trim() ? decodeSpot(text) : null;
   return (
     <div className="section">
-      <h2>Find a place from spot words</h2>
+      <h2 id="spot-words">Find a place from spot words</h2>
       <p className="small">Got three SnowHelp words in a message? Type them here. Works offline.</p>
       <input className="spot-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. pumice.disdain.passover" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
       {d && !d.ok && <p className="error-text small">{d.error}</p>}
@@ -40,7 +40,7 @@ export function NumbersScreen() {
         <div className="section" key={g.title}>
           <h2>{g.title}</h2>
           {g.note && <p className="small">{g.note}</p>}
-          <ul className="numbers">
+          {g.items.length > 0 && <ul className="numbers">
             {g.items.map((n) => (
               <li key={g.title + n.dial}>
                 <a className="dial" href={`tel:${n.dial}`} aria-label={`Call ${n.name}, ${n.number}`}>
@@ -56,7 +56,7 @@ export function NumbersScreen() {
                 </p>
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
       ))}
       <SpotDecoder />

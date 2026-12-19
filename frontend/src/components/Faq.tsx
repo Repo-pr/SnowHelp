@@ -11,8 +11,8 @@ export const FAQ: { group: string; items: Item[] }[] = [
     group: 'Reading SnowHelp',
     items: [
       {
-        q: 'Why does every district say “Unknown”?',
-        a: 'India has no live, machine-readable feed of road closures for these districts, so SnowHelp cannot know whether a road is open. Rather than show a green light it can’t back up, it says Unknown and tells you to check with local police. Everything else on the screen (avalanche danger, weather warnings, the forecast) is live from official sources. If DGRE’s avalanche level reaches Red or Black, the district shows Closed.',
+        q: 'Why do districts say Caution or Check locally, and never Open?',
+        a: 'India has no live, machine-readable feed of road closures for these districts, so SnowHelp cannot know whether a road is open. So the verdict comes from the official DGRE avalanche level: Caution while a level is in force, Closed at Red or Black. Where there is no avalanche bulletin (Sikkim at times), it says Check locally. Either way it tells you to ask the local police about the roads. SnowHelp never shows Open without an official road report.',
       },
       {
         q: 'What does “Conditions” mean under the verdict?',

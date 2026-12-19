@@ -28,7 +28,8 @@ export function NearbyHelp({ data, district }: { data: Nearby | null | undefined
   return (
     <section className="card nearby" aria-labelledby="nearby-title">
       <div className="section">
-        <h2 id="nearby-title"><Bi en="Nearest help" hi="सबसे पास मदद" inline /></h2>
+        <h2 id="nearby-title"><Bi en={district ? `Nearest help near ${district}` : 'Nearest help'} hi="सबसे पास मदद" inline /></h2>
+        {district && <p className="small muted">For {district}, the district chosen in Plan my trip. Change it there if you are somewhere else.</p>}
         {!district ? (
           <p className="small">Choose your district in Plan my trip and SnowHelp saves the nearest hospitals, police and fuel on this phone.</p>
         ) : data === null ? (
@@ -53,7 +54,7 @@ export function NearbyHelp({ data, district }: { data: Nearby | null | undefined
                         <li key={`${p.name}-${p.lat}`} className="help-row">
                           <div className="help-main">
                             <strong className="help-name">{p.name}</strong>
-                            <span className="muted small">{km.toFixed(km < 10 ? 1 : 0)} km {from ? 'from you' : `from ${data.from}`}</span>
+                            <span className="muted small">{km.toFixed(km < 10 ? 1 : 0)} km {from ? 'from you' : `from ${data.from}`}{!p.phone ? ' · no phone number listed' : ''}</span>
                           </div>
                           <div className="help-actions">
                             {p.phone && <a className="icon-btn icon-btn-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={`Call ${p.name}`}><Phone size={18} aria-hidden="true" /></a>}
@@ -71,7 +72,7 @@ export function NearbyHelp({ data, district }: { data: Nearby | null | undefined
         {data && (
           <p className="source">
             Source: {data.source}, looked up {when(data.fetched_at)}. Distances are straight-line; by road it is further.
-            Places can be closed or listed wrongly, so call first if you can. In an emergency call 112.
+            Places can be closed or listed wrongly, so call first if you can. Amazon Location does not list a phone number for every place; where none is shown, use the map or call 112.
           </p>
         )}
       </div>

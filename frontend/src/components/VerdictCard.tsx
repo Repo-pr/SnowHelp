@@ -11,7 +11,7 @@ const VERDICT_TEXT: Record<Verdict, { label: string; icon: string; advice: strin
     label: 'CAUTION',
     icon: '!',
     advice:
-      'Travel only if you need to. Carry snow chains, warm clothes, food, water and a full tank. Start early and tell someone your route.',
+      'Travel only if you need to. Carry snow chains, warm clothes, food, water and a full tank. Start early, tell someone your route, and if there is no official road report, ask the local police before you go.',
   },
   closed: {
     label: 'CLOSED',
@@ -19,7 +19,7 @@ const VERDICT_TEXT: Record<Verdict, { label: string; icon: string; advice: strin
     advice: 'Do not travel on the closed roads. Wait for them to reopen. Never try to drive past a closure.',
   },
   unknown: {
-    label: 'UNKNOWN',
+    label: 'CHECK LOCALLY',
     icon: '?',
     advice:
       'We have no current official road report. Do not assume the road is open. Ask the local police or district control room before you leave.',

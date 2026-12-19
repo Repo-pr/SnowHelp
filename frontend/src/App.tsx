@@ -84,6 +84,7 @@ export default function App() {
   const goHome = () => {
     if (history.state?.snowhelp) history.back();
     else setNav({ view: 'home', sub: 'sos' });
+    window.scrollTo(0, 0);
   };
   useEffect(() => {
     const pop = () => { if (!history.state?.snowhelp) setNav((n) => (n.view === 'home' ? n : { view: 'home', sub: 'sos' })); };
@@ -91,6 +92,29 @@ export default function App() {
     return () => window.removeEventListener('popstate', pop);
   }, []);
   const setSub = (s: Sub) => { setNav({ view: 'stranded', sub: s }); window.scrollTo(0, 0); };
+  // Show the first-run walkthrough once the districts have loaded (or after 2 s), not over a loading screen
+  const [tourReady, setTourReady] = useState(false);
+  useEffect(() => {
+    if (districts.length || districtsError) { setTourReady(true); return; }
+    const t = window.setTimeout(() => setTourReady(true), 2000);
+    return () => window.clearTimeout(t);
+  }, [districts.length, districtsError]);
+  // Open the tool a home-screen link asked for (rows on Plan open themselves; this covers the rest)
+  useEffect(() => {
+    let id: string | null = null;
+    try { id = sessionStorage.getItem('snowhelp:focus'); } catch { /* private mode */ }
+    if (!id) return;
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(`row-${id}`) ?? document.getElementById(id!);
+      if (el) {
+        if (el instanceof HTMLDetailsElement) el.open = true;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        sessionStorage.removeItem('snowhelp:focus');
+      }
+    }, 450);
+    return () => window.clearTimeout(t);
+  }, [view, sub]);
+  const [expandAll, setExpandAll] = useState(() => new URLSearchParams(location.search).has('expand'));
   const [tour, setTour] = useState(() => !walkthroughSeen() && initialView().view === 'home' && !relay && !track && !awsPage);
   const [saved, setSaved] = useState<SavedTrip | null>(loadTrip);
   const savedRef = useRef(saved);
@@ -164,6 +188,22 @@ export default function App() {
     setSlug(s);
   };
 
+  // One way to move between the four sections, also from the AWS page (which clears its #aws)
+  const navTo = (v: View) => {
+    if (awsPage) { history.replaceState(null, '', location.pathname + location.search); setHash(''); }
+    if (v === 'home') { if (view !== 'home') goHome(); }
+    else setNav({ view: v, sub: 'sos' });
+    window.scrollTo(0, 0);
+  };
+  const bottomBar = (
+      <nav className="bottom-bar" aria-label="Main">
+      <button className={!awsPage && view === 'home' ? 'on' : ''} aria-current={!awsPage && view === 'home' ? 'page' : undefined} onClick={() => navTo('home')}><House size={22} aria-hidden="true" />Home</button>
+      <button className={view === 'plan' ? 'on' : ''} aria-current={view === 'plan' ? 'page' : undefined} onClick={() => navTo('plan')}><Map size={22} aria-hidden="true" />Plan</button>
+      <button className={view === 'travel' ? 'on' : ''} aria-current={view === 'travel' ? 'page' : undefined} onClick={() => navTo('travel')}><Car size={22} aria-hidden="true" />Travelling</button>
+      <button className={`bb-sos ${view === 'stranded' ? 'on' : ''}`} aria-current={view === 'stranded' ? 'page' : undefined} onClick={() => navTo('stranded')}><span className="bb-emoji" aria-hidden="true">🆘</span>Stranded</button>
+    </nav>
+  );
+
   return (
     <div className="app">
       <EmergencyBar />
@@ -176,9 +216,12 @@ export default function App() {
       {relay ? (
         <RelayPage data={relay} />
       ) : awsPage ? (
+        <>
         <main className="trip-wrap">
           <AwsPage onClose={() => { history.replaceState(null, '', location.pathname + location.search); setHash(''); }} />
         </main>
+        {bottomBar}
+        </>
       ) : track ? (
         <TrackPage id={track[1]} viewKey={track[2]} />
       ) : (
@@ -209,9 +252,9 @@ export default function App() {
 
       {view === 'stranded' && (sub === 'sos' || sub === 'survive' || sub === 'numbers') && (
         <nav className="seg seg-wide" aria-label="Stranded help">
-          <button className={sub === 'sos' ? 'on' : ''} aria-current={sub === 'sos' ? 'page' : undefined} onClick={() => setSub('sos')}><Bi en="Send SOS" hi="SOS भेजें" /></button>
-          <button className={sub === 'survive' ? 'on' : ''} aria-current={sub === 'survive' ? 'page' : undefined} onClick={() => setSub('survive')}><Bi en="Stay safe" hi="सुरक्षित रहें" /></button>
-          <button className={sub === 'numbers' ? 'on' : ''} aria-current={sub === 'numbers' ? 'page' : undefined} onClick={() => setSub('numbers')}><Bi en="Numbers" hi="नंबर" /></button>
+          <button className={sub === 'sos' ? 'on' : ''} aria-current={sub === 'sos' ? 'page' : undefined} onClick={() => { setSub('sos'); window.scrollTo(0, 0); }}><Bi en="Send SOS" hi="SOS भेजें" /></button>
+          <button className={sub === 'survive' ? 'on' : ''} aria-current={sub === 'survive' ? 'page' : undefined} onClick={() => { setSub('survive'); window.scrollTo(0, 0); }}><Bi en="Stay safe" hi="सुरक्षित रहें" /></button>
+          <button className={sub === 'numbers' ? 'on' : ''} aria-current={sub === 'numbers' ? 'page' : undefined} onClick={() => { setSub('numbers'); window.scrollTo(0, 0); }}><Bi en="Numbers" hi="नंबर" /></button>
         </nav>
       )}
 
@@ -295,12 +338,19 @@ export default function App() {
         )}
         {load.state === 'ready' && online && (
           <div className="listen-row" role="group" aria-label="Listen to the verdict">
+            <span className="listen-label">Read aloud (Amazon Polly)</span>
             <SpeakButton url={speakUrl({ what: 'verdict', district: slug, lang: 'en' })} label="Listen" lang="en" />
             <SpeakButton url={speakUrl({ what: 'verdict', district: slug, lang: 'hi' })} label="हिंदी में सुनें" lang="hi" />
           </div>
         )}
         </div>
         <div className="col-side">
+        {slug && load.state === 'ready' && (
+          <div className="tools-head">
+            <span className="tools-head-title">Tools for this trip</span>
+            <button className="link-btn" onClick={() => setExpandAll((x) => !x)} aria-pressed={expandAll}>{expandAll ? 'Close all' : 'Open all'}</button>
+          </div>
+        )}
         {slug && load.state !== 'error' && (
           <Collapse id="leave" icon={<Clock size={20} />} tone="indigo" title="When should I leave?" summary="The safest time to set off, from the forecast" open>
             <TripPlanner slug={slug} online={online} point={load.state === 'ready' ? load.status.ref_point ?? null : null} />
@@ -311,7 +361,7 @@ export default function App() {
           const n = ww?.items.length ?? 0;
           return (
             <Collapse id="warnings" icon={<TriangleAlert size={20} />} tone={n ? 'amber' : 'grey'} title="Official weather warnings"
-              summary={ww === undefined ? 'Not available yet' : n ? `${n} in force · IMD and state agencies` : 'None in force in the latest alerts'} open={n > 0}>
+              summary={ww === undefined ? 'Not available yet' : n ? `${n} in force · IMD and state agencies` : 'None in force in the latest alerts'} open={expandAll || n > 0}>
               <WeatherWarnings data={ww} district={load.status.district} />
             </Collapse>
           );
@@ -320,31 +370,31 @@ export default function App() {
           const nb = load.status.nearby;
           const near = nb?.places.length ? Math.min(...nb.places.map((p) => p.distance_km)) : null;
           return (
-            <Collapse id="nearby" icon={<Hospital size={20} />} tone="red" title={<Bi en="Nearest help" hi="सबसे पास मदद" inline />}
+            <Collapse id="nearby" open={expandAll} icon={<Hospital size={20} />} tone="red" title={<Bi en="Nearest help" hi="सबसे पास मदद" inline />}
               summary={!nb ? 'Not looked up yet' : nb.places.length ? `Hospitals, police and fuel · nearest ${near! < 1 ? 'under 1 km' : `${near!.toFixed(0)} km`} away · saved offline` : 'Nothing found within reach · call 112'}>
               <NearbyHelp data={nb} district={load.status.district} />
             </Collapse>
           );
         })()}
         {load.state === 'ready' && load.status.ref_point && (
-          <Collapse id="space" icon={<Satellite size={20} />} tone="blue" title="Snow from space" summary="NASA satellite picture of the last few days">
+          <Collapse id="space" open={expandAll} icon={<Satellite size={20} />} tone="blue" title="Snow from space" summary="NASA satellite picture of the last few days">
             <SnowFromSpace lat={load.status.ref_point.lat} lon={load.status.ref_point.lon} place={load.status.ref_point.name} online={online} />
           </Collapse>
         )}
         {load.state === 'ready' && (
-          <Collapse id="signal" icon={<RadioTower size={20} />} tone="grey" title="Where you may lose signal" summary="Mobile coverage on the roads here">
+          <Collapse id="signal" open={expandAll} icon={<RadioTower size={20} />} tone="grey" title="Where you may lose signal" summary="Mobile coverage on the roads here">
             <SignalWarning slug={slug} />
           </Collapse>
         )}
         {load.state === 'ready' && isOn('crowdReports') && (
-          <Collapse id="reports" icon={<Users size={20} />} tone="green" title="What other travellers say" summary="Unverified reports from the last 24 hours">
+          <Collapse id="reports" open={expandAll} icon={<Users size={20} />} tone="green" title="What other travellers say" summary="Unverified reports from the last 24 hours">
             <FeatureBoundary name="Traveller reports">
               <CrowdReports slug={slug} online={online} />
             </FeatureBoundary>
           </Collapse>
         )}
         {load.state === 'ready' && isOn('routeAlerts') && (
-          <Collapse id="alerts" icon={<BellRing size={20} />} tone="indigo" title="Email me if this changes" summary="An email when the verdict for this road changes">
+          <Collapse id="alerts" open={expandAll} icon={<BellRing size={20} />} tone="indigo" title="Email me if this changes" summary="An email when the verdict for this road changes">
             <FeatureBoundary name="Email alerts">
               <RouteAlerts slug={slug} districtName={load.status.district} online={online} />
             </FeatureBoundary>
@@ -356,13 +406,8 @@ export default function App() {
       </>
       )}
 
-      <nav className="bottom-bar" aria-label="Main">
-        <button className={view === 'home' ? 'on' : ''} aria-current={view === 'home' ? 'page' : undefined} onClick={() => { if (view !== 'home') goHome(); }}><House size={22} aria-hidden="true" />Home</button>
-        <button className={view === 'plan' ? 'on' : ''} aria-current={view === 'plan' ? 'page' : undefined} onClick={() => setNav({ view: 'plan', sub: 'sos' })}><Map size={22} aria-hidden="true" />Plan</button>
-        <button className={view === 'travel' ? 'on' : ''} aria-current={view === 'travel' ? 'page' : undefined} onClick={() => setNav({ view: 'travel', sub: 'sos' })}><Car size={22} aria-hidden="true" />Travelling</button>
-        <button className={`bb-sos ${view === 'stranded' ? 'on' : ''}`} aria-current={view === 'stranded' ? 'page' : undefined} onClick={() => setNav({ view: 'stranded', sub: 'sos' })}><span className="bb-emoji" aria-hidden="true">🆘</span>Stranded</button>
-      </nav>
-      {tour && <Walkthrough onDone={() => setTour(false)} />}
+      {bottomBar}
+      {tour && tourReady && <Walkthrough onDone={() => setTour(false)} />}
       </>
       )}
 

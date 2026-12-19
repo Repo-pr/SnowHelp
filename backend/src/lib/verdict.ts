@@ -7,9 +7,10 @@ import type { AvalancheReading, ForecastSummary, RoadEntry, Verdict } from '../s
  * Principle: unknown beats guessing. "open" is only given when every source
  * is present and clean.
  *
- * Demo road data never decides the verdict (R2b): a hand-entered scenario must not
+ * Demo road data never decides the verdict (R2): a hand-entered scenario must not
  * turn into a real-world "open", "caution" or "closed". It is still shown, labelled,
- * under the verdict.
+ * under the verdict. With no official road report, the official avalanche level (or a
+ * snow forecast) gives "caution"; with neither, the verdict is "unknown".
  */
 
 export interface VerdictInput {
@@ -73,18 +74,19 @@ export function computeVerdict(input: VerdictInput): VerdictResult {
     return out('closed', `${avalanchePhrase(av)}: DGRE advises no movement`);
   }
 
-  // R2: no current road report -> unknown (never assume a road is open)
-  if (input.roads === null || input.roads.length === 0) {
-    const extra = av && av.danger_level >= 2 ? `. ${avalanchePhrase(av)}` : '';
-    return out('unknown', `No current road report${extra}`);
-  }
-
-  // R2b: roads are only a demo scenario -> unknown (official avalanche data above can still close it)
-  if (input.roadsAreDemo) {
-    // Lead with what is known (the official avalanche level), then what to do about the roads
-    return out('unknown', av && av.danger_level >= 2
-      ? `${avalanchePhrase(av)}. No official road report: check with local police before you go`
-      : 'No official road report yet: check with local police before you go');
+  // R2: no official road report (none, or only a labelled demo scenario). Never assume a road is open.
+  //   With an official avalanche reading, the verdict is caution: a real warning is in force and the
+  //   roads are unverified. Without one, it stays unknown. Demo roads never decide it either way.
+  if (input.roads === null || input.roads.length === 0 || input.roadsAreDemo) {
+    const roadsLine = 'No official road report: check with local police before you go';
+    if (av) {
+      const lead = av.inferred ? 'No avalanche warning in force (level 1)' : avalanchePhrase(av);
+      return out('caution', `${lead}. ${roadsLine}`);
+    }
+    if (input.forecast?.snow_next_24h) {
+      return out('caution', `Snow forecast, about ${Math.round(input.forecast.snowfall_cm_24h)} cm in 24 h. ${roadsLine}`);
+    }
+    return out('unknown', `No official road report or avalanche bulletin: check with local police before you go`);
   }
 
   // R3: any road closed -> closed

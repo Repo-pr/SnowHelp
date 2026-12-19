@@ -34,10 +34,12 @@ const TOOLS: { title: string; items: Tool[] }[] = [
     { label: 'Stay warm: fuel and CO safety timer', icon: <Flame size={18} />, tone: 'amber', path: 'stranded', sub: 'survive' },
     { label: 'Emergency numbers by state', icon: <Phone size={18} />, tone: 'red', path: 'stranded', sub: 'numbers' },
     { label: 'Survival guide, read aloud', icon: <Route size={18} />, tone: 'grey', path: 'stranded', sub: 'survive' },
+    { label: 'Phone to phone, no internet', icon: <Users size={18} />, tone: 'indigo', path: 'stranded', sub: 'nearby' },
+    { label: 'Find a place from spot words', icon: <MapPin size={18} />, tone: 'blue', path: 'stranded', sub: 'numbers', row: 'spot-words' },
   ] },
 ];
 
-const VERDICT_LABEL: Record<Verdict, string> = { open: 'Go', caution: 'Caution', closed: 'Closed', unknown: 'Unknown' };
+const VERDICT_LABEL: Record<Verdict, string> = { open: 'Go', caution: 'Caution', closed: 'Closed', unknown: 'Check locally' };
 
 function ago(iso: string) {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60_000);
@@ -271,7 +273,8 @@ export function HomeScreen({
       </section>
 
       <section className="hcard hc-check" aria-labelledby="h-check">
-        <h2 id="h-check" className="hcard-title"><CheckSquare size={18} aria-hidden="true" /> Before you go <span className="hcard-count">{done} of {CHECKLIST.length}</span></h2>
+        <details className="check-details" open={done > 0}>
+        <summary><h2 id="h-check" className="hcard-title"><CheckSquare size={18} aria-hidden="true" /> Before you go <span className="hcard-count">{done} of {CHECKLIST.length} ready</span></h2></summary>
         <ul className="check-list">
           {CHECKLIST.map((c, i) => (
             <li key={c}>
@@ -282,6 +285,7 @@ export function HomeScreen({
             </li>
           ))}
         </ul>
+        </details>
       </section>
 
       {o && o.districts.length > 0 && (
@@ -305,7 +309,7 @@ export function HomeScreen({
             ))}
           </ul>
           {o.demo_roads && (
-            <p className="hcard-foot">No district has an official road report yet. Roads use labelled demo data, so verdicts stay Unknown unless an official avalanche level closes a district.</p>
+            <p className="hcard-foot">No district has an official road report yet, so verdicts come from the official avalanche level (Caution, or Closed at Red or Black) and say to check roads locally. Without an avalanche bulletin, a district shows Check locally.</p>
           )}
         </section>
       )}

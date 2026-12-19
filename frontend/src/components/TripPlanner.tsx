@@ -170,7 +170,7 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
           <div className="section best-time" aria-live="polite">
             <span className="best-label">Best time to leave</span>
             <span className="best-when">
-              {b.from.start === b.to.start ? clock(b.from.start) : `${clock(b.from.start)} to ${clock(b.to.start, false)}`}
+              {b.from.start === b.to.start ? clock(b.from.start) : `${clock(b.from.start)} to ${clock(b.to.start, new Date(b.to.start).toDateString() !== new Date(b.from.start).toDateString())}`}
             </span>
             <span className="small">
               Road on arrival: {VERDICT_LABEL[b.from.verdict].toLowerCase()} · arrive about {clock(b.from.arrive)} · {CONF_LABEL[b.from.confidence].toLowerCase()}

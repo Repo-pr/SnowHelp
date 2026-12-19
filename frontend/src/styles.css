@@ -27,7 +27,7 @@
   --open: #1e7b34;
   --caution: #f2b705;
   --closed: #c62828;
-  --unknown: #4f5b69;
+  --unknown: #24527a; /* "Check locally": a deep blue that asks for action, not a dead grey */
   /* Emergency red: only Call 112, I'm stranded and SOS actions (same red as Closed, always with words) */
   --sos: #c62828;
   /* One typeface: the phone's own UI font, which also carries Devanagari for the Hindi lines */
@@ -992,3 +992,31 @@ input, select, textarea { max-width: 100%; min-width: 0; }
   .bottom-bar { max-width: 760px; }
   .home .tool-groups { grid-template-columns: 1fr 1fr; }
 }
+/* Cancel SOS: a real dialog that blocks the screen behind it */
+.modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(11, 37, 69, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal-backdrop .cancel-ask { width: 100%; max-width: 440px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); }
+.toast { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #e3f5e8; color: #00561f; font-weight: 700; }
+.toast span { flex: 1; }
+.toast-x { background: none; border: 0; font-size: 1.4rem; line-height: 1; color: inherit; cursor: pointer; min-width: 32px; min-height: 32px; }
+.skip-gps { width: 100%; margin-top: 10px; }
+.skip-gps .hi { display: block; font-size: 0.85rem; }
+
+/* Review fixes (20 Dec): one-line header on phones, tool heads, Polly label, SOS preview, collapsed checklist */
+@media (max-width: 959px) {
+  .header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 10px 16px 11px; }
+  .header h1 { font-size: 1.3rem; margin: 0; }
+  .header p { font-size: .82rem; margin: 0; opacity: .85; }
+}
+.tools-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+.tools-head h2 { font-size: 1rem; margin: 0; }
+.tools-head button { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border, #cbd5e1); background: #fff; color: var(--accent, #1d4ed8); font-weight: 600; font-size: .85rem; cursor: pointer; }
+.listen-label { display: block; width: 100%; font-size: .78rem; font-weight: 600; color: var(--muted, #475569); margin-bottom: 4px; }
+.sos-preview { margin: 12px 0 0; border: 1px solid var(--border, #cbd5e1); border-radius: 12px; background: #fff; padding: 0 12px; }
+.sos-preview summary { cursor: pointer; padding: 10px 0; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.sos-preview ol { margin: 0 0 12px; padding-left: 20px; }
+.sos-preview li { margin: 4px 0; font-size: .9rem; }
+.check-details > summary { list-style: none; cursor: pointer; }
+.check-details > summary::-webkit-details-marker { display: none; }
+.check-details > summary .hcard-title { margin: 0; }
+.check-details[open] > summary .hcard-title { margin-bottom: 8px; }
+.tools-head-title { font-weight: 700; font-size: 1rem; }

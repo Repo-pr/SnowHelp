@@ -53,6 +53,8 @@ export function StrandedScreen({ online }: { online: boolean }) {
   const [fuel, setFuel] = useState('unknown');
   const [note, setNote] = useState('');
   const [gps, setGps] = useState<'idle' | 'getting'>('idle');
+  const [notice, setNotice] = useState<string | null>(null);
+  const skipGps = useRef<(() => void) | null>(null);
   const [current, setCurrentState] = useState<CurrentDistress | null>(loadCurrent);
   const currentRef = useRef(current);
   currentRef.current = current;
@@ -116,7 +118,9 @@ export function StrandedScreen({ online }: { online: boolean }) {
 
   const stranded = async () => {
     setGps('getting');
-    let fix = await getFix(20_000);
+    // Wait for GPS up to 20 s, unless the person taps "Send without GPS"
+    let fix = await Promise.race([getFix(20_000), new Promise<null>((r) => { skipGps.current = () => r(null); })]);
+    skipGps.current = null;
     let fixNote = '';
     if (!fix) {
       const last = lastFix();
@@ -135,6 +139,13 @@ export function StrandedScreen({ online }: { online: boolean }) {
 
   if (!current) {
     return (
+      <>
+      {notice && (
+        <div className="toast" role="status">
+          <span>{notice}</span>
+          <button className="toast-x" onClick={() => setNotice(null)} aria-label="Dismiss">×</button>
+        </div>
+      )}
       <StartForm
         settings={settings}
         setSettings={(s) => {
@@ -147,10 +158,12 @@ export function StrandedScreen({ online }: { online: boolean }) {
         note={note} setNote={setNote}
         gps={gps}
         onStranded={stranded}
+        onSkipGps={() => skipGps.current?.()}
       />
+      </>
     );
   }
-  return <Cascade current={current} settings={settings} online={online} onRetry={() => attempt(current)} onClear={() => setCurrent(null)} onUpdate={(c) => setCurrent(c)} onSettings={(x) => { saveSettings(x); setSettings(x); }} />;
+  return <Cascade current={current} settings={settings} online={online} onRetry={() => attempt(current)} onClear={(told) => { setCurrent(null); setNotice(told ? 'SOS cancelled. SnowHelp emailed your contacts that it was a mistake.' : 'SOS cancelled on this phone. Nobody was emailed, or they will be told when you next have signal.'); window.scrollTo(0, 0); }} onUpdate={(c) => setCurrent(c)} onSettings={(x) => { saveSettings(x); setSettings(x); }} />;
 }
 
 // ---------------- Before pressing ----------------
@@ -162,6 +175,7 @@ function StartForm(p: {
   fuel: string; setFuel: (v: string) => void;
   note: string; setNote: (v: string) => void;
   gps: 'idle' | 'getting'; onStranded: () => void;
+  onSkipGps: () => void;
 }) {
   const s = p.settings;
   const needsSetup = !s.smsNumbers.length && !s.emails.length;
@@ -177,6 +191,19 @@ function StartForm(p: {
           {p.gps === 'getting' ? <Bi en="Getting your GPS position…" hi="आपकी GPS लोकेशन ली जा रही है…" /> : <Bi en="I’m stranded" hi="मुझे मदद चाहिए" />}
           <span>{p.gps === 'getting' ? 'Works with no signal. Needs a view of the sky. Up to 20 seconds.' : 'Tap once. Details below are optional. · एक बार दबाएँ।'}</span>
         </button>
+        {p.gps === 'getting' && <SkipGps onSkip={p.onSkipGps} />}
+        <details className="sos-preview">
+          <summary>What happens when I tap it?</summary>
+          <ol className="sos-preview-list">
+            <li><strong>Send to SnowHelp:</strong> your SOS goes to SnowHelp and is emailed to your confirmed contacts. You can add an email or cancel it afterwards.</li>
+            <li><strong>Automatic retry:</strong> with no signal it waits in a queue and sends itself when signal returns.</li>
+            <li><strong>Text message:</strong> opens your SMS app with the message written. You press send. Works on 2G.</li>
+            <li><strong>QR code:</strong> a passer-by scans it and their phone sends your SOS for you.</li>
+            <li><strong>Light, sound and screen beacon:</strong> flashes SOS so rescuers can find you.</li>
+            <li><strong>Satellite:</strong> how to use your phone’s own satellite feature where it exists. SnowHelp itself can’t use satellites.</li>
+          </ol>
+          <p className="small muted">It never calls or messages 112 for you. Call 112 first if you can.</p>
+        </details>
       </div>
 
       <div className="section">
@@ -315,7 +342,7 @@ export function ContactCheck({ emails }: { emails: string[] }) {
 
 // ---------------- After pressing: the cascade ----------------
 
-function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSettings }: { current: CurrentDistress; settings: SosSettings; online: boolean; onRetry: () => void; onClear: () => void; onUpdate: (c: CurrentDistress) => void; onSettings: (s: SosSettings) => void }) {
+function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSettings }: { current: CurrentDistress; settings: SosSettings; online: boolean; onRetry: () => void; onClear: (told: boolean) => void; onUpdate: (c: CurrentDistress) => void; onSettings: (s: SosSettings) => void }) {
   const p = current.payload;
   const send = current.send as CurrentDistress['send'] & { queued?: boolean };
   const text = messageText(p);
@@ -381,7 +408,7 @@ function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSett
           <AddEmail current={current} settings={settings} onUpdate={onUpdate} onSettings={onSettings} />
         </Layer>
 
-        <Layer n="b" title={<Bi en="Automatic retry when signal returns" hi="नेटवर्क आते ही अपने-आप दोबारा" />} state={bState}>
+        <Layer n="b" title={<Bi en="Automatic retry when signal returns" hi="नेटवर्क आते ही अपने-आप दोबारा" />} state={bState} label={sent && !send.queued ? 'Not needed' : undefined}>
           <p className="small">
             {send.state === 'queued'
               ? hasBackgroundSync()
@@ -506,7 +533,7 @@ function AddEmail({ current, settings, onUpdate, onSettings }: { current: Curren
 }
 
 /** Cancel a mistaken SOS, with a confirm step. Tells SnowHelp (and so the contacts) when it can. */
-function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: () => void }) {
+function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: (told: boolean) => void }) {
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -528,14 +555,23 @@ function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: ()
       // Not at SnowHelp yet, but the browser's queue may still send it: cancel it there if it arrives
       rememberPendingCancel(current.payload.id, current.key);
     }
-    onClear();
+    onClear(received);
   };
+  // Keep focus inside the question and let Escape mean "keep SOS on"
+  useEffect(() => {
+    if (!ask) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) setAsk(false); };
+    window.addEventListener('keydown', k);
+    (document.querySelector('.cancel-ask .btn-light') as HTMLButtonElement | null)?.focus();
+    return () => window.removeEventListener('keydown', k);
+  }, [ask, busy]);
   return (
     <div className="section cancel-sos">
       {!ask ? (
         <button className="btn btn-ghost" onClick={() => setAsk(true)}>Cancel SOS <span className="hi" lang="hi">SOS रद्द करें</span></button>
       ) : (
-        <div className="cancel-ask" role="alertdialog" aria-labelledby="cancel-q">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget && !busy) setAsk(false); }}>
+        <div className="cancel-ask" role="alertdialog" aria-modal="true" aria-labelledby="cancel-q">
           <p id="cancel-q" className="cancel-q">Turn off this SOS?</p>
           <p className="small">
             {received
@@ -549,11 +585,24 @@ function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: ()
           {err && (
             <>
               <p className="small error-text" role="alert">{err}</p>
-              <button className="btn btn-light" onClick={onClear}>Close it on this phone anyway</button>
+              <button className="btn btn-light" onClick={() => onClear(false)}>Close it on this phone anyway</button>
             </>
           )}
         </div>
+        </div>
       )}
     </div>
+  );
+}
+
+/** After 5 seconds of waiting for GPS, offer to send now (with the last known position, if any). */
+function SkipGps({ onSkip }: { onSkip: () => void }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setShow(true), 5000); return () => window.clearTimeout(t); }, []);
+  if (!show) return null;
+  return (
+    <button className="btn btn-ghost skip-gps" onClick={onSkip}>
+      Send now without waiting for GPS <span className="hi" lang="hi">GPS के बिना अभी भेजें</span>
+    </button>
   );
 }

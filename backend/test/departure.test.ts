@@ -88,15 +88,20 @@ describe('assess: one departure', () => {
     expect(a.summary).toBe('Closed now. Do not go.');
   });
 
-  it('no road report: unknown, low confidence', () => {
+  it('no road report but an official avalanche reading: caution, low confidence', () => {
     const a = assess(ctx({}, { roads: null }), at('08:00'), 240);
-    expect(a.verdict_on_arrival).toBe('unknown');
+    expect(a.verdict_on_arrival).toBe('caution');
     expect(a.confidence).toBe('low');
   });
 
-  it('demo road data never gives open: unknown, low confidence, and says so', () => {
-    const a = assess(ctx({}, { roadsAreDemo: true }), at('08:00'), 240);
+  it('no road report and no avalanche reading: unknown', () => {
+    const a = assess(ctx({}, { roads: null, avalanche: null, avalancheCovered: false }), at('08:00'), 240);
     expect(a.verdict_on_arrival).toBe('unknown');
+  });
+
+  it('demo road data never gives open: caution at most, low confidence, and says so', () => {
+    const a = assess(ctx({}, { roadsAreDemo: true }), at('08:00'), 240);
+    expect(a.verdict_on_arrival).toBe('caution');
     expect(a.confidence).toBe('low');
     expect(a.reasons.map((r) => r.kind)).toContain('demo_data');
   });

@@ -100,7 +100,8 @@ export function LiveProof({ info, roundTripMs, at, onRun }: { info: AwsInfo; rou
   return (
     <>
       <dl className="aws-kv">
-        <dt>Region</dt><dd>{info.region}{info.region && REGION_NAMES[info.region] ? ` (${REGION_NAMES[info.region]})` : ''}</dd>
+        <dt>Region</dt><dd>{info.region}{info.region && REGION_NAMES[info.region] ? ` (${REGION_NAMES[info.region]})` : ''}
+          {info.region === 'ap-southeast-2' && <span className="small muted" style={{ display: 'block' }}>Why Sydney: the AWS account this was built on only allows Sydney. Mumbai (ap-south-1) would be closer to Himalayan users and cut each request’s round trip; the stack is one SAM template, so moving it is a redeploy. The app saves data on the phone, so it still works when the connection is slow.</span>}</dd>
         <dt>Lambda request id</dt><dd className="mono">{info.request.lambda_request_id}</dd>
         <dt>API Gateway request id</dt><dd className="mono">{info.request.api_request_id}</dd>
         <dt>Function</dt><dd className="mono">{info.lambda.function_name}</dd>

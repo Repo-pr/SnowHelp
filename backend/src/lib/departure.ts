@@ -108,13 +108,15 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
 
   // 1. Road status and avalanche level (today's official picture for the arrival date)
   const day = ctx.day(dateOf(arrive));
+  let noRoads = false;
   if (day.roadsAreDemo) {
-    // Demo roads never decide the verdict (same rule as computeVerdict R2b)
-    worse('unknown');
+    // Demo roads never decide the verdict (same rule as computeVerdict R2)
+    noRoads = true;
     down();
     reasons.push({ kind: 'demo_data', severity: 'missing', text: 'There is no official road report for this district. The road lines shown are demo data (a hand-entered example), so we cannot say if the road is open.' });
   } else if (day.roads === null) {
-    worse('unknown');
+    noRoads = true;
+    down();
     reasons.push({ kind: 'road_unknown', severity: 'missing', text: 'There is no current official road report for this district, so we cannot say if the road is open.' });
   } else {
     const closed = day.roads.filter((r) => r.status === 'closed');
@@ -156,6 +158,11 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
     worse('caution');
     down();
     reasons.push({ kind: 'avalanche_missing', severity: 'missing', text: 'No current avalanche warning covers your trip, so the avalanche danger is unknown.' });
+  }
+  // No official road report: an official avalanche reading makes it caution, otherwise unknown (computeVerdict R2)
+  if (noRoads) {
+    worse(av && t(av.valid_until) >= s ? 'caution' : 'unknown');
+    conf = 0; // never more than low confidence without an official road report
   }
 
   // 2. Snow timing (weather model)

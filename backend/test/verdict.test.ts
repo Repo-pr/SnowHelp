@@ -33,22 +33,29 @@ describe('computeVerdict', () => {
     expect(v({ avalanche: { danger_level: 5, level: 'black', above_m: null } }).verdict).toBe('closed');
   });
 
-  it('R2: no road report means unknown, never open', () => {
-    const r = v({ roads: null });
+  it('R2: no road report and no avalanche reading or snow forecast means unknown, never open', () => {
+    const r = v({ roads: null, avalanche: null, avalancheCovered: false, forecast: { snow_next_24h: false, snowfall_cm_24h: 0 } });
     expect(r.verdict).toBe('unknown');
-    expect(r.headline).toBe('No current road report');
+    expect(r.headline).toBe('No official road report or avalanche bulletin: check with local police before you go');
     expect(r.coverage.complete).toBe(false);
     expect(r.coverage.note).toContain('No official road report');
   });
 
-  it('R2: unknown headline still mentions a raised avalanche level', () => {
-    const r = v({ roads: null, avalanche: { danger_level: 3, level: 'orange', above_m: 2700 } });
-    expect(r.verdict).toBe('unknown');
-    expect(r.headline).toBe('No current road report. Avalanche danger Orange above 2700 m');
+  it('R2: with no road report, an official avalanche reading gives caution, led by the level', () => {
+    const r = v({ roads: null, avalanche: { danger_level: 3, level: 'orange', above_m: 2700, inferred: false } });
+    expect(r.verdict).toBe('caution');
+    expect(r.headline).toBe('Avalanche danger Orange above 2700 m. No official road report: check with local police before you go');
+    expect(v({ roads: null, avalanche: { danger_level: 1, level: 'green', above_m: null, inferred: true } }).headline).toMatch(/^No avalanche warning in force/);
+  });
+
+  it('R2: with no road report or avalanche reading, a snow forecast gives caution', () => {
+    const r = v({ roads: null, avalanche: null, forecast: { snow_next_24h: true, snowfall_cm_24h: 12.4 } });
+    expect(r.verdict).toBe('caution');
+    expect(r.headline).toMatch(/^Snow forecast, about 12 cm/);
   });
 
   it('R2: an empty road list is treated as no report', () => {
-    expect(v({ roads: [] }).verdict).toBe('unknown');
+    expect(v({ roads: [], avalanche: null, forecast: null }).verdict).toBe('unknown');
   });
 
   it('R3: any closed road closes the verdict and is named', () => {
@@ -108,12 +115,13 @@ describe('computeVerdict', () => {
   });
 
   it('demo road data never decides the verdict, is never "complete" and says so', () => {
-    const r = v({ roadsAreDemo: true });
+    const r = v({ roadsAreDemo: true, avalanche: null, forecast: null });
     expect(r.verdict).toBe('unknown');
-    expect(r.headline).toBe('No official road report yet: check with local police before you go');
-    expect(v({ roadsAreDemo: true, roads: [{ name: 'Zoji La', status: 'closed', reason: null }] }).verdict).toBe('unknown');
+    // a demo road marked closed does not close it, and one marked open does not open it
+    expect(v({ roadsAreDemo: true, avalanche: null, forecast: null, roads: [{ name: 'Zoji La', status: 'closed', reason: null }] }).verdict).toBe('unknown');
+    expect(v({ roadsAreDemo: true, roads: [{ name: 'Zoji La', status: 'open', reason: null }] }).verdict).not.toBe('open');
     const av = v({ roadsAreDemo: true, avalanche: { danger_level: 3, level: 'orange', above_m: 3000, inferred: false } });
-    expect(av.verdict).toBe('unknown');
+    expect(av.verdict).toBe('caution');
     expect(av.headline).toContain('Avalanche danger Orange');
     expect(v({ roadsAreDemo: true, avalanche: { danger_level: 4, level: 'red', above_m: null, inferred: false } }).verdict).toBe('closed');
     expect(r.coverage.complete).toBe(false);
