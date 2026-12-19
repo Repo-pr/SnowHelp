@@ -108,7 +108,12 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
 
   // 1. Road status and avalanche level (today's official picture for the arrival date)
   const day = ctx.day(dateOf(arrive));
-  if (day.roads === null) {
+  if (day.roadsAreDemo) {
+    // Demo roads never decide the verdict (same rule as computeVerdict R2b)
+    worse('unknown');
+    down();
+    reasons.push({ kind: 'demo_data', severity: 'missing', text: 'There is no official road report for this district. The road lines shown are demo data (a hand-entered example), so we cannot say if the road is open.' });
+  } else if (day.roads === null) {
     worse('unknown');
     reasons.push({ kind: 'road_unknown', severity: 'missing', text: 'There is no current official road report for this district, so we cannot say if the road is open.' });
   } else {
@@ -127,10 +132,6 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
         kind: 'road_caution', severity: 'caution',
         text: `Take care on ${listNames(caution.map((r) => r.name))}${caution[0].reason ? `: ${caution[0].reason}` : ''}.`,
       });
-    }
-    if (day.roadsAreDemo) {
-      down();
-      reasons.push({ kind: 'demo_data', severity: 'info', text: 'The road status is demo data (a hand-entered example), not an official report.' });
     }
   }
 

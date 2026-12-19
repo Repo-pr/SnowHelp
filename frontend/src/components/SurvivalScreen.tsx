@@ -23,7 +23,7 @@ export function SurvivalScreen() {
         </p>
         <OfflineReady />
         <nav className="row-links jump" aria-label="Tools on this page">
-          <a href="#co-alarm">CO alarm</a>
+          <a href="#co-alarm">CO safety timer</a>
           <a href="#fuel">Fuel</a>
           <a href="#cold">Cold risk</a>
           <a href="#avalanche">Avalanche</a>
@@ -142,7 +142,7 @@ function FuelCalculator() {
           {r.engineHours > 0 && (
             <p className="small">
               <strong>Plan:</strong> run the engine {ENGINE_MIN_PER_HOUR} minutes, then off for {60 - ENGINE_MIN_PER_HOUR} minutes.
-              Repeat each hour. The CO alarm above keeps time for you.
+              Repeat each hour. The CO safety timer above keeps time for you.
             </p>
           )}
           {r.engineHours === 0 && <p className="small"><strong>No fuel to spare for heat.</strong> Rely on layers, blankets and staying close together.</p>}

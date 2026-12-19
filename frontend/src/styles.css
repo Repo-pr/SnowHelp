@@ -388,7 +388,7 @@ h2.inline { display: inline; }
 .chip { flex: none; font-size: 0.8rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #e4e9ef; color: var(--muted); }
 .chip-worked { background: #d6f0dc; color: #145a26; }
 .chip-failed { background: #fbdada; color: #8e1b1b; }
-.chip-queued, .chip-trying { background: #fff1c2; color: #6b4e00; }
+.chip-queued, .chip-trying, .chip-received { background: #fff1c2; color: #6b4e00; }
 .chip-ready { background: #dbe8fb; color: #0b3f8c; }
 .chip-unsupported { background: #eceff3; color: #5a6878; }
 .sms-text { white-space: pre-wrap; font-size: 0.9rem; background: #f4f6f9; padding: 10px; border-radius: 8px; }

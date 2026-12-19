@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
+  emailedCount, NOBODY_EMAILED,
   FUEL_OPTIONS, INJURY_OPTIONS, buildPayload, checkReceived, getFix, hasBackgroundSync, lastFix, loadCurrent, loadSettings,
   messageText, relayUrl, saveCurrent, saveSettings, sendDistress, smsLink, type CurrentDistress, type LayerState, type SosSettings,
 } from '../lib/distress';
@@ -21,6 +22,7 @@ const STATE_LABEL: Record<LayerState, string> = {
   idle: 'Not tried',
   trying: 'Trying…',
   worked: 'Worked',
+  received: 'Received · nobody emailed',
   failed: 'Failed',
   queued: 'Queued',
   ready: 'Ready',
@@ -30,13 +32,13 @@ const STATE_LABEL: Record<LayerState, string> = {
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
-function Layer({ n, title, state, children }: { n: string; title: React.ReactNode; state: LayerState; children: React.ReactNode }) {
+function Layer({ n, title, state, label, children }: { n: string; title: React.ReactNode; state: LayerState; label?: string; children: React.ReactNode }) {
   return (
     <li className={`layer layer-${state}`}>
       <div className="layer-head">
         <span className="layer-n">{n}</span>
         <span className="layer-title">{title}</span>
-        <span className={`chip chip-${state}`}>{STATE_LABEL[state]}</span>
+        <span className={`chip chip-${state}`}>{label ?? STATE_LABEL[state]}</span>
       </div>
       <div className="layer-body">{children}</div>
     </li>
@@ -65,7 +67,10 @@ export function StrandedScreen({ online }: { online: boolean }) {
       const r = await sendDistress(c.payload);
       const base = currentRef.current ?? c;
       if (r.ok) {
-        setCurrent({ ...base, send: { state: 'worked', detail: r.body.note ?? 'Received by SnowHelp.', at: new Date().toISOString(), queued: base.send.queued } as CurrentDistress['send'] });
+        const n = emailedCount(r.body);
+        const got = n === 0 ? 'received' : 'worked';
+        const detail = n === 0 ? NOBODY_EMAILED : n ? `Received by SnowHelp and emailed to ${n} confirmed contact(s). Also call 112.` : r.body.note ?? 'Received by SnowHelp.';
+        setCurrent({ ...base, send: { state: got, detail, at: new Date().toISOString(), queued: base.send.queued } as CurrentDistress['send'] });
       } else {
         // The server answered but refused: retrying will not help
         setCurrent({ ...base, send: { state: 'failed', detail: r.body.error ?? `Error ${r.status}` } });
@@ -94,7 +99,9 @@ export function StrandedScreen({ online }: { online: boolean }) {
       const base = currentRef.current;
       if (!base) return;
       if (s?.received) {
-        setCurrent({ ...base, send: { state: 'worked', detail: `Delivered after signal returned. ${s.notified ?? ''}`.trim(), at: new Date().toISOString(), queued: true } as CurrentDistress['send'] });
+        const n = emailedCount({ notified: s.notified });
+        const detail = n === 0 ? `Reached SnowHelp after signal returned. ${NOBODY_EMAILED}` : n ? `Reached SnowHelp after signal returned and emailed to ${n} confirmed contact(s).` : 'Reached SnowHelp after signal returned.';
+        setCurrent({ ...base, send: { state: n === 0 ? 'received' : 'worked', detail, at: new Date().toISOString(), queued: true } as CurrentDistress['send'] });
       } else await attempt(base);
     };
     window.addEventListener('online', tick);
@@ -265,7 +272,8 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
       .catch(() => setQr(null));
   }, [p]);
 
-  const bState: LayerState = send.state === 'queued' ? 'queued' : send.queued && send.state === 'worked' ? 'worked' : send.state === 'worked' ? 'idle' : send.state === 'failed' ? 'unsupported' : 'idle';
+  const sent = send.state === 'worked' || send.state === 'received';
+  const bState: LayerState = send.state === 'queued' ? 'queued' : send.queued && sent ? 'worked' : sent ? 'idle' : send.state === 'failed' ? 'unsupported' : 'idle';
   const loc = p.location;
 
   return (
@@ -315,16 +323,16 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
               ? hasBackgroundSync()
                 ? 'Queued — will send automatically. Your phone will keep trying in the background (Background Sync), even if you close SnowHelp.'
                 : 'Queued — will send automatically while SnowHelp is open. This browser has no background sending, so keep the app open.'
-              : send.queued && send.state === 'worked'
+              : send.queued && sent
                 ? 'Sent automatically after signal returned.'
-                : send.state === 'worked'
+                : sent
                   ? 'Not needed: it went through first time.'
                   : 'Used only if sending fails.'}
           </p>
           {send.state === 'queued' && <p className="source">{online ? 'Signal is back: sending…' : 'Waiting for signal.'}</p>}
         </Layer>
 
-        <Layer n="c" title={<Bi en="Text message (works on 2G)" hi="SMS भेजें (2G पर भी)" />} state={smsOpened ? 'worked' : 'ready'}>
+        <Layer n="c" title={<Bi en="Text message (works on 2G)" hi="SMS भेजें (2G पर भी)" />} state={smsOpened ? 'trying' : 'ready'} label={smsOpened ? 'SMS app opened' : undefined}>
           <p className="small">Opens your SMS app with the message filled in. <strong>You still press send.</strong></p>
           <div className="row-links">
             {settings.smsNumbers.map((n) => (

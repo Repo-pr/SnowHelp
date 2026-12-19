@@ -243,3 +243,10 @@ Fixed before deploy:
 - Fast dead man's switch: `?test=1` in the address adds a "1 min (test)" wait and sets arrival 2 minutes ahead; backend graceMin lowered from 5 to 1. Force the checker with `aws lambda invoke` on CheckTripsFunction.
 - README "Feature status" table: nothing says Working until he confirms it on a phone; experimental and not-built features listed honestly.
 - Live check 19 Dec 22:56 IST: backend deployed; 8 districts live; nearby 15 places each; Polly verdict and guide audio return MP3; Sikkim has no row in today's 17:30 DGRE bulletin, so the app says "No current DGRE avalanche bulletin".
+
+### 2026-12-19: Outside review (ChatGPT audit he pasted) — the three urgent points fixed
+- **Demo roads never decide the verdict** (verdict.ts R2b, departure.ts): with demo roads the verdict is unknown, "Official road status unavailable" (+ avalanche phrase); DGRE Red/Black still closes. Verdict card heading "Roads (demo scenario, not official)". Effect: all 8 districts now show Unknown unless DGRE level 4+.
+- **SOS: received is not emailed**: new layer state `received` ("Received · nobody emailed") when the server emailed 0 confirmed contacts; `emailedCount()` reads emailed / contacts / notified. SMS layer chip says "SMS app opened", not Worked.
+- **CO alarm renamed "Carbon monoxide safety timer"** with "This is a reminder timer, not a carbon monoxide detector."
+- docs/PRIVACY.md (what is stored, retention: trips and SOS 1 year, reports 7 days, logs 14 days), footer link "What we store".
+- Not done (said why): admin dashboard (needs sign-in, too big before the deadline), contact verification wizard, icon set / typography, GitHub description and topics (GitHub change: needs his yes).

@@ -75,13 +75,13 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
 
       {demo && (
         <div className="demo-flag">
-          <strong>DEMO DATA</strong>: road status below is a hand-entered example, not an official report.
+          <strong>DEMO DATA</strong>: the roads below are a hand-entered example, not an official report, so they don't decide the verdict above.
         </div>
       )}
 
       {/* Roads */}
       <div className="section">
-        <h2>Roads</h2>
+        <h2>{demo ? 'Roads (demo scenario, not official)' : 'Roads'}</h2>
         {s.roads.length === 0 ? (
           <p className="muted">No road report available.</p>
         ) : (

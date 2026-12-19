@@ -21,7 +21,7 @@ beforeEach(() => {
 describe('Survive tab', () => {
   it('renders the alarm, the calculator and every guide topic', () => {
     const html = renderToString(<SurvivalScreen />);
-    expect(html).toContain('Carbon monoxide alarm');
+    expect(html).toContain('Carbon monoxide safety timer');
     expect(html).toContain('Start: engine is ON');
     expect(html).toContain('How long will my fuel keep us warm?');
     expect(html).toContain('Heat for about'); // default inputs give a result
@@ -32,7 +32,7 @@ describe('Survive tab', () => {
   it('shows a running timer after a reload', () => {
     saveTimer(startTimer(Date.now(), true));
     const html = renderToString(<SurvivalScreen />);
-    expect(html).toContain('Carbon monoxide alarm: running');
+    expect(html).toContain('Carbon monoxide safety timer: running');
     expect(html).toContain('I switched the engine off');
   });
 

@@ -16,7 +16,7 @@ Honest status as of 19 Dec 2026. **Working** means confirmed on a real phone. **
 
 | Feature | Status | Notes |
 |---|---|---|
-| Road verdict per district (Go / Caution / Closed / Unknown) | Built, not yet confirmed | Avalanche level from DGRE bulletins; road status is labelled **demo data** in all 8 districts |
+| Road verdict per district (Go / Caution / Closed / Unknown) | Built, not yet confirmed | Avalanche level from DGRE bulletins. Road status is **demo data** in all 8 districts, so it never decides the verdict: without an official road report the verdict is Unknown, unless DGRE's avalanche level closes the area |
 | Weather forecast, storm check, "When should I leave?" | Built, not yet confirmed | Open-Meteo forecast |
 | Official weather warnings (IMD and state, via NDMA SACHET) | Built, not yet confirmed | Shown beside the verdict, never changes it |
 | Snow from space (NASA GIBS satellite picture) | Built, not yet confirmed | Fixed 19 Dec after it showed black |
@@ -24,9 +24,9 @@ Honest status as of 19 Dec 2026. **Working** means confirmed on a real phone. **
 | Read aloud in English and Hindi (Amazon Polly) | Built, not yet confirmed | Verdict and survival guide; guide audio can be saved offline |
 | Dead-zone warning | Built, not yet confirmed | TRAI drive-test figures where published |
 | Dead man's switch (trip check-in with email alert) | Built, not yet confirmed | Email only; `?test=1` gives a 1-minute wait for testing |
-| SOS: email, SMS text, QR relay, offline queue | Built, not yet confirmed | The user always taps to send; nothing calls 112 by itself |
+| SOS: email, SMS text, QR relay, offline queue | Built, not yet confirmed | Shows "Received · nobody emailed" when no contact has confirmed email alerts; the SMS step only opens your SMS app. Nothing calls 112 by itself |
 | SOS beacon (screen, flashlight, sound) | Built, not yet confirmed | Flashlight depends on the phone |
-| Survival tools: CO alarm, fuel, cold risk, avalanche timer, guide in Hindi | Built, not yet confirmed | Work offline |
+| Survival tools: CO safety timer (a reminder, not a gas detector), fuel, cold risk, avalanche timer, guide in Hindi | Built, not yet confirmed | Work offline |
 | Emergency numbers and spot words | Built, not yet confirmed | Work offline |
 | Home screen with three paths, walkthrough, Hindi on emergency screens | Built, not yet confirmed | Automated accessibility scan (axe) finds no issues |
 | Route alerts by email | Built, not yet confirmed | Email only; SMS is blocked on this AWS account |
@@ -36,6 +36,9 @@ Honest status as of 19 Dec 2026. **Working** means confirmed on a real phone. **
 | Real-time official road closures | Not built | No official feed exists; HP and UK closures appear only in press notes |
 | Satellite messaging | Not built | A web page cannot use satellite messaging |
 | Automatic SOS to authorities | Not built | Ruled out on purpose: the user always decides |
+| Admin dashboard for verified road updates | Not built | Would let an authorised person publish official road status; needs sign-in |
+
+What the app stores and for how long: [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 ## Repo layout
 

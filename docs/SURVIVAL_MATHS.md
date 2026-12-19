@@ -17,7 +17,7 @@ Every number on the Stay safe screen comes from one of the formulas below. Sourc
 Worked example: 35 L tank at 1/4, keep 5 L, small diesel.
 8.75 − 5 = 3.75 L usable. 3.75 ÷ (1.48 × 1.25) = 2.03 h of engine, so about 12 h 10 min of waiting.
 
-## 2. CO alarm (`frontend/src/lib/coTimer.ts`)
+## 2. CO safety timer (`frontend/src/lib/coTimer.ts`)
 
 - Engine on: alarm after **10 minutes** ("Turn engine off").
 - Exhaust check: alarm every **30 minutes** while the timer runs ("Check the exhaust pipe for snow"). Running the engine resets it, because snow can block the pipe while it runs.

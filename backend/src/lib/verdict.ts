@@ -6,6 +6,10 @@ import type { AvalancheReading, ForecastSummary, RoadEntry, Verdict } from '../s
  *
  * Principle: unknown beats guessing. "open" is only given when every source
  * is present and clean.
+ *
+ * Demo road data never decides the verdict (R2b): a hand-entered scenario must not
+ * turn into a real-world "open", "caution" or "closed". It is still shown, labelled,
+ * under the verdict.
  */
 
 export interface VerdictInput {
@@ -73,6 +77,12 @@ export function computeVerdict(input: VerdictInput): VerdictResult {
   if (input.roads === null || input.roads.length === 0) {
     const extra = av && av.danger_level >= 2 ? `. ${avalanchePhrase(av)}` : '';
     return out('unknown', `No current road report${extra}`);
+  }
+
+  // R2b: roads are only a demo scenario -> unknown (official avalanche data above can still close it)
+  if (input.roadsAreDemo) {
+    const extra = av && av.danger_level >= 2 ? `. ${avalanchePhrase(av)}` : '';
+    return out('unknown', `Official road status unavailable${extra}`);
   }
 
   // R3: any road closed -> closed

@@ -7,7 +7,7 @@ https://main.d1mgdn23xn0huf.amplifyapp.com on your phone **with signal** once.
 1. Open **I’m stranded** → **Stay safe**. The green badge says "Saved on this phone".
 2. Turn on airplane mode, close the app, open it again. Every tool below still works.
 
-## CO alarm (feature 17)
+## CO safety timer (feature 17; a reminder, not a gas detector)
 1. Tap **Start: engine is ON**. You see a 10:00 countdown to switch off and a 30:00 exhaust check.
 2. Reload the page: the timer keeps counting.
 3. Wait 10 minutes (screen on): full screen **TURN ENGINE OFF**, "Check the exhaust pipe for snow", beep and vibration. Tap **Engine is off**.

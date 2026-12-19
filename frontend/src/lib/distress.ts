@@ -77,7 +77,7 @@ export interface DistressPayload {
   relayed?: boolean;
 }
 
-export type LayerState = 'idle' | 'trying' | 'worked' | 'failed' | 'queued' | 'ready' | 'unsupported';
+export type LayerState = 'idle' | 'trying' | 'worked' | 'received' | 'failed' | 'queued' | 'ready' | 'unsupported';
 
 export interface CurrentDistress {
   payload: DistressPayload;
@@ -221,10 +221,27 @@ export function parseRelay(b64: string): DistressPayload | null {
 
 // ---------- Sending ----------
 
+/**
+ * How many contacts SnowHelp actually emailed. "Received by SnowHelp" is not the same as
+ * "your family was told": a contact who never confirmed AWS's email gets nothing.
+ * null = the server did not say.
+ */
+export function emailedCount(body: { emailed?: number; contacts?: Record<string, string>; notified?: string | null }): number | null {
+  if (typeof body.emailed === 'number') return body.emailed;
+  if (body.contacts) return Object.values(body.contacts).filter((s) => s === 'confirmed').length;
+  if (body.notified === 'no contacts given') return 0;
+  const m = body.notified?.match(/(\d+) confirmed at send time/);
+  return m ? Number(m[1]) : null;
+}
+
+export const NOBODY_EMAILED =
+  'SnowHelp has your SOS, but nobody was emailed: no contact has confirmed email alerts yet. Text your contacts (c) and call 112.';
+
+
 export interface SendResult {
   ok: boolean;
   status: number;
-  body: { note?: string; error?: string; emailed?: number; duplicate?: boolean };
+  body: { note?: string; error?: string; emailed?: number; duplicate?: boolean; contacts?: Record<string, string>; notified?: string | null };
 }
 
 /** Background Sync is Chrome/Edge (Android and desktop). Elsewhere we retry while the app is open. */

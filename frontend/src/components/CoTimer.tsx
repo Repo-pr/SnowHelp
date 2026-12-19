@@ -111,9 +111,13 @@ export function CoTimer() {
   if (!s) {
     return (
       <div className="section" onPointerDown={armSound}>
-        <h2>Carbon monoxide alarm</h2>
+        <h2>Carbon monoxide safety timer</h2>
+        <p className="demo-flag" role="note">
+          <strong>This is a reminder timer, not a carbon monoxide detector.</strong> It cannot sense CO gas or warn you
+          when the air is dangerous. Carry a real CO detector if you can.
+        </p>
         <p className="small">
-          A loud alarm that tells you to <strong>switch the engine off after 10 minutes</strong> and to{' '}
+          A loud reminder that tells you to <strong>switch the engine off after 10 minutes</strong> and to{' '}
           <strong>check the exhaust pipe for snow every 30 minutes</strong>. Works with no signal.
         </p>
         <div className="row-links">
@@ -146,7 +150,8 @@ export function CoTimer() {
         </div>
       )}
 
-      <h2>Carbon monoxide alarm: running</h2>
+      <h2>Carbon monoxide safety timer: running</h2>
+      <p className="source">A reminder timer only: it cannot sense CO gas. Keep SnowHelp open with the screen on, or the phone may silence it.</p>
 
       <div className={`co-status ${s.engineOnSince !== null ? 'co-on' : 'co-off'}`}>
         <div className="plan-label">ENGINE</div>

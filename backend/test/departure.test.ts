@@ -94,9 +94,10 @@ describe('assess: one departure', () => {
     expect(a.confidence).toBe('low');
   });
 
-  it('demo road data lowers confidence and says so', () => {
+  it('demo road data never gives open: unknown, low confidence, and says so', () => {
     const a = assess(ctx({}, { roadsAreDemo: true }), at('08:00'), 240);
-    expect(a.confidence).toBe('medium');
+    expect(a.verdict_on_arrival).toBe('unknown');
+    expect(a.confidence).toBe('low');
     expect(a.reasons.map((r) => r.kind)).toContain('demo_data');
   });
 

@@ -334,7 +334,7 @@ export default function App() {
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
             Open-Meteo.com
           </a>{' '}
-          (CC BY 4.0). Weather warnings: NDMA SACHET. Satellite pictures: NASA GIBS. <a href="#aws">How this runs on AWS</a>.
+          (CC BY 4.0). Weather warnings: NDMA SACHET. Satellite pictures: NASA GIBS. <a href="#aws">How this runs on AWS</a> · <a href="https://github.com/Repo-pr/SnowHelp/blob/main/docs/PRIVACY.md" target="_blank" rel="noreferrer">What we store</a>.
         </p>
       </footer>
     </div>

@@ -107,9 +107,15 @@ describe('computeVerdict', () => {
     expect(r.coverage.note).toContain('No DGRE avalanche alert is in force');
   });
 
-  it('demo road data is never "complete" and says so', () => {
+  it('demo road data never decides the verdict, is never "complete" and says so', () => {
     const r = v({ roadsAreDemo: true });
-    expect(r.verdict).toBe('open');
+    expect(r.verdict).toBe('unknown');
+    expect(r.headline).toBe('Official road status unavailable');
+    expect(v({ roadsAreDemo: true, roads: [{ name: 'Zoji La', status: 'closed', reason: null }] }).verdict).toBe('unknown');
+    const av = v({ roadsAreDemo: true, avalanche: { danger_level: 3, level: 'orange', above_m: 3000, inferred: false } });
+    expect(av.verdict).toBe('unknown');
+    expect(av.headline).toContain('Avalanche danger Orange');
+    expect(v({ roadsAreDemo: true, avalanche: { danger_level: 4, level: 'red', above_m: null, inferred: false } }).verdict).toBe('closed');
     expect(r.coverage.complete).toBe(false);
     expect(r.coverage.note).toContain('demo data');
   });
