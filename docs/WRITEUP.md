@@ -15,7 +15,7 @@ Every winter, travellers get stuck on hill roads in Himachal Pradesh, Uttarakhan
 
 SnowHelp is a phone web app (PWA) that keeps working offline once it has been opened. The home screen offers three choices, Plan my trip, I’m travelling now and I’m stranded, and the emergency screens are in English and Hindi. It has a modern, high-contrast design that stays readable in glare, with one icon set, one typeface and motion that switches off when the phone asks for less.
 
-- **Before you go:** a go / caution / closed / unknown verdict for each district, built from the official DGRE avalanche bulletin, NDMA SACHET alerts and the Open-Meteo forecast, with the best time to leave. India has no machine-readable feed of road closures, so road status is a labelled demo scenario that never decides the verdict. Today every district therefore shows **Unknown: official road status unavailable**, unless DGRE's avalanche level closes it. SnowHelp would rather say "we don't know" than show a green light it can't back up.
+- **Before you go:** a go / caution / closed / unknown verdict for each district, built from the official DGRE avalanche bulletin, NDMA SACHET alerts and the Open-Meteo forecast, with the real drive time from where you start (your location or a town you search) and the best time to leave. India has no machine-readable feed of road closures, so road status is a labelled demo scenario that never decides the verdict. Today every district therefore shows **Unknown: official road status unavailable**, unless DGRE's avalanche level closes it. SnowHelp would rather say "we don't know" than show a green light it can't back up.
 - **On the road:** a trip timer. If you don't check in by your arrival time, your contacts get an email with your last known location.
 - **If you're stuck:** an SOS screen that tries every way out: email through SnowHelp, an SMS you send yourself, one QR code another phone can scan to pass the SOS on (even if neither phone had signal at first), an offline queue that sends when signal returns, and a light and sound beacon. It tells you honestly what happened: "Received · nobody emailed" when no contact has confirmed email alerts, and setup checks which contacts will really get the email. It also has a carbon monoxide safety timer (a reminder, not a gas detector), a fuel and cold-risk calculator, survival steps and local emergency numbers.
 - **Community:** road reports from other travellers, and email alerts for a route you watch.
@@ -43,12 +43,12 @@ Districts covered: Lahaul-Spiti and Shimla (HP), Uttarkashi and Chamoli (Uttarak
 
 The whole backend is one AWS SAM template, deployed to Sydney (ap-southeast-2).
 
-- **AWS Lambda:** 12 functions, Node.js 22 on arm64.
+- **AWS Lambda:** 13 functions, Node.js 22 on arm64.
 - **Amazon API Gateway:** HTTP API with throttling and CORS limited to the app.
 - **Amazon DynamoDB:** 4 on-demand tables (district status, trips, distress, community), with items that expire on their own.
 - **Amazon EventBridge:** ingest every hour, trip checks every 5 minutes, route alerts every 15 minutes.
 - **Amazon SNS:** email alerts, each contact filtered to their own messages.
-- **Amazon Location Service:** map tiles, and Places search for the nearest help.
+- **Amazon Location Service:** map tiles, Places search for the nearest help and for your starting town, and Routes for the real drive time.
 - **Amazon Polly:** reads the verdict and survival steps aloud in Hindi and English (neural voice Kajal).
 - **Amazon CloudWatch:** logs for every function.
 - **AWS Amplify Hosting:** the PWA.

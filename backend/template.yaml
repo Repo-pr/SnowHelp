@@ -253,6 +253,49 @@ Resources:
         External: ['@aws-sdk/client-dynamodb', '@aws-sdk/lib-dynamodb']   # Polly client is bundled
         Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
 
+  GeoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: GET /api/places and /api/route - starting point search and drive time (Amazon Location Places and Routes)
+      CodeUri: ./
+      Handler: geo.handler
+      Timeout: 15
+      Environment:
+        Variables:
+          COMMUNITY_TABLE: !Ref CommunityTable   # rate-limit counters only
+      LoggingConfig:
+        LogGroup: !Ref GeoLogGroup
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [geo-routes:CalculateRoutes]
+              Resource: !Sub arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default
+            - Effect: Allow
+              Action: [geo-places:Geocode]
+              Resource: !Sub arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem]
+              Resource: !GetAtt CommunityTable.Arn
+      Events:
+        Places:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/places, Method: GET }
+        Route:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SnowHelpApi, Path: /api/route, Method: GET }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints: [src/handlers/geo.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        Platform: node
+        Minify: false
+        Sourcemap: true
+        External: ['@aws-sdk/client-dynamodb', '@aws-sdk/lib-dynamodb']   # Location clients are bundled
+        Banner: ['js=import { createRequire } from "module"; const require = createRequire(import.meta.url);']
+
   DepartureFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -642,6 +685,11 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${AWS::StackName}-speak
+      RetentionInDays: 14
+  GeoLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-geo
       RetentionInDays: 14
 
   AwsInfoLogGroup:

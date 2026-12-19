@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchDeparture } from '../api';
+import { fetchDeparture, fetchDriveTime, type DriveTime } from '../api';
+import { loadStart, StartPoint, type Start } from './StartPoint';
 import type { Confidence, Departure, Slot, Verdict } from '../types';
 
 const VERDICT_LABEL: Record<Verdict, string> = {
@@ -20,11 +21,49 @@ const clock = (iso: string, withDay = true) =>
     minute: '2-digit',
   });
 const dur = (m: number) => (m < 60 ? `${m} min` : `${m / 60} ${m === 60 ? 'hour' : 'hours'}`);
+/** 5 h 40 min */
+export const hm = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
+
+const RANK: Record<Verdict, number> = { open: 0, caution: 1, unknown: 2, closed: 3 };
+const CRANK: Record<Confidence, number> = { high: 0, medium: 1, low: 2 };
+
+/**
+ * The preferred time to leave: the earliest run of departure slots with the best verdict on arrival,
+ * and among those the best confidence (the planner already lowers confidence for driving in the dark).
+ */
+export function bestWindow(timeline: Slot[]): { from: Slot; to: Slot; index: number } | null {
+  if (!timeline.length) return null;
+  const score = (x: Slot) => RANK[x.verdict] * 10 + CRANK[x.confidence];
+  const best = Math.min(...timeline.map(score));
+  const i = timeline.findIndex((x) => score(x) === best);
+  let j = i;
+  while (j + 1 < timeline.length && score(timeline[j + 1]) === best) j++;
+  return { from: timeline[i], to: timeline[j], index: i };
+}
 
 type State = { s: 'loading' } | { s: 'done'; d: Departure } | { s: 'error'; msg: string };
 
 export function TripPlanner({ slug, online }: { slug: string; online: boolean }) {
   const [duration, setDuration] = useState(240);
+  const [start, setStart] = useState<Start | null>(loadStart);
+  const [route, setRoute] = useState<{ s: 'idle' } | { s: 'loading' } | { s: 'done'; r: DriveTime } | { s: 'none'; msg: string }>({ s: 'idle' });
+
+  // Real drive time from the starting point (Amazon Location Routes), rounded to 15 minutes for the planner
+  useEffect(() => {
+    if (!start || !online) return setRoute({ s: 'idle' });
+    let live = true;
+    setRoute({ s: 'loading' });
+    fetchDriveTime(start, slug)
+      .then((r) => {
+        if (!live) return;
+        setRoute({ s: 'done', r });
+        setDuration(Math.min(1440, Math.max(15, Math.round(r.duration_min / 15) * 15)));
+      })
+      .catch((e: Error) => live && setRoute({ s: 'none', msg: e.message }));
+    return () => {
+      live = false;
+    };
+  }, [start, slug, online]);
   const [timeline, setTimeline] = useState<Slot[]>([]);
   const [idx, setIdx] = useState(0);
   const [st, setSt] = useState<State>({ s: 'loading' });
@@ -76,10 +115,20 @@ export function TripPlanner({ slug, online }: { slug: string; online: boolean })
     <section className="card planner" aria-labelledby="planner-title">
       <div className="section">
         <h2 id="planner-title">When should I leave?</h2>
-        <p className="small muted">Will the road still be open when you get there? Slide to choose when you leave.</p>
+        <p className="small muted">Will the road still be open when you get there? Tell SnowHelp where you start, then slide to choose when you leave.</p>
+        <StartPoint value={start} onChange={setStart} online={online} />
+        {route.s === 'loading' && <p className="small muted">Working out the drive…</p>}
+        {route.s === 'done' && (
+          <div className="drive-time">
+            <span className="drive-big">About {hm(route.r.duration_min)}</span>
+            <span className="small muted">{route.r.distance_km} km by road to {route.r.to ?? 'your destination'} · {route.r.source}. Hill roads in snow can take much longer.</span>
+          </div>
+        )}
+        {route.s === 'none' && <p className="small error-text" role="status">{route.msg}</p>}
         <label className="duration">
-          Drive takes
+          {route.s === 'done' ? 'Drive time used' : 'Drive takes'}
           <select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+            {!DURATIONS.includes(duration) && <option value={duration}>{hm(duration)}</option>}
             {DURATIONS.map((m) => (
               <option key={m} value={m}>
                 {dur(m)}
@@ -95,6 +144,26 @@ export function TripPlanner({ slug, online }: { slug: string; online: boolean })
           {st.msg}
         </p>
       )}
+
+      {timeline.length > 0 && online && (() => {
+        const b = bestWindow(timeline);
+        if (!b) return null;
+        return (
+          <div className="section best-time" aria-live="polite">
+            <span className="best-label">Best time to leave</span>
+            <span className="best-when">
+              {b.from.start === b.to.start ? clock(b.from.start) : `${clock(b.from.start)} to ${clock(b.to.start, false)}`}
+            </span>
+            <span className="small">
+              Road on arrival: {VERDICT_LABEL[b.from.verdict].toLowerCase()} · arrive about {clock(b.from.arrive)} · {CONF_LABEL[b.from.confidence].toLowerCase()}
+            </span>
+            {b.from.verdict === 'unknown' && (
+              <span className="small muted">There is no official road report, so this is the best time by weather and daylight only. Ask the local police before you go.</span>
+            )}
+            {idx !== b.index && <button className="btn btn-small btn-ghost" onClick={() => pick(b.index)}>Show this time</button>}
+          </div>
+        );
+      })()}
 
       {timeline.length > 0 && online && (
         <div className="section">

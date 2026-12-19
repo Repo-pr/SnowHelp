@@ -73,6 +73,21 @@ export function fetchDeparture(slug: string, startIso: string, durationMin: numb
   return getJson<Departure>(`/api/departure?${q}`);
 }
 
+// ---------- Starting point and drive time (Amazon Location) ----------
+export interface PlaceHit { name: string; label: string; lat: number; lon: number }
+export interface DriveTime { duration_min: number; distance_km: number; source: string; to?: string }
+
+export function searchPlaces(q: string, near?: { lat: number; lon: number } | null): Promise<{ places: PlaceHit[] }> {
+  const p = new URLSearchParams({ q });
+  if (near) p.set('near', `${near.lat},${near.lon}`);
+  return getJson<{ places: PlaceHit[] }>(`/api/places?${p}`);
+}
+
+export function fetchDriveTime(from: { lat: number; lon: number }, slug: string): Promise<DriveTime> {
+  const p = new URLSearchParams({ from: `${from.lat},${from.lon}`, district: slug });
+  return getJson<DriveTime>(`/api/route?${p}`);
+}
+
 // ---------- Trips (dead man's switch) ----------
 async function send<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
   if (!API_URL) throw new Error('App is not configured: VITE_API_URL is missing.');

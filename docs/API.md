@@ -309,6 +309,14 @@ Used by the app's "How this runs on AWS" page (footer link, or `#aws` on the app
 
 If DynamoDB can't be read, `dynamodb` is `{ "ok": false, "table": "…", "error": "Could not read DynamoDB just now." }` and the status is still 200. The same request ids are logged as one JSON line (`"msg":"aws-info"`), so the request can be found in CloudWatch Logs.
 
+### `GET /api/places?q=<text>[&near=lat,lon]` (added 20 Dec 2026): find a starting town
+
+Up to 5 places in India from Amazon Location Places (Geocode): `{ "places": [{ "name", "label", "lat", "lon" }] }`. `q` is 2 to 80 characters. Nothing is stored. Limited to 120 lookups an hour per network, shared with `/api/route`.
+
+### `GET /api/route?from=lat,lon&district=<slug>` (added 20 Dec 2026): drive time
+
+Car route from the start to the district's forecast point, from Amazon Location Routes (CalculateRoutes): `{ "duration_min", "distance_km", "source", "to" }`. 404 when there is no road route; 502 when the service is unavailable, and the app then lets the user set the drive time. The app rounds the time to 15 minutes and passes it to `/api/departure` as `duration_min`.
+
 ### `GET /api/speak` (added 19 Dec 2026): read aloud with Amazon Polly
 
 - `?what=guide&id=<topic>&lang=en|hi`: a survival guide topic (`car`, `co`, `hypothermia`, `frostbite`), the same words the app shows. `Cache-Control: max-age=604800`; the app's service worker keeps it for offline use.

@@ -928,3 +928,24 @@ body { background: var(--bg); }
 .eb-text { flex: 1; }
 .eb-text { font-size: 0.92rem; line-height: 1.3; } .eb-text .hi { font-size: 0.82rem; } .emergency-bar { gap: 10px; }
 .emergency-bar::before { content: ""; position: absolute; left: -10px; right: -10px; top: -9px; height: 9px; background: var(--bg); } /* hides content scrolling past above the floating bar */
+
+/* Starting point, drive time and best time to leave (20 Dec) */
+.start-point { display: grid; gap: 8px; margin: 12px 0 4px; }
+.start-label { font-weight: 700; }
+.start-here { margin-top: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.start-search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--card-line); border-radius: 14px; padding: 0 12px; background: #fff; color: var(--muted); }
+.start-search input { flex: 1; border: 0; outline: none; min-height: 48px; font: inherit; color: var(--text); background: transparent; }
+.start-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgb(10 91 214 / 0.18); }
+.start-hits { list-style: none; margin: 0; padding: 0; border: 1px solid var(--card-line); border-radius: 14px; overflow: hidden; background: #fff; }
+.start-hits li + li { border-top: 0.5px solid var(--sep); }
+.start-hits button { width: 100%; text-align: left; background: none; border: 0; padding: 10px 14px; display: grid; gap: 2px; cursor: pointer; min-height: 48px; color: var(--text); }
+.start-hits button:active { background: #f2f2f7; }
+.start-chosen { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); color: var(--text); }
+.start-chosen span { flex: 1; }
+.start-chosen .link-btn { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; color: var(--accent); font-weight: 600; cursor: pointer; min-height: 44px; }
+.drive-time { display: grid; gap: 2px; margin: 10px 0 6px; padding: 12px 14px; border-radius: 14px; background: #f4f6fa; }
+.drive-big { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+.best-time { display: grid; gap: 4px; background: #f5f8ff; }
+.best-label { font-size: 0.8rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.best-when { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+.best-time .btn { justify-self: start; width: auto; margin-top: 6px; }
