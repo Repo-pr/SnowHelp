@@ -38,7 +38,7 @@ Honest status as of 19 Dec 2026. **Working** means confirmed on a real phone. **
 | Automatic SOS to authorities | Not built | Ruled out on purpose: the user always decides |
 | Admin dashboard for verified road updates | Not built | Would let an authorised person publish official road status; needs sign-in |
 
-What the app stores and for how long: [`docs/PRIVACY.md`](docs/PRIVACY.md).
+What the app stores and for how long: [`docs/PRIVACY.md`](docs/PRIVACY.md). Writeup: [`docs/WRITEUP.md`](docs/WRITEUP.md). Demo video script: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 
 ## Repo layout
 

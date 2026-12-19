@@ -13,11 +13,11 @@ Every winter, travellers get stuck on hill roads in Himachal Pradesh, Uttarakhan
 
 ## What I built
 
-SnowHelp is a phone web app (PWA) that keeps working offline once it has been opened. The home screen offers three choices, Plan my trip, I’m travelling now and I’m stranded, and the emergency screens are in English and Hindi.
+SnowHelp is a phone web app (PWA) that keeps working offline once it has been opened. The home screen offers three choices, Plan my trip, I’m travelling now and I’m stranded, and the emergency screens are in English and Hindi. It has a modern, high-contrast design that stays readable in glare, with one icon set, one typeface and motion that switches off when the phone asks for less.
 
-- **Before you go:** a go / caution / closed verdict for each district, built from the official DGRE avalanche bulletin, NDMA SACHET alerts and the Open-Meteo forecast, with the best time to leave.
+- **Before you go:** a go / caution / closed / unknown verdict for each district, built from the official DGRE avalanche bulletin, NDMA SACHET alerts and the Open-Meteo forecast, with the best time to leave. India has no machine-readable feed of road closures, so road status is a labelled demo scenario that never decides the verdict. Today every district therefore shows **Unknown: official road status unavailable**, unless DGRE's avalanche level closes it. SnowHelp would rather say "we don't know" than show a green light it can't back up.
 - **On the road:** a trip timer. If you don't check in by your arrival time, your contacts get an email with your last known location.
-- **If you're stuck:** an SOS screen with one QR code that another phone can scan to email your contacts, even if neither phone had signal at first. It also has survival steps, a fuel and engine-run calculator with carbon monoxide warnings, and local emergency numbers.
+- **If you're stuck:** an SOS screen that tries every way out: email through SnowHelp, an SMS you send yourself, one QR code another phone can scan to pass the SOS on (even if neither phone had signal at first), an offline queue that sends when signal returns, and a light and sound beacon. It tells you honestly what happened: "Received · nobody emailed" when no contact has confirmed email alerts, and setup checks which contacts will really get the email. It also has a carbon monoxide safety timer (a reminder, not a gas detector), a fuel and cold-risk calculator, survival steps and local emergency numbers.
 - **Community:** road reports from other travellers, and email alerts for a route you watch.
 - **Nearest help and read aloud:** the nearest hospitals, police stations and fuel for the district, saved on the phone, and the verdict and survival steps spoken in Hindi or English.
 - **Official warnings and a view from space:** IMD and state weather warnings for the district, read every hour from NDMA SACHET, and yesterday's NASA satellite picture of the area with a snow-cover layer.
@@ -30,6 +30,14 @@ Districts covered: Lahaul-Spiti and Shimla (HP), Uttarkashi and Chamoli (Uttarak
 - Hand-entered road data is labelled "demo data" in the API and in the app.
 - SnowHelp never contacts emergency services by itself. The user always taps to send, and every screen shows "In an emergency call 112".
 - It does not claim satellite messaging works from a browser, because it can't.
+- What it stores and for how long is listed in [PRIVACY.md](PRIVACY.md): trips and SOS messages delete themselves after a year, crowd reports after 7 days.
+
+## Known limitations
+
+- Road status is demo data in all eight districts until an official feed or a verified admin source exists.
+- Phone to phone over a hotspot and the Bluetooth screen are experimental; a web page cannot make phones find each other over Bluetooth.
+- Alerts are email only: SMS sending is not available on this AWS account.
+- The full feature status, with what has been confirmed on a real phone, is in the README.
 
 ## Where AWS fits
 
