@@ -658,8 +658,6 @@ summary { display: flex; align-items: center; cursor: pointer; }
 
 /* Shared sizes used by the blocks below (20 Dec): rounded cards in the original palette */
 :root { --r-lg: 16px; --r-md: 12px; --sep: var(--line); --ease: ease-out; }
-.chip-unknown { background: var(--unknown); color: #fff; }
-.chip-open, .chip-closed { color: #fff; }
 .bottom-bar .bb-emoji { font-size: 1.35rem; line-height: 1; }
 
 /* ---------- Plan screen as a list (20 Dec) ---------- */
@@ -800,3 +798,54 @@ summary { display: flex; align-items: center; cursor: pointer; }
 .num-name { color: var(--text); }
 .home-more .link-btn { display: inline-flex; align-items: center; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Fit small phones (20 Dec): smaller type, nothing wider than the screen ---------- */
+body { overflow-wrap: break-word; }
+img, svg, video, canvas, iframe { max-width: 100%; }
+input, select, textarea { max-width: 100%; min-width: 0; }
+.emergency-bar { padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); font-size: 0.9rem; gap: 10px; }
+.emergency-bar .eb-text { min-width: 0; }
+.emergency-bar .hi { font-size: 0.74rem; }
+.call-btn { padding: 6px 14px; font-size: 0.95rem; }
+.header h1 { font-size: 1.45rem; }
+.header p { font-size: 0.95rem; }
+.screen-head { padding: 10px 14px 0; }
+.back-btn { padding: 6px 12px; }
+.screen-title { font-size: 1.12rem; min-width: 0; }
+.numbers > li, .two > *, .glance-tile, .layer-head > *, .all-text, .dest-text { min-width: 0; }
+.dial { flex-wrap: wrap; gap: 4px 12px; }
+.dial-num { font-size: 1.3rem; }
+.dial-name { min-width: 0; }
+.two input, .two select { width: 100%; }
+@media (max-width: 480px) {
+  :root { font-size: 15.5px; }
+  main { padding: 12px; }
+  .home { padding: 12px 12px 8px; }
+  .hcard { padding: 12px 14px; }
+  .glance-value { font-size: 1.35rem; }
+  .dest-word { font-size: 1.35rem; }
+  .layer { padding: 12px 14px; }
+  .layer-body { margin-left: 0; }
+}
+@media (max-width: 400px) {
+  :root { font-size: 15px; }
+  .two { grid-template-columns: 1fr; }
+  .emergency-bar .eb-text { font-size: 0.85rem; }
+  .bottom-bar button { font-size: 0.75rem; }
+}
+.vsec > .vsec-row { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* Verdict and avalanche badges keep their colour (the SOS-layer .chip rule above set a grey) */
+.chip.chip-open { background: var(--open); color: #fff; }
+.chip.chip-caution { background: var(--caution); color: #1a1a1a; }
+.chip.chip-closed { background: var(--closed); color: #fff; }
+.chip.chip-unknown { background: var(--unknown); color: #fff; }
+.chip.chip-av-green { background: #2e8b3e; color: #fff; }
+.chip.chip-av-yellow { background: #ffd400; color: #1a1a1a; }
+.chip.chip-av-orange { background: #b85600; color: #fff; }
+.chip.chip-av-red { background: #d32f2f; color: #fff; }
+.chip.chip-av-black { background: #111; color: #fff; }
+/* SOS layers: a long status badge ("Received · nobody emailed") wraps under the title, never off the screen */
+.layer-head { flex-wrap: wrap; }
+.layer-title { flex: 1 1 150px; min-width: 0; }
+.layer-head .chip { white-space: normal; max-width: 100%; text-align: center; }

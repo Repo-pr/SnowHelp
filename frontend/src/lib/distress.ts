@@ -230,7 +230,7 @@ export function emailedCount(body: { emailed?: number; contacts?: Record<string,
   if (typeof body.emailed === 'number') return body.emailed;
   if (body.contacts) return Object.values(body.contacts).filter((s) => s === 'confirmed').length;
   if (body.notified === 'no contacts given') return 0;
-  const m = body.notified?.match(/(\d+) confirmed at send time/);
+  const m = typeof body.notified === 'string' ? body.notified.match(/(\d+) confirmed at send time/) : null;
   return m ? Number(m[1]) : null;
 }
 
