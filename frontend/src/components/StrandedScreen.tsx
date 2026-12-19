@@ -366,6 +366,8 @@ function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSett
         )}
       </div>
 
+      <CancelSos current={current} onClear={onClear} />
+
       <div className="section">
         <a className="btn btn-call" href="tel:112"><Phone size={20} aria-hidden="true" /> <Bi en="Call 112" hi="112 पर कॉल करें" /></a>
         <p className="small"><Bi en="Try these in order. You can use several at once." hi="इन्हें क्रम से आज़माएँ। एक साथ कई भी चला सकते हैं।" /></p>
@@ -449,7 +451,6 @@ function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSett
         </Layer>
       </ol>
 
-      <CancelSos current={current} onClear={onClear} />
       <div className="section">
         <p className="source">SnowHelp is not an emergency service. In an emergency call 112.</p>
       </div>

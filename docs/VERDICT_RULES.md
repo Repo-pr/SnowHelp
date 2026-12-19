@@ -62,3 +62,16 @@ Every answer includes `coverage.complete` and a plain-language `coverage.note`:
 - `wait_until`: the first later half-hour slot with a better verdict (open if there is one). It is never offered for an official closure.
 
 **Typical closure patterns, honestly:** we have no official dataset of closure patterns, so SnowHelp uses two documented rules of thumb instead of invented data: (1) roads close during heavy snow and stay blocked about **6 hours** after it stops while they are cleared (often longer); (2) driving in the dark is riskier (black ice, no passing help). Both thresholds (1 cm/h, 6 h) are SnowHelp's own conservative choices, not official numbers. Sunset is calculated for a flat horizon, so valleys get dark earlier.
+
+
+## Conditions (added 20 Dec 2026)
+
+Shown beside the road verdict, never instead of it. Built in the app (`frontend/src/lib/conditions.ts`) from the official avalanche level, official weather warnings, the storm check and the Open-Meteo forecast. It never looks at roads.
+
+| Level | Any of |
+|---|---|
+| Risky | avalanche level 3 or more · 20 cm or more snow in 24 h · wind 60 km/h or more · −20 °C or colder · storm warning · a Severe or Extreme official warning |
+| Take care | avalanche level 2 · 5 cm or more snow · wind 40 km/h or more · −10 °C or colder · storm watch · any official warning |
+| Calm | none of the above |
+
+The thresholds are SnowHelp's own judgement, and each reason is shown with its number.

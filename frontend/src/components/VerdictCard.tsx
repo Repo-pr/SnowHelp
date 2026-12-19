@@ -1,4 +1,5 @@
 import type { Road, Status, Verdict } from '../types';
+import { ConditionsRow } from './ConditionsRow';
 
 const VERDICT_TEXT: Record<Verdict, { label: string; icon: string; advice: string }> = {
   open: {
@@ -77,6 +78,7 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
         </div>
         <div className="verdict-headline">{s.headline}</div>
       </div>
+      <ConditionsRow status={s} />
 
       <div className="glance" role="list" aria-label="At a glance">
         <div className="glance-tile" role="listitem">

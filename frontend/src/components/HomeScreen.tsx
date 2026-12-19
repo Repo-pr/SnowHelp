@@ -1,14 +1,41 @@
 import { useEffect, useState } from 'react';
+import { Faq } from './Faq';
 import {
+  BellRing, Car, Clock, Flame, Hospital, LayoutGrid, RadioTower, Route, Satellite, TriangleAlert, Users, Signal,
   BookOpen, CheckSquare, ChevronRight, ExternalLink, Info, Map, MapPin, Mountain, Newspaper, Phone, Square, Sunrise, Sunset, Timer,
 } from 'lucide-react';
 import { DistrictPicker } from './DistrictPicker';
+import { ConditionsRow } from './ConditionsRow';
 import { fetchDistricts, fetchOverview, fetchStatus } from '../api';
 import { NUMBER_GROUPS } from '../lib/numbers';
 import { istToday, sunTimes } from '../lib/sun';
 import type { DistrictSummary, Overview, Status, Verdict } from '../types';
 
 export type Path = 'plan' | 'travel' | 'stranded';
+
+type Tool = { label: string; icon: React.ReactNode; tone: string; path: Path; sub?: 'sos' | 'survive' | 'numbers' | 'nearby'; row?: string };
+/** Every feature, grouped by the moment you need it, so nothing is hard to find. */
+const TOOLS: { title: string; items: Tool[] }[] = [
+  { title: 'Before you go', items: [
+    { label: 'Road verdict and conditions', icon: <Map size={18} />, tone: 'blue', path: 'plan' },
+    { label: 'Drive time and best time to leave', icon: <Clock size={18} />, tone: 'indigo', path: 'plan', row: 'leave' },
+    { label: 'Official weather warnings', icon: <TriangleAlert size={18} />, tone: 'amber', path: 'plan', row: 'warnings' },
+    { label: 'Snow from space (NASA)', icon: <Satellite size={18} />, tone: 'blue', path: 'plan', row: 'space' },
+    { label: 'Where you may lose signal', icon: <RadioTower size={18} />, tone: 'grey', path: 'plan', row: 'signal' },
+    { label: 'Email me if the verdict changes', icon: <BellRing size={18} />, tone: 'indigo', path: 'plan', row: 'alerts' },
+  ] },
+  { title: 'On the road', items: [
+    { label: 'Trip timer for your contacts', icon: <Car size={18} />, tone: 'green', path: 'travel' },
+    { label: 'Nearest hospital, police, fuel', icon: <Hospital size={18} />, tone: 'red', path: 'plan', row: 'nearby' },
+    { label: 'What other travellers say', icon: <Users size={18} />, tone: 'green', path: 'plan', row: 'reports' },
+  ] },
+  { title: 'If you’re stuck', items: [
+    { label: 'Send SOS, even with no signal', icon: <Signal size={18} />, tone: 'red', path: 'stranded', sub: 'sos' },
+    { label: 'Stay warm: fuel and CO safety timer', icon: <Flame size={18} />, tone: 'amber', path: 'stranded', sub: 'survive' },
+    { label: 'Emergency numbers by state', icon: <Phone size={18} />, tone: 'red', path: 'stranded', sub: 'numbers' },
+    { label: 'Survival guide, read aloud', icon: <Route size={18} />, tone: 'grey', path: 'stranded', sub: 'survive' },
+  ] },
+];
 
 const VERDICT_LABEL: Record<Verdict, string> = { open: 'Go', caution: 'Caution', closed: 'Closed', unknown: 'Unknown' };
 
@@ -61,7 +88,7 @@ function loadChecks(): boolean[] {
  * the official bulletin, emergency numbers for that state, the checklist, every district.
  */
 export function HomeScreen({
-  onGo, tripActive, sosActive, onNumbers, onWalkthrough, onSurvive, slug, onChoose, onPick,
+  onGo, tripActive, sosActive, onNumbers, onWalkthrough, onSurvive, slug, onChoose, onPick, onOpen,
 }: {
   onGo: (p: Path) => void;
   tripActive: boolean;
@@ -72,6 +99,7 @@ export function HomeScreen({
   slug: string | null;
   onChoose: (slug: string) => void;
   onPick: (slug: string) => void;
+  onOpen: (p: Path, sub?: 'sos' | 'survive' | 'numbers' | 'nearby', row?: string) => void;
 }) {
   const [ov, setOv] = useState<{ overview: Overview; savedAt: string; offline: boolean } | null>(null);
   const [ovErr, setOvErr] = useState(false);
@@ -124,7 +152,7 @@ export function HomeScreen({
         </div>
       )}
 
-      <section className="hcard" aria-labelledby="h-dest">
+      <section className="hcard hc-dest" aria-labelledby="h-dest">
         <h2 id="h-dest" className="hcard-title"><MapPin size={18} aria-hidden="true" /> Your destination</h2>
         <DistrictPicker districts={options} value={slug ?? ''} onChange={(v) => v && onChoose(v)} error={null} label="Destination" id="home-district" />
         {!slug && <p className="hcard-empty">Pick where you’re going to see its road verdict, avalanche level, weather and daylight.</p>}
@@ -136,6 +164,7 @@ export function HomeScreen({
               <span className="dest-word">{VERDICT_LABEL[s.verdict]}</span>
               <span className="dest-head">{s.headline}</span>
             </div>
+            <ConditionsRow status={s} />
             <div className="glance" role="list" aria-label="At a glance">
               <div className="glance-tile" role="listitem"><span className="glance-label">Avalanche</span><span className="glance-value">{s.avalanche ? `Level ${s.avalanche.danger_level}` : '—'}</span><span className="glance-note">{s.avalanche ? s.avalanche.level : 'no bulletin'}</span></div>
               <div className="glance-tile" role="listitem"><span className="glance-label">Snow, 24 h</span><span className="glance-value">{s.forecast ? `${s.forecast.snowfall_cm_24h ?? 0} cm` : '—'}</span><span className="glance-note">forecast</span></div>
@@ -155,7 +184,30 @@ export function HomeScreen({
         )}
       </section>
 
-      <section className="hcard" aria-labelledby="h-news">
+
+      <section className="hcard tools" aria-labelledby="h-tools">
+        <h2 id="h-tools" className="hcard-title"><LayoutGrid size={18} aria-hidden="true" /> Everything SnowHelp can do</h2>
+        <div className="tool-groups">
+          {TOOLS.map((g) => (
+            <div key={g.title} className="tool-group">
+              <h3 className="tool-group-title">{g.title}</h3>
+              <ul className="tool-list">
+                {g.items.map((t) => (
+                  <li key={t.label}>
+                    <button className="tool" onClick={() => onOpen(t.path, t.sub, t.row)}>
+                      <span className={`tool-icon tile-${t.tone}`} aria-hidden="true">{t.icon}</span>
+                      <span className="tool-label">{t.label}</span>
+                      <ChevronRight size={16} aria-hidden="true" className="tool-go" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="hcard hc-news" aria-labelledby="h-news">
         <h2 id="h-news" className="hcard-title"><Newspaper size={18} aria-hidden="true" /> Official bulletin</h2>
         {!o && !ovErr && <p className="hcard-empty">Loading the latest official alerts…</p>}
         {!o && ovErr && <p className="hcard-empty">Couldn’t load the bulletin. Check your signal and open SnowHelp again.</p>}
@@ -205,7 +257,7 @@ export function HomeScreen({
         )}
       </section>
 
-      <section className="hcard" aria-labelledby="h-help">
+      <section className="hcard hc-help" aria-labelledby="h-help">
         <h2 id="h-help" className="hcard-title"><Phone size={18} aria-hidden="true" /> Emergency help</h2>
         <a className="btn btn-sos home-112" href="tel:112"><Phone size={20} aria-hidden="true" /> Call 112</a>
         {group && group.items.length === 0 && group.note && <p className="hcard-foot">{group.title}: {group.note}</p>}
@@ -218,7 +270,7 @@ export function HomeScreen({
         <button className="link-btn" onClick={onNumbers}>All emergency numbers, with sources</button>
       </section>
 
-      <section className="hcard" aria-labelledby="h-check">
+      <section className="hcard hc-check" aria-labelledby="h-check">
         <h2 id="h-check" className="hcard-title"><CheckSquare size={18} aria-hidden="true" /> Before you go <span className="hcard-count">{done} of {CHECKLIST.length}</span></h2>
         <ul className="check-list">
           {CHECKLIST.map((c, i) => (
@@ -233,7 +285,7 @@ export function HomeScreen({
       </section>
 
       {o && o.districts.length > 0 && (
-        <section className="hcard" aria-labelledby="h-all">
+        <section className="hcard hc-all" aria-labelledby="h-all">
           <h2 id="h-all" className="hcard-title"><Map size={18} aria-hidden="true" /> All districts</h2>
           <ul className="all-list">
             {o.districts.map((d) => (
@@ -258,9 +310,11 @@ export function HomeScreen({
         </section>
       )}
 
+      <Faq />
+
       <nav className="home-more" aria-label="More">
         <button className="link-btn" onClick={onSurvive}><BookOpen size={18} aria-hidden="true" /> Survival guide</button>
-        <button className="link-btn" onClick={onWalkthrough}><Info size={18} aria-hidden="true" /> How SnowHelp works</button>
+        <button className="link-btn" onClick={onWalkthrough}><Info size={18} aria-hidden="true" /> Show the walkthrough again</button>
       </nav>
     </main>
   );

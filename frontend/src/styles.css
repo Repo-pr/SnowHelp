@@ -275,11 +275,10 @@ main { padding: 16px; }
 @media (min-width: 900px) {
   .app { max-width: 1120px; }
   .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px; }
-  .col-side { position: sticky; top: 72px; }
+  .col-side { position: static; }
   .col-side .planner { margin-top: 0; }
   .header { padding: 22px 24px; }
   .footer { padding: 8px 24px 32px; max-width: 760px; }
-  .verdict-label { font-size: 3rem; }
 }
 
 .narrow { padding: 16px; max-width: 720px; margin: 0 auto; }
@@ -883,3 +882,113 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 }
 .picker-box select:disabled { cursor: default; }
 .home .picker { margin-bottom: 12px; }
+/* Conditions summary beside the road verdict */
+.conditions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.home .conditions { padding: 10px 0 2px; border-bottom: 0; }
+.cond-label { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.cond-pill { font-weight: 800; font-size: 0.9rem; padding: 2px 12px; border-radius: 999px; }
+.cond-pill-calm { background: #dff3e4; color: #145a26; }
+.cond-pill-care { background: #fff1c2; color: #5c4300; }
+.cond-pill-risky { background: #fbdada; color: #8e1b1b; }
+.cond-reasons { font-weight: 600; font-size: 0.92rem; }
+.cond-note { flex-basis: 100%; font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- 20 Dec: calmer headings, tool map, FAQ, laptop layout ---------- */
+.verdict-label { font-size: 2rem; letter-spacing: 0.5px; }
+.verdict-icon { transform: scale(0.85); transform-origin: left center; }
+.verdict-headline { font-size: 1.08rem; }
+.plan-label { font-size: 1.4rem; letter-spacing: 0.5px; }
+.plan-summary { font-size: 1.05rem; }
+.btn-stranded { font-size: 1.7rem; }
+.btn-stranded .hi { font-size: 1.1rem; }
+.dest-word { font-size: 1.3rem; }
+.glance-value { font-size: 1.3rem; }
+
+/* Tool map: every feature, grouped by the moment you need it */
+.tool-groups { display: grid; gap: 14px; }
+.tool-group-title { margin: 0 0 6px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.tool-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tool {
+  width: 100%; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 10px 6px 6px;
+  background: #f5f7fa; border: 1px solid transparent; border-radius: 12px; font: inherit; color: var(--text); text-align: left; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.tool:hover { background: #eef3fb; border-color: var(--accent-soft); }
+.tool-icon { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: #fff; }
+.tool-label { flex: 1; min-width: 0; font-weight: 600; font-size: 0.95rem; }
+.tool-go { flex: none; color: var(--muted); }
+
+/* FAQ */
+.faq-group + .faq-group { margin-top: 14px; }
+.faq-group-title { margin: 0 0 4px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.faq-item { border-top: 1px solid var(--line); }
+.faq-item summary {
+  list-style: none; cursor: pointer; padding: 12px 28px 12px 0; position: relative; font-weight: 700; font-size: 0.98rem;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; position: absolute; right: 4px; top: 10px; font-size: 1.3rem; font-weight: 600; color: var(--accent); }
+.faq-item[open] summary::after { content: '−'; }
+.faq-item p { margin: 0 0 10px; }
+.faq-item .source { margin-top: 0 !important; margin-bottom: 12px; }
+
+/* Laptop and desktop: full-width bars, navigation at the top, two columns where it helps */
+@media (min-width: 960px) {
+  .app { max-width: none; display: flex; flex-direction: column; padding-bottom: 0; }
+  .emergency-bar { order: -3; padding-left: max(24px, calc((100vw - 1180px) / 2)); padding-right: max(24px, calc((100vw - 1180px) / 2)); }
+  .header { order: -2; padding: 18px max(24px, calc((100vw - 1180px) / 2)); }
+  .header-compact { padding-top: 12px; padding-bottom: 12px; }
+  .header h1 { font-size: 1.4rem; }
+  .bottom-bar {
+    order: -1; position: sticky; top: 44px; bottom: auto; max-width: none; margin: 0; z-index: 9;
+    justify-content: center; gap: 4px; border-top: 0; border-bottom: 1px solid var(--line); padding: 6px max(24px, calc((100vw - 1180px) / 2));
+    box-shadow: 0 1px 2px rgba(11, 37, 69, 0.05);
+  }
+  .bottom-bar button { flex: 0 0 auto; min-height: 40px; flex-direction: row; gap: 8px; padding: 0 18px; border-radius: 999px; border-top: 0; font-size: 0.95rem; }
+  .bottom-bar button.on { background: var(--accent-soft); }
+  .bottom-bar button.bb-sos.on { background: var(--sos); color: #fff; }
+  .bottom-bar .bb-emoji { font-size: 1.1rem; }
+  .screen-head, .seg-wide, main, .offline-banner, .footer { width: 100%; max-width: 1180px; margin-left: auto; margin-right: auto; }
+  .screen-head { padding: 18px 24px 0; }
+  .seg-wide { width: calc(100% - 48px); max-width: 640px; margin: 14px auto 0; padding: 0; }
+  main { padding: 20px 24px 32px; }
+  .footer { padding: 8px 24px 32px; }
+
+  /* Home: two columns, tools and FAQ across both */
+  .home {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1180px; padding: 20px 24px 32px;
+    grid-template-areas: "alerts alerts" "dest news" "dest help" "dest ." "tools tools" "check all" "faq faq" "more more";
+    grid-template-rows: auto auto auto 1fr auto auto auto auto;
+  }
+  .home .hcard { margin-top: 0; }
+  .home-alerts { grid-area: alerts; margin: 0; }
+  .hc-dest { grid-area: dest; } .hc-news { grid-area: news; } .hc-help { grid-area: help; }
+  .home .tools { grid-area: tools; } .hc-check { grid-area: check; } .hc-all { grid-area: all; }
+  .home .faq { grid-area: faq; } .home .home-more { grid-area: more; margin: 0; }
+  .home .tool-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .home .faq { columns: 2; column-gap: 32px; }
+  .home .faq .hcard-title, .home .faq .hcard-foot { column-span: all; }
+  .home .faq-group { break-inside: avoid; }
+
+  /* Plan: verdict on the left (stays in view), tools on the right */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; padding: 20px 24px 32px; }
+  .col-main { position: static; }
+  .col-side > .collapse:first-child { margin-top: 0; }
+
+  .trip-wrap { padding: 20px 24px 32px; }
+  .sos-wrap { max-width: 1180px; }
+  .sos-wrap > .card { max-width: 820px; margin-left: auto; margin-right: auto; }
+}
+/* Slimmer emergency bar (still a 40px-tall Call button) */
+.emergency-bar { padding: 4px 12px; padding-top: max(4px, env(safe-area-inset-top)); line-height: 1.15; }
+.emergency-bar .eb-text { line-height: 1.15; }
+.call-btn { padding: 0 14px; min-height: 40px; display: inline-flex; align-items: center; line-height: 1; }
+@media (min-width: 960px) { .bottom-bar { top: 48px; } }
+@media (min-width: 960px) {
+  .emergency-bar { padding-left: max(24px, calc((100vw - 1180px) / 2)); padding-right: max(24px, calc((100vw - 1180px) / 2)); }
+}
+/* Tablets: a wider single column */
+@media (min-width: 640px) and (max-width: 959px) {
+  .app { max-width: 760px; }
+  .bottom-bar { max-width: 760px; }
+  .home .tool-groups { grid-template-columns: 1fr 1fr; }
+}

@@ -50,3 +50,6 @@ Based on Apple's Human Interface Guidelines (Color) and Apple's guidance on font
 - **SOS logo:** the original 🆘 stays on the home screen, the tab bar and the walkthrough, at the owner's request.
 - **Motion:** short fade-and-rise on screens, a sheet animation for the walkthrough, a press-down on buttons; off with reduced motion.
 - **Plan my trip as a list:** under the verdict, four at-a-glance tiles (avalanche level, snow in 24 h, lowest temperature, wind). Roads, avalanche and the 24-hour forecast open from rows inside the verdict card. The other cards (when to leave, warnings, nearest help, snow from space, signal, traveller reports, email alerts) are rows with an icon tile and a one-line summary that open in place. The page is less than half as long. Nearest help is a compact list with round call and map buttons.
+
+- **Laptop (960 px and wider):** the emergency bar and header run full width, the four destinations (Home, Plan, Travelling, Stranded) sit in a bar under the header, home and Plan use two columns, and content is at most 1180 px wide. Tablets get a 760 px column.
+- **Finding things:** home lists every tool under Before you go, On the road and If you're stuck; a tap opens the right screen and, on Plan, the right row.

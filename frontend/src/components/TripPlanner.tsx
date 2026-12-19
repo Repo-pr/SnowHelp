@@ -1,3 +1,4 @@
+import { istToday, sunTimes } from '../lib/sun';
 import { useEffect, useRef, useState } from 'react';
 import { fetchDeparture, fetchDriveTime, type DriveTime } from '../api';
 import { loadStart, StartPoint, type Start } from './StartPoint';
@@ -31,19 +32,36 @@ const CRANK: Record<Confidence, number> = { high: 0, medium: 1, low: 2 };
  * The preferred time to leave: the earliest run of departure slots with the best verdict on arrival,
  * and among those the best confidence (the planner already lowers confidence for driving in the dark).
  */
-export function bestWindow(timeline: Slot[]): { from: Slot; to: Slot; index: number } | null {
+/** Leaves after sunrise and arrives before sunset (calculated for the district's forecast point). */
+export function inDaylight(x: Slot, point: { lat: number; lon: number }): boolean {
+  const a = sunTimes(istToday(new Date(x.start)), point.lat, point.lon);
+  const b = sunTimes(istToday(new Date(x.arrive)), point.lat, point.lon);
+  return !!a && !!b && Date.parse(x.start) >= a.sunrise.getTime() && Date.parse(x.arrive) <= b.sunset.getTime();
+}
+
+/**
+ * The earliest stretch with the best verdict and confidence, at most 3 hours long. With a point,
+ * only times that leave after sunrise and arrive before sunset count, so it never suggests a night drive;
+ * when no such time exists (a very long drive), it says so with daylight: false.
+ */
+export function bestWindow(timeline: Slot[], point?: { lat: number; lon: number } | null): { from: Slot; to: Slot; index: number; daylight: boolean } | null {
   if (!timeline.length) return null;
+  const day = point ? timeline.map((x) => inDaylight(x, point)) : timeline.map(() => true);
+  const daylight = day.some(Boolean);
+  const ok = (i: number) => (daylight ? day[i] : true);
   const score = (x: Slot) => RANK[x.verdict] * 10 + CRANK[x.confidence];
-  const best = Math.min(...timeline.map(score));
-  const i = timeline.findIndex((x) => score(x) === best);
+  const idxs = timeline.map((_, i) => i).filter(ok);
+  const best = Math.min(...idxs.map((i) => score(timeline[i])));
+  const i = idxs.find((k) => score(timeline[k]) === best)!;
   let j = i;
-  while (j + 1 < timeline.length && score(timeline[j + 1]) === best) j++;
-  return { from: timeline[i], to: timeline[j], index: i };
+  const maxEnd = Date.parse(timeline[i].start) + 3 * 3_600_000;
+  while (j + 1 < timeline.length && ok(j + 1) && score(timeline[j + 1]) === best && Date.parse(timeline[j + 1].start) <= maxEnd) j++;
+  return { from: timeline[i], to: timeline[j], index: i, daylight };
 }
 
 type State = { s: 'loading' } | { s: 'done'; d: Departure } | { s: 'error'; msg: string };
 
-export function TripPlanner({ slug, online }: { slug: string; online: boolean }) {
+export function TripPlanner({ slug, online, point }: { slug: string; online: boolean; point?: { lat: number; lon: number } | null }) {
   const [duration, setDuration] = useState(240);
   const [start, setStart] = useState<Start | null>(loadStart);
   const [route, setRoute] = useState<{ s: 'idle' } | { s: 'loading' } | { s: 'done'; r: DriveTime } | { s: 'none'; msg: string }>({ s: 'idle' });
@@ -146,7 +164,7 @@ export function TripPlanner({ slug, online }: { slug: string; online: boolean })
       )}
 
       {timeline.length > 0 && online && (() => {
-        const b = bestWindow(timeline);
+        const b = bestWindow(timeline, point);
         if (!b) return null;
         return (
           <div className="section best-time" aria-live="polite">
@@ -157,6 +175,9 @@ export function TripPlanner({ slug, online }: { slug: string; online: boolean })
             <span className="small">
               Road on arrival: {VERDICT_LABEL[b.from.verdict].toLowerCase()} · arrive about {clock(b.from.arrive)} · {CONF_LABEL[b.from.confidence].toLowerCase()}
             </span>
+            {!b.daylight && point && (
+              <span className="small error-text">No start time lets you arrive before sunset with this drive time. Split the journey or leave very early.</span>
+            )}
             {b.from.verdict === 'unknown' && (
               <span className="small muted">There is no official road report, so this is the best time by weather and daylight only. Ask the local police before you go.</span>
             )}

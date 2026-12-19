@@ -7,8 +7,9 @@ import { Bi } from './Bi';
 
 const noop = () => {};
 
+const props = { onGo: noop, onNumbers: noop, onWalkthrough: noop, onSurvive: noop, onChoose: noop, onPick: noop, onOpen: noop, slug: null };
+
 describe('Home screen', () => {
-  const props = { onGo: noop, onNumbers: noop, onWalkthrough: noop, onSurvive: noop, onChoose: noop, onPick: noop, slug: null };
   const strip = (h: string) => h.replace(/<!-- -->/g, '');
   it('has no path cards: the bottom bar navigates', () => {
     const html = renderToString(<HomeScreen {...props} tripActive={false} sosActive={false} />);
@@ -22,12 +23,21 @@ describe('Home screen', () => {
   });
   it('orders destination, bulletin, emergency help, checklist', () => {
     const html = strip(renderToString(<HomeScreen {...props} tripActive={false} sosActive={false} />));
-    const order = ['Your destination', 'Official bulletin', 'Emergency help', 'Before you go'].map((t) => html.indexOf(t));
+    const order = ['Your destination', 'Official bulletin', 'Emergency help', 'id="h-check"'].map((t) => html.indexOf(t));
     expect(order.every((n) => n >= 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
     expect(html).toContain('href="tel:112"');
     expect(html).toContain('0 of 8');
     expect(html.match(/class="check-row /g)).toHaveLength(8);
+  });
+});
+
+describe('Home tool map and FAQ', () => {
+  it('lists every tool under before, on the road and if stuck, and ends with FAQs', () => {
+    const html = renderToString(<HomeScreen {...props} tripActive={false} sosActive={false} />);
+    for (const t of ['Before you go', 'On the road', 'If you’re stuck', 'Trip timer for your contacts', 'Send SOS, even with no signal']) expect(html).toContain(t);
+    expect(html.indexOf('Questions and answers')).toBeGreaterThan(html.indexOf('Before you go'));
+    expect(html).toContain('Why does every district say “Unknown”?');
   });
 });
 
