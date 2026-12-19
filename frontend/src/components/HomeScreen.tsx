@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Bi } from './Bi';
 import {
-  BookOpen, Car, CheckSquare, ChevronRight, ExternalLink, Info, Map, MapPin, Mountain, Newspaper, Phone, Square, Timer,
+  BookOpen, CheckSquare, ChevronRight, ExternalLink, Info, Map, MapPin, Mountain, Newspaper, Phone, Square, Sunrise, Sunset, Timer,
 } from 'lucide-react';
-import { fetchOverview, savedStatus } from '../api';
-import type { Overview, Verdict } from '../types';
+import { fetchDistricts, fetchOverview, fetchStatus } from '../api';
+import { NUMBER_GROUPS } from '../lib/numbers';
+import { istToday, sunTimes } from '../lib/sun';
+import type { DistrictSummary, Overview, Status, Verdict } from '../types';
 
 export type Path = 'plan' | 'travel' | 'stranded';
 
@@ -16,6 +17,15 @@ function ago(iso: string) {
   if (m < 60) return `${m} min ago`;
   const h = Math.floor(m / 60);
   return h < 48 ? `${h} h ago` : `${Math.floor(h / 24)} days ago`;
+}
+
+const clock = (d: Date) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
+/** The state's own emergency numbers, matched by name ("Ladakh" ↔ "Ladakh (Leh)"). */
+export function stateGroup(state: string | undefined) {
+  if (!state) return null;
+  const key = state.toLowerCase().replace(/&/g, 'and');
+  return NUMBER_GROUPS.find((x) => x.title.toLowerCase().replace(/&/g, 'and').startsWith(key)) ?? null;
 }
 
 function when(iso: string) {
@@ -45,12 +55,12 @@ function loadChecks(): boolean[] {
 }
 
 /**
- * The front door: the three paths first, then what a traveller checks before leaving:
- * their destination, the official bulletin, every district at a glance and a checklist.
- * "I'm stranded" stays the strongest button.
+ * Home is a dashboard; the bottom bar does the navigating. In order of what a traveller
+ * needs: anything already running (trip, SOS), the destination's verdict and daylight,
+ * the official bulletin, emergency numbers for that state, the checklist, every district.
  */
 export function HomeScreen({
-  onGo, tripActive, sosActive, onNumbers, onWalkthrough, onSurvive, slug, onPick,
+  onGo, tripActive, sosActive, onNumbers, onWalkthrough, onSurvive, slug, onChoose, onPick,
 }: {
   onGo: (p: Path) => void;
   tripActive: boolean;
@@ -59,18 +69,29 @@ export function HomeScreen({
   onWalkthrough: () => void;
   onSurvive: () => void;
   slug: string | null;
+  onChoose: (slug: string) => void;
   onPick: (slug: string) => void;
 }) {
   const [ov, setOv] = useState<{ overview: Overview; savedAt: string; offline: boolean } | null>(null);
   const [ovErr, setOvErr] = useState(false);
+  const [list, setList] = useState<DistrictSummary[]>([]);
+  const [st, setSt] = useState<{ status: Status; savedAt: string; offline: boolean } | null>(null);
+  const [stErr, setStErr] = useState(false);
   const [checks, setChecks] = useState<boolean[]>(loadChecks);
-  const mine = slug ? savedStatus(slug) : null;
 
   useEffect(() => {
     let live = true;
     fetchOverview().then((r) => { if (live) setOv(r); }).catch(() => { if (live) setOvErr(true); });
+    fetchDistricts().then((d) => { if (live) setList(d); }).catch(() => {});
     return () => { live = false; };
   }, []);
+
+  useEffect(() => {
+    if (!slug) return;
+    let live = true;
+    fetchStatus(slug).then((r) => { if (live) { setSt(r); setStErr(false); } }).catch(() => { if (live) setStErr(true); });
+    return () => { live = false; };
+  }, [slug]);
 
   const toggle = (i: number) => {
     const next = checks.map((c, j) => (j === i ? !c : c));
@@ -79,61 +100,66 @@ export function HomeScreen({
   };
   const done = checks.filter(Boolean).length;
   const o = ov?.overview;
+  const s = slug && st ? st.status : null;
+  const sun = s?.ref_point ? sunTimes(istToday(), s.ref_point.lat, s.ref_point.lon) : null;
+  const group = stateGroup(s?.state);
+  const numbers = group ? group.items.slice(0, 3) : [];
+  const options = list.length ? list : (o?.districts ?? []).filter((d) => d.slug).map((d) => ({ slug: d.slug!, name: d.name, state: d.state }));
 
   return (
     <main className="home">
-      <h2 className="home-q">What do you need?</h2>
-      <nav className="paths" aria-label="Choose what you need">
-        <button className="path" onClick={() => onGo('plan')}>
-          <span className="path-icon" aria-hidden="true"><Map size={28} strokeWidth={2.2} /></span>
-          <span className="path-text">
-            <span className="path-title">Plan my trip</span>
-            <span className="path-sub">Is the road open? When should I leave?</span>
-          </span>
-          <span className="path-go" aria-hidden="true"><ChevronRight size={24} /></span>
-        </button>
-
-        <button className="path" onClick={() => onGo('travel')}>
-          <span className="path-icon" aria-hidden="true"><Car size={28} strokeWidth={2.2} /></span>
-          <span className="path-text">
-            <span className="path-title">I’m travelling now</span>
-            <span className="path-sub">
-              {tripActive ? <strong>Your trip timer is running. Check in here.</strong> : 'Start a trip timer. Your contacts get an email if you don’t check in.'}
-            </span>
-          </span>
-          <span className="path-go" aria-hidden="true"><ChevronRight size={24} /></span>
-        </button>
-
-        <button className="path path-stranded" onClick={() => onGo('stranded')}>
-          <span className="path-icon" aria-hidden="true">🆘</span>
-          <span className="path-text">
-            <span className="path-title"><Bi en="I’m stranded" hi="मुझे मदद चाहिए" /></span>
-            <span className="path-sub">
-              {sosActive ? <strong>Your SOS is open. Tap to see it.</strong> : 'Send SOS with no signal, stay warm, emergency numbers.'}
-            </span>
-          </span>
-          <span className="path-go" aria-hidden="true"><ChevronRight size={24} /></span>
-        </button>
-      </nav>
+      {(tripActive || sosActive) && (
+        <div className="home-alerts">
+          {sosActive && (
+            <button className="home-alert alert-sos" onClick={() => onGo('stranded')}>
+              <span aria-hidden="true">🆘</span><span>Your SOS is open. Tap to see it.</span><ChevronRight size={20} aria-hidden="true" />
+            </button>
+          )}
+          {tripActive && (
+            <button className="home-alert" onClick={() => onGo('travel')}>
+              <Timer size={20} aria-hidden="true" /><span>Your trip timer is running. Tap to check in.</span><ChevronRight size={20} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
 
       <section className="hcard" aria-labelledby="h-dest">
-        <h3 id="h-dest" className="hcard-title"><MapPin size={18} aria-hidden="true" /> Your destination</h3>
-        {slug && mine ? (
-          <button className="dest-row" onClick={() => onPick(slug)}>
-            <span className="dest-text">
-              <span className="dest-name">{mine.status.district}</span>
-              <span className="dest-sub">{mine.status.headline}</span>
-              <span className="dest-time">Saved {ago(mine.savedAt)}. Tap for the latest.</span>
-            </span>
-            <span className={`chip chip-${mine.status.verdict}`}>{VERDICT_LABEL[mine.status.verdict]}</span>
-          </button>
-        ) : (
-          <p className="hcard-empty">Pick a district below, and its road verdict shows here next time.</p>
+        <h2 id="h-dest" className="hcard-title"><MapPin size={18} aria-hidden="true" /> Your destination</h2>
+        <label className="sr-only" htmlFor="home-district">Choose your destination district</label>
+        <select id="home-district" className="home-select" value={slug ?? ''} onChange={(e) => e.target.value && onChoose(e.target.value)}>
+          <option value="" disabled>Choose a district…</option>
+          {options.map((d) => <option key={d.slug} value={d.slug}>{d.name}, {d.state}</option>)}
+        </select>
+        {!slug && <p className="hcard-empty">Pick where you’re going to see its road verdict, avalanche level, weather and daylight.</p>}
+        {slug && !s && !stErr && <p className="hcard-empty">Loading…</p>}
+        {slug && !s && stErr && <p className="hcard-empty">Couldn’t load this district, and nothing is saved on this phone yet.</p>}
+        {s && st && (
+          <>
+            <div className={`dest-verdict v-${s.verdict}`}>
+              <span className="dest-word">{VERDICT_LABEL[s.verdict]}</span>
+              <span className="dest-head">{s.headline}</span>
+            </div>
+            <div className="glance" role="list" aria-label="At a glance">
+              <div className="glance-tile" role="listitem"><span className="glance-label">Avalanche</span><span className="glance-value">{s.avalanche ? `Level ${s.avalanche.danger_level}` : '—'}</span><span className="glance-note">{s.avalanche ? s.avalanche.level : 'no bulletin'}</span></div>
+              <div className="glance-tile" role="listitem"><span className="glance-label">Snow, 24 h</span><span className="glance-value">{s.forecast ? `${s.forecast.snowfall_cm_24h ?? 0} cm` : '—'}</span><span className="glance-note">forecast</span></div>
+              <div className="glance-tile" role="listitem"><span className="glance-label">Lowest</span><span className="glance-value">{s.forecast?.temp_min_c != null ? `${Math.round(s.forecast.temp_min_c)}°C` : '—'}</span><span className="glance-note">next 24 h</span></div>
+              <div className="glance-tile" role="listitem"><span className="glance-label">Wind</span><span className="glance-value">{s.forecast?.wind_max_kmh != null ? `${Math.round(s.forecast.wind_max_kmh)}` : '—'}</span><span className="glance-note">km/h max</span></div>
+            </div>
+            {sun && (
+              <div className="dest-sun">
+                <span className="sun-item"><Sunrise size={20} aria-hidden="true" /><span><span className="sun-label">Sunrise</span>{clock(sun.sunrise)}</span></span>
+                <span className="sun-item"><Sunset size={20} aria-hidden="true" /><span><span className="sun-label">Sunset</span>{clock(sun.sunset)}</span></span>
+                <p className="dest-sun-note">Calculated for {s.ref_point!.name}. Valleys lose light earlier, so plan to arrive before sunset.</p>
+              </div>
+            )}
+            <p className="dest-time">{st.offline ? `Offline: saved ${ago(st.savedAt)}.` : `Updated ${ago(s.as_of)}.`}</p>
+            <button className="btn btn-wide dest-open" onClick={() => onPick(slug!)}>Roads and best time to leave <ChevronRight size={18} aria-hidden="true" /></button>
+          </>
         )}
       </section>
 
       <section className="hcard" aria-labelledby="h-news">
-        <h3 id="h-news" className="hcard-title"><Newspaper size={18} aria-hidden="true" /> Official bulletin</h3>
+        <h2 id="h-news" className="hcard-title"><Newspaper size={18} aria-hidden="true" /> Official bulletin</h2>
         {!o && !ovErr && <p className="hcard-empty">Loading the latest official alerts…</p>}
         {!o && ovErr && <p className="hcard-empty">Couldn’t load the bulletin. Check your signal and open SnowHelp again.</p>}
         {o && ov && (
@@ -182,9 +208,36 @@ export function HomeScreen({
         )}
       </section>
 
+      <section className="hcard" aria-labelledby="h-help">
+        <h2 id="h-help" className="hcard-title"><Phone size={18} aria-hidden="true" /> Emergency help</h2>
+        <a className="btn btn-sos home-112" href="tel:112"><Phone size={20} aria-hidden="true" /> Call 112</a>
+        {group && group.items.length === 0 && group.note && <p className="hcard-foot">{group.title}: {group.note}</p>}
+        <ul className="num-list">
+          {numbers.map((n) => (
+            <li key={n.dial}><a href={`tel:${n.dial}`}><span className="num-name">{n.name}</span><span className="num-n">{n.number}</span></a></li>
+          ))}
+          <li><a href="tel:1033"><span className="num-name">National Highways helpline</span><span className="num-n">1033</span></a></li>
+        </ul>
+        <button className="link-btn" onClick={onNumbers}>All emergency numbers, with sources</button>
+      </section>
+
+      <section className="hcard" aria-labelledby="h-check">
+        <h2 id="h-check" className="hcard-title"><CheckSquare size={18} aria-hidden="true" /> Before you go <span className="hcard-count">{done} of {CHECKLIST.length}</span></h2>
+        <ul className="check-list">
+          {CHECKLIST.map((c, i) => (
+            <li key={c}>
+              <button className={`check-row ${checks[i] ? 'done' : ''}`} onClick={() => toggle(i)} aria-pressed={checks[i]}>
+                {checks[i] ? <CheckSquare size={20} aria-hidden="true" /> : <Square size={20} aria-hidden="true" />}
+                <span>{c}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {o && o.districts.length > 0 && (
         <section className="hcard" aria-labelledby="h-all">
-          <h3 id="h-all" className="hcard-title"><Map size={18} aria-hidden="true" /> All districts</h3>
+          <h2 id="h-all" className="hcard-title"><Map size={18} aria-hidden="true" /> All districts</h2>
           <ul className="all-list">
             {o.districts.map((d) => (
               <li key={d.name}>
@@ -208,25 +261,9 @@ export function HomeScreen({
         </section>
       )}
 
-      <section className="hcard" aria-labelledby="h-check">
-        <h3 id="h-check" className="hcard-title"><CheckSquare size={18} aria-hidden="true" /> Before you go <span className="hcard-count">{done} of {CHECKLIST.length}</span></h3>
-        <ul className="check-list">
-          {CHECKLIST.map((c, i) => (
-            <li key={c}>
-              <button className={`check-row ${checks[i] ? 'done' : ''}`} onClick={() => toggle(i)} aria-pressed={checks[i]}>
-                {checks[i] ? <CheckSquare size={20} aria-hidden="true" /> : <Square size={20} aria-hidden="true" />}
-                <span>{c}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <nav className="quick" aria-label="Quick links">
-        <button className="quick-btn" onClick={onNumbers}><Phone size={20} aria-hidden="true" />Emergency numbers</button>
-        <button className="quick-btn" onClick={onSurvive}><BookOpen size={20} aria-hidden="true" />Survival guide</button>
-        <button className="quick-btn" onClick={() => onGo('travel')}><Timer size={20} aria-hidden="true" />Trip timer</button>
-        <button className="quick-btn" onClick={onWalkthrough}><Info size={20} aria-hidden="true" />How SnowHelp works</button>
+      <nav className="home-more" aria-label="More">
+        <button className="link-btn" onClick={onSurvive}><BookOpen size={18} aria-hidden="true" /> Survival guide</button>
+        <button className="link-btn" onClick={onWalkthrough}><Info size={18} aria-hidden="true" /> How SnowHelp works</button>
       </nav>
     </main>
   );

@@ -185,7 +185,8 @@ export default function App() {
           onNumbers={() => go('stranded', 'numbers')}
           onWalkthrough={() => setTour(true)}
           onSurvive={() => go('stranded', 'survive')}
-          slug={slug}
+          slug={slug || null}
+          onChoose={choose}
           onPick={(s) => { choose(s); go('plan'); }}
         />
       ) : (
