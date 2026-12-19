@@ -237,3 +237,9 @@ Fixed before deploy:
 - Cause: one MODIS Terra layer only, and the old NDSI snow overlay. Terra often has no data for a day, and GIBS draws "no data" as black, so the card showed a black square.
 - Fix (`SnowFromSpace.tsx`): one WMS request stacks MODIS Terra, MODIS Aqua, VIIRS SNPP and VIIRS NOAA-20 as a transparent PNG, so one satellite fills another's gaps. Snow view uses bands 7-2-1 (snow blue, cloud white) instead of the snow-cover overlay. The picture is measured on a 64 px canvas: if over 70% is empty it steps back a day by itself (up to 5). On a load error it tries a smaller stack, then says the picture can't load. Day chips still let the user pick.
 - Still can't reach NASA from the build sandbox: check on a phone after deploy.
+
+### 2026-12-19: Phase 8 (prove it works)
+- `docs/E2E_TEST_PLAN.md`: 45-minute phone test, Tier 1/2/3 plus offline (O1-O6) and two-device (D1-D5) tests, each with expect and pass.
+- Fast dead man's switch: `?test=1` in the address adds a "1 min (test)" wait and sets arrival 2 minutes ahead; backend graceMin lowered from 5 to 1. Force the checker with `aws lambda invoke` on CheckTripsFunction.
+- README "Feature status" table: nothing says Working until he confirms it on a phone; experimental and not-built features listed honestly.
+- Live check 19 Dec 22:56 IST: backend deployed; 8 districts live; nearby 15 places each; Polly verdict and guide audio return MP3; Sikkim has no row in today's 17:30 DGRE bulletin, so the app says "No current DGRE avalanche bulletin".

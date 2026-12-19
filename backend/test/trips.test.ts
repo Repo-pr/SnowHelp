@@ -72,7 +72,8 @@ describe('createTrip', () => {
 
   it('rejects bad input with plain messages', () => {
     expect(() => newTrip({ eta: utc(T0 - MIN) })).toThrow(InputError);
-    expect(() => newTrip({ grace_minutes: 2 })).toThrow(/grace_minutes/);
+    expect(() => newTrip({ grace_minutes: 0 })).toThrow(/grace_minutes/);
+    expect(newTrip({ grace_minutes: 1 }).trip.graceMinutes).toBe(1); // test mode
     expect(() => newTrip({ contacts: [] })).toThrow(/at least 1 contact/);
     const many = Array.from({ length: 51 }, (_, i) => ({ email: `c${i}@example.com` }));
     expect(() => newTrip({ contacts: many })).toThrow(/At most 50/);

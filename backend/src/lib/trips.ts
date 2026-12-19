@@ -62,7 +62,7 @@ export const LIMITS = {
   // Not a product limit: a technical ceiling so one request can't make AWS email
   // thousands of strangers, and so starting a trip fits in the API's 30 s timeout.
   contactsMax: 50,
-  graceMin: 5, // short grace allowed so the feature can be shown in a demo
+  graceMin: 1, // 1 min only offered in the app's test mode (?test=1), so the switch can be tested in minutes
   graceMax: 240,
   etaMinAheadMin: 1,
   etaMaxAheadH: 48,

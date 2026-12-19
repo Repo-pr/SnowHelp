@@ -10,6 +10,33 @@ A winter safety web app for people travelling hill roads in India. It covers eig
 
 Built for Winter Hacks (WeMakeDevs x AWS, 17–20 Dec 2026) on AWS Lambda, API Gateway, DynamoDB, EventBridge, SNS, Amazon Location Service (maps and places), Amazon Polly, CloudWatch and Amplify Hosting, all in one SAM template. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/AWS_USAGE.md`](docs/AWS_USAGE.md). In the app, the footer link **How this runs on AWS** shows live proof from the running Lambda.
 
+## Feature status
+
+Honest status as of 19 Dec 2026. **Working** means confirmed on a real phone. **Built, not yet confirmed** means it passes automated tests and runs on the live backend, but nobody has checked it on a phone since the latest deploy. The phone test is [`docs/E2E_TEST_PLAN.md`](docs/E2E_TEST_PLAN.md).
+
+| Feature | Status | Notes |
+|---|---|---|
+| Road verdict per district (Go / Caution / Closed / Unknown) | Built, not yet confirmed | Avalanche level from DGRE bulletins; road status is labelled **demo data** in all 8 districts |
+| Weather forecast, storm check, "When should I leave?" | Built, not yet confirmed | Open-Meteo forecast |
+| Official weather warnings (IMD and state, via NDMA SACHET) | Built, not yet confirmed | Shown beside the verdict, never changes it |
+| Snow from space (NASA GIBS satellite picture) | Built, not yet confirmed | Fixed 19 Dec after it showed black |
+| Nearest help (Amazon Location) | Built, not yet confirmed | Hospitals, police, fuel within 60 km; saved for offline use |
+| Read aloud in English and Hindi (Amazon Polly) | Built, not yet confirmed | Verdict and survival guide; guide audio can be saved offline |
+| Dead-zone warning | Built, not yet confirmed | TRAI drive-test figures where published |
+| Dead man's switch (trip check-in with email alert) | Built, not yet confirmed | Email only; `?test=1` gives a 1-minute wait for testing |
+| SOS: email, SMS text, QR relay, offline queue | Built, not yet confirmed | The user always taps to send; nothing calls 112 by itself |
+| SOS beacon (screen, flashlight, sound) | Built, not yet confirmed | Flashlight depends on the phone |
+| Survival tools: CO alarm, fuel, cold risk, avalanche timer, guide in Hindi | Built, not yet confirmed | Work offline |
+| Emergency numbers and spot words | Built, not yet confirmed | Work offline |
+| Home screen with three paths, walkthrough, Hindi on emergency screens | Built, not yet confirmed | Automated accessibility scan (axe) finds no issues |
+| Route alerts by email | Built, not yet confirmed | Email only; SMS is blocked on this AWS account |
+| Crowd reports | Experimental | Marked Unverified, never changes the verdict |
+| Phone to phone over a hotspot (WebRTC) | Experimental | Needs one phone's hotspot; no internet needed after that |
+| Bluetooth screen | Experimental | Shows what Chrome's Bluetooth can do; cannot send messages between phones |
+| Real-time official road closures | Not built | No official feed exists; HP and UK closures appear only in press notes |
+| Satellite messaging | Not built | A web page cannot use satellite messaging |
+| Automatic SOS to authorities | Not built | Ruled out on purpose: the user always decides |
+
 ## Repo layout
 
 | Folder | What's inside |

@@ -6,6 +6,8 @@ import { currentPosition } from '../location';
 const MapView = lazy(() => import('./MapView'));
 
 const GRACE = [5, 15, 30, 45, 60, 90, 120];
+/** ?test=1 in the address: a 1-minute grace and an ETA 2 minutes ahead, so the switch can be tested quickly. */
+export const testMode = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('test') === '1';
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -31,8 +33,9 @@ const STATE_TEXT: Record<ContactState, string> = {
 function StartTrip({ destination, district, onStarted }: { destination: string; district: string; onStarted: (t: SavedTrip) => void }) {
   const [name, setName] = useState(() => localStorage.getItem('snowhelp:name') ?? '');
   const [dest, setDest] = useState(destination);
-  const [eta, setEta] = useState(() => localInput(Date.now() + 3 * 3_600_000));
-  const [grace, setGrace] = useState(30);
+  const test = testMode();
+  const [eta, setEta] = useState(() => localInput(Date.now() + (test ? 2 * 60_000 : 3 * 3_600_000)));
+  const [grace, setGrace] = useState(test ? 1 : 30);
   const [contacts, setContacts] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('snowhelp:contacts') ?? '') as { email: string; phone: string }[];
@@ -78,6 +81,11 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
           Tell SnowHelp when you expect to arrive. If you don’t press <strong>I’m safe</strong> by then (plus a grace
           period), we email your contacts your last known location.
         </p>
+        {test && (
+          <p className="small" role="note">
+            <strong>Test mode:</strong> arrival is set 2 minutes ahead with a 1-minute wait, so the alert email goes out within about 7 minutes.
+          </p>
+        )}
         <div className="form">
           <div className="start-details">
           <label>
@@ -96,9 +104,9 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
             <label>
               Then wait
               <select value={grace} onChange={(e) => setGrace(Number(e.target.value))}>
-                {GRACE.map((g) => (
+                {(test ? [1, ...GRACE] : GRACE).map((g) => (
                   <option key={g} value={g}>
-                    {g} min{g === 5 ? ' (demo)' : ''}
+                    {g} min{g === 1 ? ' (test)' : g === 5 ? ' (demo)' : ''}
                   </option>
                 ))}
               </select>
