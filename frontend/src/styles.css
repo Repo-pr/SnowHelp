@@ -866,77 +866,14 @@ main > * { animation: rise 0.32s var(--ease) both; }
 .icon-btn:active { transform: scale(0.92); }
 .icon-btn-call { background: #e3f5e8; color: #00561f; }
 
-/* ---------- From the owner's mockup (20 Dec): soft blue-grey page, bordered
-   rounded cards, semibold type, and the tab bar with a pill on the current tab ---------- */
-:root {
-  --bg: #f4f6fa;
-  --card-line: #e4e8ef;
-  --card-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 4px 14px rgb(16 24 40 / 0.05);
-  --r-lg: 20px;
-  --r-md: 14px;
-}
-body { background: var(--bg); }
-.card, .collapse, .path:not(.path-stranded) {
-  border: 1px solid var(--card-line);
-  box-shadow: var(--card-shadow);
-  border-radius: var(--r-lg);
-}
-.header { background: var(--bg); border-bottom: 0; }
-.header h1 { font-weight: 800; }
-.glance-tile { background: #fff; border: 1px solid var(--card-line); border-radius: 16px; box-shadow: var(--card-shadow); }
-.demo-flag { background: #f5f8ff; border: 1px solid #dfe7f7; color: #1d2b4f; }
-.collapse-title, .path-title, .section h2, .screen-title { font-weight: 700; }
-.back-btn { border-radius: 14px; background: #fff; border: 1px solid var(--card-line); color: var(--text); box-shadow: var(--card-shadow); }
-.picker select { border-radius: 14px; border-color: var(--card-line); box-shadow: var(--card-shadow); }
-
-/* Tab bar */
-.bottom-bar {
-  background: #fff;
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-  border-top: 1px solid var(--card-line);
-  box-shadow: 0 -6px 20px rgb(16 24 40 / 0.06);
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-  gap: 6px;
-}
-.bottom-bar button {
-  min-height: 60px;
-  border-radius: 16px;
-  color: #344054;
-  font-size: 0.85rem;
-  font-weight: 600;
-  gap: 4px;
-  transition: background 0.2s var(--ease), color 0.2s;
-}
-.bottom-bar button svg { stroke-width: 1.9; }
-.bottom-bar button.on { background: #e3ecff; color: #1d4ed8; }
-.bottom-bar button.bb-sos, .bottom-bar button.bb-sos.on { color: #344054; }
-.bottom-bar button.bb-sos.on { background: #e3ecff; color: #1d4ed8; }
-.bottom-bar button:active { transform: scale(0.96); }
-.bottom-bar .bb-emoji { font-size: 1.45rem; }
-.collapse-body > .card { border: 0; box-shadow: none; border-radius: 0; }
-.glance-tile { align-items: center; text-align: center; padding: 12px 8px; }
-.glance-icon { color: var(--accent); margin-bottom: 2px; }
-.glance-label { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: #344054; }
-/* Emergency bar as an inset rounded card, as in the mockup (still sticky, still always visible) */
-.emergency-bar {
-  margin: 8px 10px 0; top: 8px;
-  border-radius: 18px;
-  padding: 10px 12px 10px 14px;
-  box-shadow: 0 6px 16px -6px rgb(215 0 21 / 0.5);
-}
-.eb-icon { flex: none; }
-.eb-text { flex: 1; }
-.eb-text { font-size: 0.92rem; line-height: 1.3; } .eb-text .hi { font-size: 0.82rem; } .emergency-bar { gap: 10px; }
-.emergency-bar::before { content: ""; position: absolute; left: -10px; right: -10px; top: -9px; height: 9px; background: var(--bg); } /* hides content scrolling past above the floating bar */
-
 /* Starting point, drive time and best time to leave (20 Dec) */
 .start-point { display: grid; gap: 8px; margin: 12px 0 4px; }
 .start-label { font-weight: 700; }
 .start-here { margin-top: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.start-search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--card-line); border-radius: 14px; padding: 0 12px; background: #fff; color: var(--muted); }
+.start-search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; background: #fff; color: var(--muted); }
 .start-search input { flex: 1; border: 0; outline: none; min-height: 48px; font: inherit; color: var(--text); background: transparent; }
 .start-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgb(10 91 214 / 0.18); }
-.start-hits { list-style: none; margin: 0; padding: 0; border: 1px solid var(--card-line); border-radius: 14px; overflow: hidden; background: #fff; }
+.start-hits { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
 .start-hits li + li { border-top: 0.5px solid var(--sep); }
 .start-hits button { width: 100%; text-align: left; background: none; border: 0; padding: 10px 14px; display: grid; gap: 2px; cursor: pointer; min-height: 48px; color: var(--text); }
 .start-hits button:active { background: #f2f2f7; }
