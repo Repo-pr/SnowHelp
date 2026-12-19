@@ -1,0 +1,49 @@
+# SnowHelp: winter hill-road safety, built on AWS
+
+**Winter Hacks (WeMakeDevs x AWS), December 2026**
+
+- Live app: https://main.d1mgdn23xn0huf.amplifyapp.com
+- Demo video: _add the YouTube link here_
+
+> SnowHelp is not a replacement for emergency services. In an emergency call 112.
+
+## The problem
+
+Every winter, travellers get stuck on hill roads in Himachal Pradesh, Uttarakhand, Jammu and Kashmir and Ladakh. Roads close without warning, and official avalanche alerts sit in PDF bulletins that travellers never see. Once you're stuck there's often no mobile signal. People die of cold, and of carbon monoxide from running the engine in a closed car.
+
+## What I built
+
+SnowHelp is a phone web app (PWA) that keeps working offline once it has been opened.
+
+- **Before you go:** a go / caution / closed verdict for each district, built from the official DGRE avalanche bulletin, NDMA SACHET alerts and the Open-Meteo forecast, with the best time to leave.
+- **On the road:** a trip timer. If you don't check in by your arrival time, your contacts get an email with your last known location.
+- **If you're stuck:** an SOS screen with one QR code that another phone can scan to email your contacts, even if neither phone had signal at first. It also has survival steps, a fuel and engine-run calculator with carbon monoxide warnings, and local emergency numbers.
+- **Community:** road reports from other travellers, and email alerts for a route you watch.
+
+Districts covered: Lahaul-Spiti and Shimla (HP), Uttarkashi and Chamoli (Uttarakhand), Ganderbal (J&K) and Leh (Ladakh). Sikkim is not covered yet.
+
+## Honesty rules
+
+- SnowHelp never invents data. If there's no official report, the verdict is `unknown` and the app says why.
+- Hand-entered road data is labelled "demo data" in the API and in the app.
+- SnowHelp never contacts emergency services by itself. The user always taps to send, and every screen shows "In an emergency call 112".
+- It does not claim satellite messaging works from a browser, because it can't.
+
+## Where AWS fits
+
+The whole backend is one AWS SAM template, deployed to Sydney (ap-southeast-2).
+
+- **AWS Lambda:** 11 functions, Node.js 22 on arm64.
+- **Amazon API Gateway:** HTTP API with throttling and CORS limited to the app.
+- **Amazon DynamoDB:** 4 on-demand tables (district status, trips, distress, community), with items that expire on their own.
+- **Amazon EventBridge:** ingest every hour, trip checks every 5 minutes, route alerts every 15 minutes.
+- **Amazon SNS:** email alerts, each contact filtered to their own messages.
+- **Amazon Location Service:** map tiles.
+- **Amazon CloudWatch:** logs for every function.
+- **AWS Amplify Hosting:** the PWA.
+
+The in-app page **How this runs on AWS** shows a live Lambda request id, region and DynamoDB timing that you can find in CloudWatch. Details are in [ARCHITECTURE.md](ARCHITECTURE.md) and [AWS_USAGE.md](AWS_USAGE.md).
+
+## AI tools used
+
+I built SnowHelp with Claude by Anthropic, through Claude Code and Claude Duet, for planning, code, tests and docs. I designed the product, made the decisions and tested it on real phones.

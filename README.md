@@ -16,7 +16,7 @@ Built for Winter Hacks (WeMakeDevs x AWS, 17–20 Dec 2026) on AWS Lambda, API G
 |--------|---------------|
 | `frontend/` | React + Vite + TypeScript PWA |
 | `backend/` | Lambda functions and the AWS SAM `template.yaml` |
-| `docs/` | API, architecture, AWS usage, verdict rules, sources, phone test plans, demo guide and checklist |
+| `docs/` | Writeup, API, architecture, AWS usage, verdict rules, sources, phone test plans, demo guide and checklist |
 | `data/` | Seed and demo data files, clearly labelled |
 
 ## Deploy
@@ -31,7 +31,7 @@ copy .env.example .env.production.local   # put the ApiUrl output (and the map k
 .\deploy.ps1                              # builds and publishes to Amplify Hosting (set $AppId in it to your own Amplify app)
 ```
 
-See [`CONTEXT.md`](CONTEXT.md) for the full project briefing, [`docs/API.md`](docs/API.md) for the API contract and [`docs/PRE_DEMO_CHECKLIST.md`](docs/PRE_DEMO_CHECKLIST.md) for the checks before a demo.
+See [`CONTEXT.md`](CONTEXT.md) for the full project briefing, [`docs/API.md`](docs/API.md) for the API contract and [`docs/PRE_DEMO_CHECKLIST.md`](docs/PRE_DEMO_CHECKLIST.md) for the checks before a demo. The hackathon writeup is [`docs/WRITEUP.md`](docs/WRITEUP.md).
 
 ## Licence
 
