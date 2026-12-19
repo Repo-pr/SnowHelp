@@ -21,7 +21,7 @@ Road data enters through the `RoadReportSource` interface in [`backend/src/sourc
 - **Avalanche alerts (CAP):** National Disaster Management Authority (NDMA), SACHET Integrated Alert System, Government of India. Public alerts, shown with attribution and a link to the original alert XML. https://sachet.ndma.gov.in
 - **Weather data:** [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credited in the app footer.
 - **Maps:** Amazon Location Service (AWS), map data © HERE and its data providers, shown with India's official borders (`political-view=IND`). Attribution is shown on every map. The browser key can only fetch map tiles, and only from the SnowHelp site.
-- **Emergency numbers** (checked 17 Dec 2026; shown in the app's Numbers tab with the source of each):
+- **Emergency numbers** (checked 17 Dec 2026; shown in the app's Numbers screen (I’m stranded → Numbers) with the source of each):
   - 112, ERSS (also lists SMS, email, app, panic button): https://112.gov.in/faq
   - 1033, NHAI National Highways helpline: Ministry of Road Transport & Highways via PIB, https://pib.gov.in/PressReleasePage.aspx?PRID=2310140
   - 1073, road accident helpline: National Portal of India helpline directory, https://india.gov.in/directory/helpline

@@ -1,0 +1,38 @@
+# Design rules (phase 7)
+
+SnowHelp has to work for a stranger who opens it once, outdoors, in glare, with cold hands, often holding the phone in one hand.
+
+## Structure
+
+- **Home screen, three paths only:** Plan my trip · I’m travelling now · I’m stranded. Everything else sits under one of them.
+  - Plan my trip: district verdict, departure check, dead-zone warning, traveller reports, route email alerts.
+  - I’m travelling now: trip timer (check in / I’m safe), plus a link to the stay-safe tools.
+  - I’m stranded: Send SOS · Stay safe (survival guide, fuel and CO timers, cold risk, avalanche timer) · Numbers. Phone to phone and Bluetooth hang off Send SOS.
+- **I’m stranded is last** on the home screen so it sits nearest the thumb, and it is the only red card.
+- **Sub-screens** have a "‹ Home" button at the top and a bottom bar (Home, Plan, Travelling, Stranded) within thumb reach. The phone’s Back button returns to the home screen instead of leaving the app.
+- If an SOS is open or a trip is running, SnowHelp opens straight on that screen, not on the home screen, and the walkthrough never shows.
+
+## Colour
+
+- **One accent colour, `--accent` #0b4fb3:** every button, link, focus ring, selected state and slider.
+- **Emergency red, `--sos` #c62828:** only Call 112, I’m stranded and SOS actions. It is the same red as a Closed verdict, and both always come with words.
+- **Status colours** (open green, caution yellow, closed red, unknown grey) are never the only signal: each verdict has a word and an icon, each road has a word chip, the departure strip has a slider that reads out the time and verdict.
+- Navy is the header background, not an accent.
+- The SOS beacon keeps its orange/white flash: that is a signal for rescuers, not part of the interface.
+
+## Type
+
+- **One typeface:** the phone’s own UI font (`system-ui`), which also has Devanagari for the Hindi lines. Base size 17 px. Monospace only for codes a person may need to copy.
+
+## Language
+
+- English and Hindi on the emergency screens: the 112 bar, the I’m stranded button and form, the SOS cascade headings, the relay page a passer-by sees, the Numbers heading and the stranded sub-tabs. The Hindi sits under the English as real text (`lang="hi"`), not behind a toggle, so a reader of either language finds the button. The survival guide already has a full English / हिंदी switch.
+- The Hindi was written for this app and has not been checked by a professional translator.
+
+## Accessibility
+
+- Every tap target is at least 48 × 48 px; the home paths are 96 px tall, the bottom bar 64 px.
+- Visible focus ring (3 px, accent colour) on every control; DOM order is reading order.
+- Every input has a visible label; icons are `aria-hidden` and never carry meaning alone.
+- Text contrast meets WCAG AA. An axe-core check of all screens on 19 Dec found no contrast, label or landmark problems (the version before phase 7 had contrast failures on every screen).
+- The walkthrough is a labelled modal dialog: focus moves to its main button, Escape or Skip closes it, and it never shows again once closed.

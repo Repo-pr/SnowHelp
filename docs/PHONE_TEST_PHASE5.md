@@ -6,7 +6,7 @@ Do the plans in this order. If one fails, note what the screen said and move on:
 
 ## 1. Crowd reports (feature 15)
 
-1. A and B: pick the same district (for example Leh) on the Roads tab.
+1. A and B: pick the same district (for example Leh) in Plan my trip.
 2. A: under the verdict, find the dashed card **What other travellers say** with the **Unverified** tag. It should say "No reports here in the last 24 hours."
 3. A: **Report what you see**, pick "Road blocked", type "Snow at km 42", send.
    - Expect: the report appears in A's card at once.
@@ -14,7 +14,7 @@ Do the plans in this order. If one fails, note what the screen said and move on:
 5. B: send "Road blocked" too. Expect "Road blocked" with **2** phones in the summary.
 6. A: try a note with a phone number (for example 9876543210) or a link (example.com). Expect a refusal message.
 7. A: send 2 more reports (any kind). The 4th report in the hour should be refused with "You can send 3 reports an hour".
-8. Turn A's mobile data off. Expect "Reports need signal." The rest of the Roads tab still works.
+8. Turn A's mobile data off. Expect "Reports need signal." The rest of Plan my trip still works.
 
 Pass: 3, 4, 5, 6 and 7 behave as described, and the verdict never changes because of a report.
 
@@ -38,7 +38,7 @@ Pass: confirm mail or welcome mail arrives; exactly one alert per change; the st
 **One phone must create a hotspot. The other joins it.** No internet is needed after that; mobile data can be off on both.
 
 1. A: Settings → Hotspot → turn it on. B: join A's hotspot in Wi-Fi settings. Turn mobile data off on both.
-2. Both: SnowHelp → SOS tab → **No signal, someone nearby?** → **Phone to phone**.
+2. Both: SnowHelp → I’m stranded → Send SOS → **No signal, someone nearby?** → **Phone to phone**.
 3. Both: press **Connect** and allow the camera. Each phone now shows its own code and a camera view at the same time.
 4. Point B's camera at A's screen. B switches to showing its reply code.
 5. Point A's camera at B's screen.

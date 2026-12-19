@@ -4,7 +4,7 @@ Deploy first (backend with `sam deploy`, then `frontend\deploy.ps1`), then open
 https://main.d1mgdn23xn0huf.amplifyapp.com on your phone **with signal** once.
 
 ## Offline
-1. Open the **Survive** tab. The green badge says "Saved on this phone".
+1. Open **I’m stranded** → **Stay safe**. The green badge says "Saved on this phone".
 2. Turn on airplane mode, close the app, open it again. Every tool below still works.
 
 ## CO alarm (feature 17)
@@ -31,10 +31,10 @@ https://main.d1mgdn23xn0huf.amplifyapp.com on your phone **with signal** once.
 2. Every line has a source link.
 
 ## Storm check (feature 19, needs the new backend)
-1. Roads tab, any district: under "Next 24 hours" there is a "Storm check (next 48 h)" line.
+1. Plan my trip, any district: under "Next 24 hours" there is a "Storm check (next 48 h)" line.
 2. On 17 Dec 2026 every district said "✓ No sharp pressure drop beyond the usual daily change". A watch or warning also says how far beyond the usual it is, and from when.
 
 ## Dead-zone warning (feature 12)
-1. Roads tab, **Leh**: "You may lose signal on this road" lists 3 routes with TRAI percentages.
+1. Plan my trip, **Leh**: "You may lose signal on this road" lists 3 routes with TRAI percentages.
 2. **Chamoli**: says TRAI has not published a drive test there.
-3. My trip tab: the short card is above the trip form.
+3. I’m travelling now: the short card is above the trip form.

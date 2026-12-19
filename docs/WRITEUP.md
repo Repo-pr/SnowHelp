@@ -13,7 +13,7 @@ Every winter, travellers get stuck on hill roads in Himachal Pradesh, Uttarakhan
 
 ## What I built
 
-SnowHelp is a phone web app (PWA) that keeps working offline once it has been opened.
+SnowHelp is a phone web app (PWA) that keeps working offline once it has been opened. The home screen offers three choices, Plan my trip, I’m travelling now and I’m stranded, and the emergency screens are in English and Hindi.
 
 - **Before you go:** a go / caution / closed verdict for each district, built from the official DGRE avalanche bulletin, NDMA SACHET alerts and the Open-Meteo forecast, with the best time to leave.
 - **On the road:** a trip timer. If you don't check in by your arrival time, your contacts get an email with your last known location.

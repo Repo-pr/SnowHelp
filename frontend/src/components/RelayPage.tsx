@@ -1,3 +1,4 @@
+import { Bi } from './Bi';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mapsLink, messageText, parseRelay, probeDistress, sendDistress } from '../lib/distress';
 
@@ -76,14 +77,14 @@ export function RelayPage({ data }: { data: string }) {
     <main className="trip-wrap">
       <section className="card">
         <div className="trip-banner v-closed">
-          <div className="plan-label">SOMEONE NEEDS HELP</div>
+          <div className="plan-label"><Bi en="SOMEONE NEEDS HELP" hi="किसी को मदद चाहिए" /></div>
           <div>{p.name} pressed “I’m stranded” and showed you this code.</div>
         </div>
 
         <div className="section" role="status" aria-live="polite">
           {state.kind === 'waiting' && (
             <p>
-              <strong>No internet on this phone yet.</strong> Keep this page open and drive on. It checks every half second and
+              <strong><Bi en="No internet on this phone yet." hi="इस फ़ोन में अभी इंटरनेट नहीं है। यह पेज खुला रखें।" /></strong> Keep this page open and drive on. It checks every half second and
               sends this SOS to their contacts by email the moment it can.
               {state.checkedAt && <span className="small muted"> Last checked {new Date(state.checkedAt).toLocaleTimeString()}.</span>}
             </p>
@@ -94,7 +95,7 @@ export function RelayPage({ data }: { data: string }) {
         </div>
 
         <div className="section">
-          <a className="btn btn-call" href="tel:112">📞 Call 112 and read them this</a>
+          <a className="btn btn-call" href="tel:112"><Bi en="📞 Call 112 and read them this" hi="112 पर कॉल करें और यह संदेश पढ़कर सुनाएँ" /></a>
           <pre className="sms-text">{messageText(p)}</pre>
           {loc && (
             <p className="row-links">

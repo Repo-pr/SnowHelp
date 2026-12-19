@@ -6,6 +6,16 @@ import {
 } from '../lib/distress';
 import { SosBeacon, type BeaconReport } from './SosBeacon';
 import { SatelliteGuide } from './SatelliteGuide';
+import { Bi } from './Bi';
+
+/** Hindi for the injury and fuel choices (shown under the English). */
+const INJURY_HI: Record<string, string> = {
+  bleeding: 'खून बह रहा है', broken_bone: 'हड्डी टूटी है', head_injury: 'सिर में चोट', hypothermia: 'बहुत ठंड, काँपना या उलझन',
+  frostbite: 'शीतदंश (फ्रॉस्टबाइट)', breathing: 'साँस लेने में तकलीफ़', unconscious: 'कोई बेहोश है', other: 'कोई और चोट',
+};
+const FUEL_HI: Record<string, string> = {
+  unknown: 'पता नहीं', full: 'पूरा', half: 'आधा', quarter: 'चौथाई', reserve: 'रिज़र्व', empty: 'खाली', no_vehicle: 'गाड़ी नहीं है',
+};
 
 const STATE_LABEL: Record<LayerState, string> = {
   idle: 'Not tried',
@@ -20,7 +30,7 @@ const STATE_LABEL: Record<LayerState, string> = {
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
-function Layer({ n, title, state, children }: { n: string; title: string; state: LayerState; children: React.ReactNode }) {
+function Layer({ n, title, state, children }: { n: string; title: React.ReactNode; state: LayerState; children: React.ReactNode }) {
   return (
     <li className={`layer layer-${state}`}>
       <div className="layer-head">
@@ -152,49 +162,49 @@ function StartForm(p: {
     <section className="card stranded">
       <div className="section">
         <p className="small">
-          <strong>If you can call 112, call 112 first.</strong> This screen is for when calls and data are failing. It tries
+          <strong><Bi en="If you can call 112, call 112 first." hi="अगर कॉल हो सके तो पहले 112 पर कॉल करें।" /></strong> This screen is for when calls and data are failing. It tries
           every way to get a message out, and works with no signal.
         </p>
         <button className="btn-stranded" onClick={p.onStranded} disabled={p.gps === 'getting'}>
-          {p.gps === 'getting' ? 'Getting your GPS position…' : 'I’m stranded'}
-          <span>{p.gps === 'getting' ? 'Works with no signal. Needs a view of the sky. Up to 20 seconds.' : 'Tap once. Details below are optional.'}</span>
+          {p.gps === 'getting' ? <Bi en="Getting your GPS position…" hi="आपकी GPS लोकेशन ली जा रही है…" /> : <Bi en="I’m stranded" hi="मुझे मदद चाहिए" />}
+          <span>{p.gps === 'getting' ? 'Works with no signal. Needs a view of the sky. Up to 20 seconds.' : 'Tap once. Details below are optional. · एक बार दबाएँ।'}</span>
         </button>
       </div>
 
       <div className="section">
-        <h2>Details (optional)</h2>
+        <h2><Bi en="Details (optional)" hi="जानकारी (ज़रूरी नहीं)" inline /></h2>
         <div className="form">
           <div className="two">
             <label>
-              People with you (incl. you)
+              <Bi en="People with you (incl. you)" hi="कुल लोग (आपको मिलाकर)" />
               <input type="number" min={1} max={200} inputMode="numeric" value={p.people} onChange={(e) => p.setPeople(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} />
             </label>
             <label>
-              Fuel left
+              <Bi en="Fuel left" hi="कितना ईंधन बचा है" />
               <select value={p.fuel} onChange={(e) => p.setFuel(e.target.value)}>
-                {FUEL_OPTIONS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                {FUEL_OPTIONS.map(([v, t]) => <option key={v} value={v}>{t} · {FUEL_HI[v]}</option>)}
               </select>
             </label>
           </div>
           <fieldset>
-            <legend>Injuries</legend>
+            <legend><Bi en="Injuries" hi="चोटें" inline /></legend>
             <div className="checks">
               {INJURY_OPTIONS.map(([v, t]) => (
                 <label className="check" key={v}>
-                  <input type="checkbox" checked={p.injuries.includes(v)} onChange={() => toggle(v)} /> {t}
+                  <input type="checkbox" checked={p.injuries.includes(v)} onChange={() => toggle(v)} /> <span><Bi en={t} hi={INJURY_HI[v]} /></span>
                 </label>
               ))}
             </div>
           </fieldset>
           <label>
-            Message
+            <Bi en="Message" hi="संदेश" />
             <textarea rows={2} maxLength={300} value={p.note} onChange={(e) => p.setNote(e.target.value)} placeholder="e.g. Car stuck in snow 2 km after Gramphu, heading to Keylong" />
           </label>
         </div>
       </div>
 
       <details className="section" open={needsSetup}>
-        <summary><h2 className="inline">Setup: who gets my SOS {needsSetup && <span className="error-text">(not set yet)</span>}</h2></summary>
+        <summary><h2 className="inline">Setup: who gets my SOS<span className="hi hi-inline" lang="hi"> · मेरा SOS किसे जाए</span> {needsSetup && <span className="error-text">(not set yet)</span>}</h2></summary>
         <SettingsForm settings={s} onSave={p.setSettings} />
       </details>
     </section>
@@ -273,7 +283,7 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
       )}
 
       <div className="trip-banner v-closed">
-        <div className="plan-label">SOS STARTED</div>
+        <div className="plan-label"><Bi en="SOS STARTED" hi="SOS शुरू हो गया" /></div>
         <div>
           {fmt(p.sent_at)} · {p.people} {p.people === 1 ? 'person' : 'people'}
         </div>
@@ -288,18 +298,18 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
       </div>
 
       <div className="section">
-        <a className="btn btn-call" href="tel:112">📞 Call 112</a>
-        <p className="small">Try these in order. You can use several at once.</p>
+        <a className="btn btn-call" href="tel:112"><Bi en="📞 Call 112" hi="112 पर कॉल करें" /></a>
+        <p className="small"><Bi en="Try these in order. You can use several at once." hi="इन्हें क्रम से आज़माएँ। एक साथ कई भी चला सकते हैं।" /></p>
       </div>
 
       <ol className="layers">
-        <Layer n="a" title="Send to SnowHelp (internet)" state={send.state}>
+        <Layer n="a" title={<Bi en="Send to SnowHelp (internet)" hi="SnowHelp को भेजें (इंटरनेट)" />} state={send.state}>
           <p className="small">{send.detail || 'Waiting…'}</p>
           {send.state === 'failed' && <button className="btn btn-small" onClick={onRetry}>Try again</button>}
           {!settings.emails.length && <p className="source">No emails in Setup, so nobody is emailed; the message is still stored.</p>}
         </Layer>
 
-        <Layer n="b" title="Automatic retry when signal returns" state={bState}>
+        <Layer n="b" title={<Bi en="Automatic retry when signal returns" hi="नेटवर्क आते ही अपने-आप दोबारा" />} state={bState}>
           <p className="small">
             {send.state === 'queued'
               ? hasBackgroundSync()
@@ -314,7 +324,7 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
           {send.state === 'queued' && <p className="source">{online ? 'Signal is back: sending…' : 'Waiting for signal.'}</p>}
         </Layer>
 
-        <Layer n="c" title="Text message (works on 2G)" state={smsOpened ? 'worked' : 'ready'}>
+        <Layer n="c" title={<Bi en="Text message (works on 2G)" hi="SMS भेजें (2G पर भी)" />} state={smsOpened ? 'worked' : 'ready'}>
           <p className="small">Opens your SMS app with the message filled in. <strong>You still press send.</strong></p>
           <div className="row-links">
             {settings.smsNumbers.map((n) => (
@@ -335,7 +345,7 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
           </details>
         </Layer>
 
-        <Layer n="d" title="QR code for a passing vehicle" state={qr ? 'ready' : 'unsupported'}>
+        <Layer n="d" title={<Bi en="QR code for a passing vehicle" hi="गुज़रती गाड़ी के लिए QR कोड" />} state={qr ? 'ready' : 'unsupported'}>
           <p className="small">Show this to anyone who passes. They scan the QR, or take one photo of the QR and the message under it.</p>
           <div className="qr-photo">
             {qr && <img className="qr" src={qr} alt="QR code with your SOS message" />}
@@ -348,20 +358,20 @@ function Cascade({ current, settings, online, onRetry, onClear }: { current: Cur
           </ul>
         </Layer>
 
-        <Layer n="e" title="SOS light, sound and screen beacon" state={beaconReport ? 'worked' : 'ready'}>
+        <Layer n="e" title={<Bi en="SOS light, sound and screen beacon" hi="SOS रोशनी और आवाज़" />} state={beaconReport ? 'worked' : 'ready'}>
           <p className="small">Flashes the screen orange/white and, where the phone allows, the flashlight and a loud beep, in the SOS pattern (··· ––– ···). For rescuers who are near but cannot see you.</p>
           <div className="checks">
             <label className="check"><input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} /> Flashlight (Chrome on Android; asks for camera permission)</label>
             <label className="check"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Sound</label>
           </div>
-          <button className="btn btn-sos" onClick={() => setBeacon({ light, sound })}>Start SOS beacon</button>
+          <button className="btn btn-sos" onClick={() => setBeacon({ light, sound })}><Bi en="Start SOS beacon" hi="SOS संकेत शुरू करें" /></button>
           {beaconReport && (
             <p className="source">Last run: flashlight: {beaconReport.torch}. Sound: {beaconReport.sound}. Screen: {beaconReport.wake}.</p>
           )}
           <p className="source">Uses battery fast. Save it for when you see or hear people nearby, or at night.</p>
         </Layer>
 
-        <Layer n="f" title="Satellite SOS (your phone’s own feature)" state="unsupported">
+        <Layer n="f" title={<Bi en="Satellite SOS (your phone’s own feature)" hi="सैटेलाइट SOS (फ़ोन का अपना फ़ीचर)" />} state="unsupported">
           <details>
             <summary className="small">SnowHelp cannot use satellites. How to use your phone’s own feature, and why it does not work in India</summary>
             <SatelliteGuide />

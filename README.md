@@ -16,7 +16,7 @@ Built for Winter Hacks (WeMakeDevs x AWS, 17–20 Dec 2026) on AWS Lambda, API G
 |--------|---------------|
 | `frontend/` | React + Vite + TypeScript PWA |
 | `backend/` | Lambda functions and the AWS SAM `template.yaml` |
-| `docs/` | Writeup, API, architecture, AWS usage, verdict rules, sources, phone test plans, demo guide and checklist |
+| `docs/` | Writeup, design rules, API, architecture, AWS usage, verdict rules, sources, phone test plans, demo guide and checklist |
 | `data/` | Seed and demo data files, clearly labelled |
 
 ## Deploy

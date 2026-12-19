@@ -42,7 +42,7 @@ curl.exe -s -D - -o NUL -H "Origin: https://main.d1mgdn23xn0huf.amplifyapp.com" 
 Open `https://main.d1mgdn23xn0huf.amplifyapp.com/?v=6` (the `?v=` makes the phone load the new version).
 
 - [ ] Footer link **How this runs on AWS** shows live proof with a request id.
-- [ ] Status, departure check, map, trip planner and the Survive tab all open.
+- [ ] Status, departure check, map, trip planner and the Stay safe screen all open.
 - [ ] The **In an emergency call 112** line is visible.
 - [ ] Crowd report: send one, see it in the dashed "Unverified" card.
 - [ ] SOS to your demo inbox: the email arrives, with a Google Maps link to the right place.
@@ -71,3 +71,11 @@ Open `https://main.d1mgdn23xn0huf.amplifyapp.com/?v=6` (the `?v=` makes the phon
 - **Old screens on the phone:** add a new `?v=` number to the address.
 - **No email:** check the SNS subscription is **Confirmed**, then CloudWatch `/aws/lambda/snowhelp-distress`.
 - **API errors:** CloudWatch → the function's log group → newest stream.
+
+## Phase 7 checks on a phone (2 minutes)
+
+- [ ] First open (or in a private tab): the walkthrough shows; **Skip** closes it and it doesn't come back on reload.
+- [ ] Home shows three choices; **I’m stranded** is the red one at the bottom.
+- [ ] Each choice opens its screen; **‹ Home**, the bottom bar and the phone's Back button all return home.
+- [ ] I’m stranded shows Hindi under the English on the 112 bar, the big button and the form.
+- [ ] Outdoors in daylight: the home screen and the verdict are readable at arm's length.

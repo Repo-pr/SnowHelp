@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Bi } from './Bi';
 import { CHECKED_ON, NUMBER_GROUPS } from '../lib/numbers';
 import { decodeSpot } from '../lib/spotWords';
 
@@ -28,7 +29,7 @@ export function NumbersScreen() {
   return (
     <section className="card">
       <div className="section">
-        <h2>Emergency numbers</h2>
+        <h2><Bi en="Emergency numbers" hi="आपातकालीन नंबर" inline /></h2>
         <p className="small">
           Saved on this phone: they work with no internet. Tap to dial. A call still needs mobile signal; if your
           network shows “No service”, still try <strong>112</strong>, because emergency calls may go through another

@@ -21,6 +21,12 @@ import { NearbyScreen } from './components/NearbyScreen';
 import { BleScreen } from './components/BleScreen';
 import { isOn } from './lib/flags';
 import { AwsPage } from './components/AwsPage';
+import { HomeScreen } from './components/HomeScreen';
+import { Walkthrough, walkthroughSeen } from './components/Walkthrough';
+import { Bi } from './components/Bi';
+
+type View = 'home' | 'plan' | 'travel' | 'stranded';
+type Sub = 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble';
 
 type Load =
   | { state: 'idle' }
@@ -45,9 +51,32 @@ export default function App() {
   const p2pJoin = hash.match(/^#p2p=(.+)$/);
   const awsPage = hash === '#aws';
 
-  const [tab, setTab] = useState<'roads' | 'trip' | 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble'>(() =>
-    p2pJoin && isOn('p2p') ? 'nearby' : loadCurrent() ? 'sos' : loadTrip()?.trip.status === 'active' ? 'trip' : 'roads',
-  );
+  const initialView = (): { view: View; sub: Sub } =>
+    p2pJoin && isOn('p2p')
+      ? { view: 'stranded', sub: 'nearby' }
+      : loadCurrent()
+        ? { view: 'stranded', sub: 'sos' }
+        : loadTrip()?.trip.status === 'active'
+          ? { view: 'travel', sub: 'sos' }
+          : { view: 'home', sub: 'sos' };
+  const [{ view, sub }, setNav] = useState(initialView);
+  // Phone back button: step back to the home screen instead of leaving the app
+  const go = (v: View, s: Sub = 'sos') => {
+    if (v !== 'home' && view === 'home') history.pushState({ snowhelp: v }, '');
+    setNav({ view: v, sub: s });
+    window.scrollTo(0, 0);
+  };
+  const goHome = () => {
+    if (history.state?.snowhelp) history.back();
+    else setNav({ view: 'home', sub: 'sos' });
+  };
+  useEffect(() => {
+    const pop = () => { if (!history.state?.snowhelp) setNav((n) => (n.view === 'home' ? n : { view: 'home', sub: 'sos' })); };
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
+  }, []);
+  const setSub = (s: Sub) => { setNav({ view: 'stranded', sub: s }); window.scrollTo(0, 0); };
+  const [tour, setTour] = useState(() => !walkthroughSeen() && initialView().view === 'home' && !relay && !track && !awsPage);
   const [saved, setSaved] = useState<SavedTrip | null>(loadTrip);
   const savedRef = useRef(saved);
   savedRef.current = saved;
@@ -124,7 +153,7 @@ export default function App() {
     <div className="app">
       <EmergencyBar />
 
-      <header className="header">
+      <header className={view !== 'home' && !relay && !track && !awsPage ? 'header header-compact' : 'header'}>
         <h1>SnowHelp</h1>
         <p>{relay ? 'SOS message relay' : track ? 'Live location shared with you' : awsPage ? 'How this runs on AWS' : 'Is my hill road safe today?'}</p>
       </header>
@@ -139,65 +168,72 @@ export default function App() {
         <TrackPage id={track[1]} viewKey={track[2]} />
       ) : (
       <>
-      <nav className="tabs" aria-label="Sections">
-        <button className={tab === 'roads' ? 'on' : ''} onClick={() => setTab('roads')} aria-current={tab === 'roads'}>
-          Roads
-        </button>
-        <button className={tab === 'trip' ? 'on' : ''} onClick={() => setTab('trip')} aria-current={tab === 'trip'}>
-          My trip{saved && saved.trip.status !== 'safe' && <span className="dot" aria-label="(active)" />}
-        </button>
-        <button className={`tab-sos ${tab === 'sos' || tab === 'nearby' || tab === 'ble' ? 'on' : ''}`} onClick={() => setTab('sos')} aria-current={tab === 'sos'}>
-          SOS
-        </button>
-        <button className={tab === 'survive' ? 'on' : ''} onClick={() => setTab('survive')} aria-current={tab === 'survive'}>
-          Survive
-        </button>
-        <button className={tab === 'numbers' ? 'on' : ''} onClick={() => setTab('numbers')} aria-current={tab === 'numbers'}>
-          Numbers
-        </button>
-      </nav>
+      {!online && <div className="offline-banner" role="status">You are offline. Showing saved information.</div>}
 
-      {!online && <div className="offline-banner">You are offline. Showing saved information.</div>}
+      {view === 'home' ? (
+        <HomeScreen
+          onGo={(p) => go(p)}
+          tripActive={!!saved && saved.trip.status !== 'safe'}
+          sosActive={!!loadCurrent()}
+          onNumbers={() => go('stranded', 'numbers')}
+          onWalkthrough={() => setTour(true)}
+        />
+      ) : (
+      <>
+      <div className="screen-head" role="region" aria-labelledby="screen-title">
+        <button className="back-btn" onClick={goHome} aria-label="Back to home">‹ Home</button>
+        <h2 className="screen-title" id="screen-title">
+          {view === 'plan' ? 'Plan my trip' : view === 'travel' ? 'I’m travelling now' : <Bi en="I’m stranded" hi="मुझे मदद चाहिए" inline />}
+        </h2>
+      </div>
 
-      {tab === 'nearby' ? (
+      {view === 'stranded' && (sub === 'sos' || sub === 'survive' || sub === 'numbers') && (
+        <nav className="seg seg-wide" aria-label="Stranded help">
+          <button className={sub === 'sos' ? 'on' : ''} aria-current={sub === 'sos' ? 'page' : undefined} onClick={() => setSub('sos')}><Bi en="Send SOS" hi="SOS भेजें" /></button>
+          <button className={sub === 'survive' ? 'on' : ''} aria-current={sub === 'survive' ? 'page' : undefined} onClick={() => setSub('survive')}><Bi en="Stay safe" hi="सुरक्षित रहें" /></button>
+          <button className={sub === 'numbers' ? 'on' : ''} aria-current={sub === 'numbers' ? 'page' : undefined} onClick={() => setSub('numbers')}><Bi en="Numbers" hi="नंबर" /></button>
+        </nav>
+      )}
+
+      {view === 'stranded' && sub === 'nearby' ? (
         <main className="trip-wrap">
           <FeatureBoundary name="Phone to phone">
             <NearbyScreen
               joinCode={p2pJoin ? decodeURIComponent(p2pJoin[1]) : undefined}
-              onClose={() => { if (p2pJoin) history.replaceState(null, '', location.pathname); setTab('sos'); }}
+              onClose={() => { if (p2pJoin) history.replaceState(null, '', location.pathname); setSub('sos'); }}
             />
           </FeatureBoundary>
         </main>
-      ) : tab === 'ble' ? (
+      ) : view === 'stranded' && sub === 'ble' ? (
         <main className="trip-wrap">
           <FeatureBoundary name="Bluetooth">
-            <BleScreen onClose={() => setTab('sos')} />
+            <BleScreen onClose={() => setSub('sos')} />
           </FeatureBoundary>
         </main>
-      ) : tab === 'sos' ? (
+      ) : view === 'stranded' && sub === 'sos' ? (
         <main className="trip-wrap sos-wrap">
           <StrandedScreen online={online} />
           {(isOn('p2p') || isOn('ble')) && (
             <section className="card section">
-              <h2>No signal, someone nearby?</h2>
+              <h2><Bi en="No signal, someone nearby?" hi="नेटवर्क नहीं, पास में कोई है?" /></h2>
               {isOn('p2p') && (
-                <button className="btn btn-wide" onClick={() => setTab('nearby')}>Phone to phone over a hotspot</button>
+                <button className="btn btn-wide" onClick={() => setSub('nearby')}>Phone to phone over a hotspot</button>
               )}
               {isOn('ble') && (
-                <button className="btn btn-wide btn-ghost" onClick={() => setTab('ble')}>Bluetooth (experimental)</button>
+                <button className="btn btn-wide btn-ghost" onClick={() => setSub('ble')}>Bluetooth (experimental)</button>
               )}
             </section>
           )}
         </main>
-      ) : tab === 'survive' ? (
+      ) : view === 'stranded' && sub === 'survive' ? (
         <main className="trip-wrap">
           <SurvivalScreen />
         </main>
-      ) : tab === 'numbers' ? (
+      ) : view === 'stranded' ? (
         <main className="trip-wrap">
           <NumbersScreen />
         </main>
-      ) : tab === 'trip' ? (
+      ) : view === 'travel' ? (
         <main className="trip-wrap">
           {slug && <SignalWarning slug={slug} compact />}
           <TripScreen
@@ -207,12 +243,16 @@ export default function App() {
             district={slug}
             onChange={updateTrip}
           />
+          <section className="card section">
+            <h2>Stuck in a jam or in snow?</h2>
+            <p className="small">How long your fuel keeps you warm, a carbon monoxide timer for the engine, and what to do while you wait.</p>
+            <button className="btn btn-wide btn-ghost" onClick={() => go('stranded', 'survive')}>Open stay-safe tools</button>
+          </section>
         </main>
       ) : (
       <main className="layout">
         <div className="col-main">
         <DistrictPicker districts={districts} value={slug} onChange={choose} error={districtsError} />
-
         {load.state === 'idle' && <p className="hint">Pick the district you are travelling to.</p>}
         {load.state === 'loading' && <div className="card loading">Checking official sources…</div>}
         {load.state === 'error' && (
@@ -252,6 +292,18 @@ export default function App() {
         )}
       </main>
       )}
+      </>
+      )}
+
+      {view !== 'home' && (
+        <nav className="bottom-bar" aria-label="Main">
+          <button onClick={goHome}><span aria-hidden="true">⌂</span>Home</button>
+          <button className={view === 'plan' ? 'on' : ''} aria-current={view === 'plan' ? 'page' : undefined} onClick={() => setNav({ view: 'plan', sub: 'sos' })}><span aria-hidden="true">🗺️</span>Plan</button>
+          <button className={view === 'travel' ? 'on' : ''} aria-current={view === 'travel' ? 'page' : undefined} onClick={() => setNav({ view: 'travel', sub: 'sos' })}><span aria-hidden="true">🚗</span>Travelling</button>
+          <button className={`bb-sos ${view === 'stranded' ? 'on' : ''}`} aria-current={view === 'stranded' ? 'page' : undefined} onClick={() => setNav({ view: 'stranded', sub: 'sos' })}><span aria-hidden="true">🆘</span>Stranded</button>
+        </nav>
+      )}
+      {tour && <Walkthrough onDone={() => setTour(false)} />}
       </>
       )}
 

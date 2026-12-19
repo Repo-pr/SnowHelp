@@ -75,7 +75,7 @@ export function TripPlanner({ slug, online }: { slug: string; online: boolean })
   return (
     <section className="card planner" aria-labelledby="planner-title">
       <div className="section">
-        <h2 id="planner-title">Plan my trip</h2>
+        <h2 id="planner-title">When should I leave?</h2>
         <p className="small muted">Will the road still be open when you get there? Slide to choose when you leave.</p>
         <label className="duration">
           Drive takes

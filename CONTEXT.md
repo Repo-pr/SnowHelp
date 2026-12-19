@@ -1,7 +1,7 @@
 # SnowHelp — Project Context
 
 > Living briefing for anyone (human or AI) working on this repo. Kept at the repo root and updated as we go.
-> Last updated: 2026-12-17 (Phase 1 started)
+> Last updated: 2026-12-19 (Phase 7)
 
 ## The hackathon
 
@@ -151,6 +151,13 @@ See [`docs/API.md`](docs/API.md). `GET /api/status?district=<slug>&date=<YYYY-MM
 - Tests: 125 backend + 64 frontend. `cfn-lint` clean.
 
 - **Recheck of phases 1 to 6 (18 Dec, 00:15 IST):** all 125 backend and 64 frontend tests pass, `cfn-lint` clean; every live endpoint answers correctly, including bad input (400), unknown ids (404) and oversized bodies. Hard rules hold: 112 line on every screen, nothing sent to emergency services by itself, demo road data labelled, `unknown` with a reason for Ganderbal, satellite guidance says SnowHelp cannot use satellites. Fixed: README (it claimed Sikkim and listed docs that don't exist; now lists the six districts, AWS services and deploy steps), phone test plan step 1 (five tabs) and step 9 (big text under the QR), AWS page now opens at the top. Not covered: no Sikkim district.
+
+### 2026-12-19: Phase 7 (can a stranger use it?)
+- **Home screen with three paths** (Plan my trip · I’m travelling now · I’m stranded) replaces the five tabs. Sub-screens get a "‹ Home" button and a thumb-reach bottom bar; the phone's Back button returns home. An open SOS or running trip still opens straight on its screen. *(done)*
+- **English and Hindi** on the emergency screens: 112 bar, I’m stranded button and form (people, fuel, injuries, message), SOS cascade headings, relay page, Numbers, stranded sub-tabs. Hindi is under the English as real text with `lang="hi"`. Not checked by a professional translator. *(done)*
+- **First-run walkthrough:** 4 cards, about 20 s, Skip on every card, shown once (`snowhelp:walkthrough-seen`), never over an open SOS or trip, and again from "How SnowHelp works" on the home screen. *(done)*
+- **One accent colour** (#0b4fb3) for every interactive element; emergency red only for 112 and SOS; one typeface (system UI). Darker text and borders for glare; 48 px minimum tap targets; visible focus rings; planner heading renamed "When should I leave?". *(done)*
+- Checked with axe-core on every screen (390 px phone): no findings; before phase 7 every screen had contrast failures. Tests: 70 frontend (6 new), 125 backend. Rules in `docs/DESIGN.md`; phone test docs updated to the new navigation.
 
 ## Decisions log
 

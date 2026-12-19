@@ -1,6 +1,6 @@
-# How the Survive tab works things out
+# How the Stay safe screen works things out
 
-Every number on the Survive tab comes from one of the formulas below. Sources are listed in [SOURCES.md](SOURCES.md). All of it runs on the phone, with no signal.
+Every number on the Stay safe screen comes from one of the formulas below. Sources are listed in [SOURCES.md](SOURCES.md). All of it runs on the phone, with no signal.
 
 ## 1. Fuel runtime (`frontend/src/lib/fuel.ts`)
 

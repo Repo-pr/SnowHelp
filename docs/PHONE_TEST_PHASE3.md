@@ -5,8 +5,8 @@ Use an Android phone with Chrome. It takes about 20 minutes. A second phone (any
 ## Before you start (with internet)
 
 1. **Load the new version.** Open https://main.d1mgdn23xn0huf.amplifyapp.com in Chrome (or the installed app). Close it fully and open it again.
-   **Expect:** five tabs: **Roads, My trip, SOS, Survive, Numbers**. If you see fewer, add `?v=` and a new number to the address and open it again.
-2. **Setup.** SOS tab → *Setup: who gets my SOS* → your name, **your own phone number** (with +91), and **your email** (the one you confirmed for trip alerts) → **Save**.
+   **Expect:** a short walkthrough the first time (Skip works), then a home screen with three choices: **Plan my trip**, **I’m travelling now**, **I’m stranded**. If you see the old five tabs instead, add `?v=` and a new number to the address and open it again.
+2. **Setup.** I’m stranded → Send SOS → *Setup: who gets my SOS* → your name, **your own phone number** (with +91), and **your email** (the one you confirmed for trip alerts) → **Save**.
    **Expect:** the button changes to "✓ Saved".
 3. **Online test (layer a).** Press **I'm stranded** → allow location when Chrome asks.
    **Expect:** "SOS STARTED" with your coordinates, ± metres and three spot words. Layer **a: Worked**, "Emailed 1 confirmed contact(s)". Within about a minute, an email **"SnowHelp SOS: <your name> is stranded"** arrives with a map link.
@@ -17,10 +17,10 @@ Use an Android phone with Chrome. It takes about 20 minutes. A second phone (any
 4. **Airplane mode on**, and make sure **Wi-Fi is off too**. Leave **Location on** (on Android, airplane mode does not turn GPS off).
 5. **Open SnowHelp from the home screen** (or the same Chrome tab).
    **Expect:** the app opens normally, with the yellow "You are offline" bar.
-6. **Numbers tab.**
+6. **I’m stranded → Numbers.**
    **Expect:** all numbers with sources. Tap **112**: the dialer opens with 112. **Do not press call.** Come back.
    Type `pumice disdain passover` in *Find a place from spot words*. **Expect:** `32.37134, 77.246599`.
-7. **SOS tab:**
+7. **I’m stranded → Send SOS:**
    - set People **2**
    - tick **Very cold, shivering or confused**
    - Fuel **Quarter**
@@ -55,13 +55,13 @@ Use an Android phone with Chrome. It takes about 20 minutes. A second phone (any
 
     **Expect:**
     - A second SOS email arrives **without opening the app**, with People 2, hypothermia signs and quarter tank.
-    - Then open SnowHelp → SOS tab: **a: Worked**, **b: Worked**, "Sent automatically after signal returned" (or "Delivered after signal returned").
+    - Then open SnowHelp → I’m stranded: **a: Worked**, **b: Worked**, "Sent automatically after signal returned" (or "Delivered after signal returned").
     - Chrome sometimes waits a few minutes before a background send. If nothing has come after 5 minutes, open the app: it sends straight away itself.
 
 ## Optional
 
 13. **Relay.** With the second phone online, scan the QR → it opens "SOMEONE NEEDS HELP" and sends by itself.
     **Expect:** "SnowHelp already had this SOS (it was sent before)". No third email.
-14. **Clean up.** SOS tab → **Start a new SOS** → OK.
+14. **Clean up.** I’m stranded → Send SOS → **Start a new SOS** → OK.
 
 Tell Claude the step number and what you saw for anything that did not match.
