@@ -29,7 +29,8 @@ import { SnowFromSpace } from './components/SnowFromSpace';
 import { NearbyHelp } from './components/NearbyHelp';
 import { SpeakButton } from './components/SpeakButton';
 import { speakUrl } from './lib/voice';
-import { Car, House, Map } from 'lucide-react';
+import { BellRing, Car, Clock, Hospital, House, Map, Satellite, RadioTower, TriangleAlert, Users } from 'lucide-react';
+import { Collapse } from './components/Collapse';
 
 type View = 'home' | 'plan' | 'travel' | 'stranded';
 type Sub = 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble';
@@ -285,29 +286,56 @@ export default function App() {
             <SpeakButton url={speakUrl({ what: 'verdict', district: slug, lang: 'hi' })} label="हिंदी में सुनें" lang="hi" />
           </div>
         )}
-        {load.state === 'ready' && <WeatherWarnings data={load.status.weather_warnings} district={load.status.district} />}
-        {load.state === 'ready' && <NearbyHelp data={load.status.nearby} district={load.status.district} />}
+        {slug && load.state !== 'error' && (
+          <Collapse icon={<Clock size={20} />} tone="indigo" title="When should I leave?" summary="The safest time to set off, from the forecast" open>
+            <TripPlanner slug={slug} online={online} />
+          </Collapse>
+        )}
+        {load.state === 'ready' && (() => {
+          const ww = load.status.weather_warnings;
+          const n = ww?.items.length ?? 0;
+          return (
+            <Collapse icon={<TriangleAlert size={20} />} tone={n ? 'amber' : 'grey'} title="Official weather warnings"
+              summary={ww === undefined ? 'Not available yet' : n ? `${n} in force · IMD and state agencies` : 'None in force in the latest alerts'} open={n > 0}>
+              <WeatherWarnings data={ww} district={load.status.district} />
+            </Collapse>
+          );
+        })()}
+        {load.state === 'ready' && (() => {
+          const nb = load.status.nearby;
+          const near = nb?.places.length ? Math.min(...nb.places.map((p) => p.distance_km)) : null;
+          return (
+            <Collapse icon={<Hospital size={20} />} tone="red" title={<Bi en="Nearest help" hi="सबसे पास मदद" inline />}
+              summary={!nb ? 'Not looked up yet' : nb.places.length ? `Hospitals, police and fuel · nearest ${near! < 1 ? 'under 1 km' : `${near!.toFixed(0)} km`} away · saved offline` : 'Nothing found within reach · call 112'}>
+              <NearbyHelp data={nb} district={load.status.district} />
+            </Collapse>
+          );
+        })()}
         {load.state === 'ready' && load.status.ref_point && (
-          <SnowFromSpace lat={load.status.ref_point.lat} lon={load.status.ref_point.lon} place={load.status.ref_point.name} online={online} />
+          <Collapse icon={<Satellite size={20} />} tone="blue" title="Snow from space" summary="NASA satellite picture of the last few days">
+            <SnowFromSpace lat={load.status.ref_point.lat} lon={load.status.ref_point.lon} place={load.status.ref_point.name} online={online} />
+          </Collapse>
+        )}
+        {load.state === 'ready' && (
+          <Collapse icon={<RadioTower size={20} />} tone="grey" title="Where you may lose signal" summary="Mobile coverage on the roads here">
+            <SignalWarning slug={slug} />
+          </Collapse>
         )}
         {load.state === 'ready' && isOn('crowdReports') && (
-          <FeatureBoundary name="Traveller reports">
-            <CrowdReports slug={slug} online={online} />
-          </FeatureBoundary>
+          <Collapse icon={<Users size={20} />} tone="green" title="What other travellers say" summary="Unverified reports from the last 24 hours">
+            <FeatureBoundary name="Traveller reports">
+              <CrowdReports slug={slug} online={online} />
+            </FeatureBoundary>
+          </Collapse>
+        )}
+        {load.state === 'ready' && isOn('routeAlerts') && (
+          <Collapse icon={<BellRing size={20} />} tone="indigo" title="Email me if this changes" summary="An email when the verdict for this road changes">
+            <FeatureBoundary name="Email alerts">
+              <RouteAlerts slug={slug} districtName={load.status.district} online={online} />
+            </FeatureBoundary>
+          </Collapse>
         )}
         </div>
-
-        {slug && load.state !== 'error' && (
-          <div className="col-side">
-            <TripPlanner slug={slug} online={online} />
-            {load.state === 'ready' && <SignalWarning slug={slug} />}
-            {load.state === 'ready' && isOn('routeAlerts') && (
-              <FeatureBoundary name="Email alerts">
-                <RouteAlerts slug={slug} districtName={load.status.district} online={online} />
-              </FeatureBoundary>
-            )}
-          </div>
-        )}
       </main>
       )}
       </>

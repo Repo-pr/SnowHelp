@@ -25,6 +25,13 @@ const VERDICT_TEXT: Record<Verdict, { label: string; icon: string; advice: strin
   },
 };
 
+function roadSummary(roads: Road[]): string {
+  if (!roads.length) return 'No report';
+  const c = roads.filter((r) => r.status === 'closed').length;
+  const w = roads.filter((r) => r.status === 'caution').length;
+  return [`${roads.length} road${roads.length > 1 ? 's' : ''}`, c && `${c} closed`, w && `${w} caution`].filter(Boolean).join(' · ');
+}
+
 const ROAD_LABEL: Record<Road['status'], string> = { open: 'Open', caution: 'Caution', closed: 'Closed' };
 
 const AVALANCHE_ADVICE: Record<number, string> = {
@@ -71,6 +78,29 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
         <div className="verdict-headline">{s.headline}</div>
       </div>
 
+      <div className="glance" role="list" aria-label="At a glance">
+        <div className="glance-tile" role="listitem">
+          <span className="glance-label">Avalanche</span>
+          <span className="glance-value">{s.avalanche ? `Level ${s.avalanche.danger_level}` : '—'}</span>
+          <span className="glance-note">{s.avalanche ? s.avalanche.level : 'no bulletin'}</span>
+        </div>
+        <div className="glance-tile" role="listitem">
+          <span className="glance-label">Snow, 24 h</span>
+          <span className="glance-value">{s.forecast ? `${s.forecast.snowfall_cm_24h ?? 0} cm` : '—'}</span>
+          <span className="glance-note">forecast</span>
+        </div>
+        <div className="glance-tile" role="listitem">
+          <span className="glance-label">Lowest</span>
+          <span className="glance-value">{s.forecast?.temp_min_c != null ? `${Math.round(s.forecast.temp_min_c)}°C` : '—'}</span>
+          <span className="glance-note">next 24 h</span>
+        </div>
+        <div className="glance-tile" role="listitem">
+          <span className="glance-label">Wind</span>
+          <span className="glance-value">{s.forecast?.wind_max_kmh != null ? `${Math.round(s.forecast.wind_max_kmh)}` : '—'}</span>
+          <span className="glance-note">km/h max</span>
+        </div>
+      </div>
+
       <p className="advice">{v.advice}</p>
 
       {demo && (
@@ -80,8 +110,8 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
       )}
 
       {/* Roads */}
-      <div className="section">
-        <h2>{demo ? 'Roads (demo scenario, not official)' : 'Roads'}</h2>
+      <details className="section vsec">
+        <summary className="vsec-row"><h2>{demo ? 'Roads (demo scenario, not official)' : 'Roads'}</h2><span className="vsec-sub">{roadSummary(s.roads)}</span></summary>
         {s.roads.length === 0 ? (
           <p className="muted">No road report available.</p>
         ) : (
@@ -97,11 +127,11 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
             ))}
           </ul>
         )}
-      </div>
+      </details>
 
       {/* Avalanche */}
-      <div className="section">
-        <h2>Avalanche danger</h2>
+      <details className="section vsec">
+        <summary className="vsec-row"><h2>Avalanche danger</h2><span className="vsec-sub">{s.avalanche ? `Level ${s.avalanche.danger_level} · ${s.avalanche.level}${s.avalanche.above_m ? ` above ${s.avalanche.above_m} m` : ''}` : 'No current bulletin'}</span></summary>
         {s.avalanche ? (
           <>
             <p>
@@ -121,11 +151,11 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
         ) : (
           <p className="muted">No current avalanche bulletin.</p>
         )}
-      </div>
+      </details>
 
       {/* Weather */}
-      <div className="section">
-        <h2>Next 24 hours</h2>
+      <details className="section vsec">
+        <summary className="vsec-row"><h2>Next 24 hours</h2><span className="vsec-sub">{s.storm_warning ? `Storm check: ${s.storm_warning.level === 'none' ? 'no sharp pressure drop' : s.storm_warning.level}` : s.forecast ? 'Forecast and storm check' : 'Forecast unavailable'}</span></summary>
         {s.forecast ? (
           <>
             <div className="stats">
@@ -152,7 +182,7 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
           <p className="muted">Weather forecast unavailable.</p>
         )}
         {s.storm_warning && <StormLine w={s.storm_warning} />}
-      </div>
+      </details>
 
       {/* Coverage */}
       <div className={`coverage ${s.coverage.complete ? 'complete' : ''}`}>

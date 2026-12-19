@@ -37,7 +37,9 @@ export function NearbyHelp({ data, district }: { data: Nearby | null | undefined
           <p className="small">Amazon Location found no hospital, police station or fuel within {data.radius_km} km of {data.from}. Call 112.</p>
         ) : (
           (Object.keys(KIND) as HelpKind[]).map((k) => {
-            const list = data.places.filter((p) => p.kind === k).slice(0, 3);
+            const seen = new Set<string>();
+            // one row per place name (a hospital and its emergency room are often listed twice)
+            const list = data.places.filter((p) => p.kind === k && !seen.has(p.name.replace(/[-\s]*ER$/i, '').toLowerCase()) && seen.add(p.name.replace(/[-\s]*ER$/i, '').toLowerCase())).slice(0, 3);
             return (
               <div className="help-group" key={k}>
                 <h3><span aria-hidden="true">{KIND[k].icon} </span><Bi en={KIND[k].en} hi={KIND[k].hi} inline /></h3>
@@ -48,12 +50,14 @@ export function NearbyHelp({ data, district }: { data: Nearby | null | undefined
                     {list.map((p) => {
                       const km = from ? kmBetween(from, p) : p.distance_km;
                       return (
-                        <li key={`${p.name}-${p.lat}`}>
-                          <div className="help-name"><strong>{p.name}</strong> <span className="muted small">{km.toFixed(km < 10 ? 1 : 0)} km {from ? 'from you' : `from ${data.from}`}</span></div>
-                          {p.address && <div className="small muted">{p.address}</div>}
-                          <div className="row-links">
-                            {p.phone && <a className="btn btn-small" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}><Phone size={16} aria-hidden="true" /> Call</a>}
-                            <a className="btn btn-small btn-ghost" href={mapsLink(p.lat, p.lon)} target="_blank" rel="noreferrer"><MapPin size={16} aria-hidden="true" /> Map</a>
+                        <li key={`${p.name}-${p.lat}`} className="help-row">
+                          <div className="help-main">
+                            <strong className="help-name">{p.name}</strong>
+                            <span className="muted small">{km.toFixed(km < 10 ? 1 : 0)} km {from ? 'from you' : `from ${data.from}`}</span>
+                          </div>
+                          <div className="help-actions">
+                            {p.phone && <a className="icon-btn icon-btn-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={`Call ${p.name}`}><Phone size={18} aria-hidden="true" /></a>}
+                            <a className="icon-btn" href={mapsLink(p.lat, p.lon)} target="_blank" rel="noreferrer" aria-label={`${p.name} on the map`}><MapPin size={18} aria-hidden="true" /></a>
                           </div>
                         </li>
                       );

@@ -811,3 +811,57 @@ main > * { animation: rise 0.32s var(--ease) both; }
 .tour-icon { width: 72px; height: 72px; margin: 4px auto 6px; display: grid; place-items: center; border-radius: 18px; background: var(--accent); color: #fff; font-size: 2.2rem; }
 
 .footer { color: var(--muted); }
+
+/* ---------- Plan screen as a list (20 Dec) ---------- */
+.collapse { background: var(--card); border-radius: var(--r-lg); margin-top: 12px; overflow: hidden; }
+.collapse-row {
+  list-style: none; display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 64px; cursor: pointer;
+  transition: background 0.15s;
+}
+.collapse-row::-webkit-details-marker { display: none; }
+.collapse-row:active { background: #f2f2f7; }
+.collapse-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.collapse-title { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.015em; }
+.collapse-sub { color: var(--muted); font-size: 0.9rem; }
+.collapse-chev { flex: none; color: #aeaeb2; transition: transform 0.25s var(--ease); }
+.collapse[open] > .collapse-row .collapse-chev { transform: rotate(180deg); }
+.collapse[open] > .collapse-row { border-bottom: 0.5px solid var(--sep); }
+.collapse-body > .card { margin: 0; border-radius: 0; animation: none; }
+.collapse-body > .card > .section:first-child > h2:first-child { display: none; } /* the row above already shows the title */
+.collapse[open] .collapse-body { animation: rise 0.25s var(--ease) both; }
+
+.tile { flex: none; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: #fff; }
+.tile-blue { background: #0a5bd6; }
+.tile-indigo { background: #4b3fd1; }
+.tile-green { background: #007a2d; }
+.tile-amber { background: #b25000; }
+.tile-red { background: #d70015; }
+.tile-grey { background: #6c6c70; }
+
+/* At a glance */
+.glance { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 14px 14px 4px; }
+@media (min-width: 520px) { .glance { grid-template-columns: repeat(4, 1fr); } }
+.glance-tile { background: #f2f2f7; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.glance-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
+.glance-value { white-space: nowrap; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.glance-note { font-size: 0.8rem; color: var(--muted); }
+
+/* Detail rows inside the verdict card */
+.vsec > .vsec-row { list-style: none; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; cursor: pointer; }
+.vsec > .vsec-row::-webkit-details-marker { display: none; }
+.vsec > .vsec-row h2 { margin: 0; grid-column: 1; text-transform: none; letter-spacing: -0.015em; font-size: 1.05rem; color: var(--text); }
+.vsec > .vsec-row::after { grid-column: 2; grid-row: 1 / span 2; content: '›'; color: #aeaeb2; font-size: 1.4rem; line-height: 1; transition: transform 0.25s var(--ease); }
+.vsec[open] > .vsec-row::after { transform: rotate(90deg); }
+.vsec-sub { grid-column: 1; color: var(--muted); font-size: 0.9rem; }
+.vsec[open] > .vsec-row { margin-bottom: 10px; }
+
+/* Compact nearest help rows */
+.help-list { list-style: none; padding: 0; margin: 0; }
+.help-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--sep); }
+.help-row:last-child { border-bottom: 0; }
+.help-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.help-name { font-weight: 600; overflow-wrap: anywhere; }
+.help-actions { display: flex; gap: 8px; }
+.icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); transition: transform 0.15s var(--ease); }
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn-call { background: #e3f5e8; color: #00561f; }
