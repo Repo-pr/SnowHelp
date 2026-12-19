@@ -29,7 +29,7 @@ import { SnowFromSpace } from './components/SnowFromSpace';
 import { NearbyHelp } from './components/NearbyHelp';
 import { SpeakButton } from './components/SpeakButton';
 import { speakUrl } from './lib/voice';
-import { Car, House, LifeBuoy, Map, Snowflake } from 'lucide-react';
+import { Car, House, LifeBuoy, Map } from 'lucide-react';
 
 type View = 'home' | 'plan' | 'travel' | 'stranded';
 type Sub = 'sos' | 'survive' | 'numbers' | 'nearby' | 'ble';
@@ -160,7 +160,7 @@ export default function App() {
       <EmergencyBar />
 
       <header className={view !== 'home' && !relay && !track && !awsPage ? 'header header-compact' : 'header'}>
-        <h1><Snowflake size={26} strokeWidth={2.4} aria-hidden="true" />SnowHelp</h1>
+        <h1>SnowHelp</h1>
         <p>{relay ? 'SOS message relay' : track ? 'Live location shared with you' : awsPage ? 'How this runs on AWS' : 'Is my hill road safe today?'}</p>
       </header>
 
