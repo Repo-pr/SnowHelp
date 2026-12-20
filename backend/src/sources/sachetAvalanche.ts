@@ -176,7 +176,7 @@ export function readingsFromAlerts(alerts: CapAvalancheAlert[], districts: Distr
 }
 
 /** Network: fetch the feed and every avalanche CAP alert in it (at most `max`). */
-export async function fetchSachetAlerts(max = 40): Promise<CapAvalancheAlert[]> {
+export async function fetchSachetAlerts(max = 150): Promise<CapAvalancheAlert[]> {
   const feed = await fetch(SACHET_FEED, { headers: UA, signal: AbortSignal.timeout(20_000) });
   if (!feed.ok) throw new Error(`SACHET feed HTTP ${feed.status}`);
   const links = parseFeedLinks(await feed.text()).slice(0, max);

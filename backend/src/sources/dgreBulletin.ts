@@ -78,14 +78,17 @@ export async function pdfToText(bytes: Uint8Array): Promise<string> {
 export class DgreBulletinSource implements AvalancheSource {
   readonly name = SOURCE;
 
-  async fetchBulletin(date: string): Promise<AvalancheBulletin | null> {
-    for (const url of candidateUrls(date)) {
+  async fetchBulletin(date: string, urls: string[] = candidateUrls(date)): Promise<AvalancheBulletin | null> {
+    for (const url of urls) {
       try {
         const res = await fetch(url, {
           headers: { 'user-agent': 'SnowHelp/0.1 (winter road-safety hackathon project)' },
           signal: AbortSignal.timeout(20_000),
         });
-        if (!res.ok || !(res.headers.get('content-type') ?? '').includes('pdf')) continue;
+        if (!res.ok || !(res.headers.get('content-type') ?? '').includes('pdf')) {
+          if (process.env.DGRE_VERBOSE) console.warn(`DGRE: ${url} -> HTTP ${res.status} ${res.headers.get('content-type') ?? ''}`);
+          continue;
+        }
         const text = await pdfToText(new Uint8Array(await res.arrayBuffer()));
         const bulletin = parseDgreText(text, url);
         if (!bulletin) console.warn(`DGRE: fetched ${url} but could not parse it reliably`);
