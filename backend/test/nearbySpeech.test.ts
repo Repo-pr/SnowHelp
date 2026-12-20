@@ -40,10 +40,14 @@ describe('read aloud texts (Amazon Polly)', () => {
   });
   it('speaks the verdict, and says when roads are demo data', () => {
     expect(verdictText('Lahaul-Spiti', 'closed', 'Rohtang Pass closed', true, 'en')).toBe(
-      'Lahaul-Spiti. Closed. Rohtang Pass closed. Road status is demo data. In an emergency, call 112.',
+      'Lahaul-Spiti. Danger. Rohtang Pass closed. Road status is demo data. In an emergency, call 112.',
     );
     const hi = verdictText('Lahaul-Spiti', 'closed', 'x', true, 'hi');
-    expect(hi).toContain('रास्ता बंद है');
+    expect(hi).toContain('खतरा');
     expect(hi).toContain('डेमो');
+  });
+  it('words caution by the avalanche level, like the app', () => {
+    expect(verdictText('Ganderbal', 'caution', 'x', false, 'en', 3)).toContain('Ganderbal. High risk.');
+    expect(verdictText('Shimla', 'caution', 'x', false, 'en', 1)).toContain('Shimla. Low risk.');
   });
 });

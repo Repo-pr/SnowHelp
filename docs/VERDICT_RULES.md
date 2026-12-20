@@ -80,4 +80,4 @@ The thresholds are SnowHelp's own judgement, and each reason is shown with its n
 
 ## Box colour (20 Dec)
 
-The verdict word stays as above; the box colour follows the official DGRE level so danger is felt at a glance: Caution at level 1 (or snow forecast only) is pale yellow, level 2 yellow, level 3 orange; Closed is red; Check locally is dark blue. A small line under the word names the alert, e.g. "Orange avalanche alert (level 3)".
+The API verdict stays as above. The app shows a plain word matched to the colour: Low risk (caution, level 1 or snow only, pale yellow), Be careful (caution, level 2, yellow), High risk (caution, level 3, orange), Danger (closed, red), Check locally (unknown, dark blue), Go (open). The box colour follows the official DGRE level so danger is felt at a glance: Caution at level 1 (or snow forecast only) is pale yellow, level 2 yellow, level 3 orange; Closed is red; Check locally is dark blue. A small line under the word names the alert, e.g. "Orange avalanche alert (level 3)".

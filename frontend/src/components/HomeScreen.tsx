@@ -1,4 +1,4 @@
-import { toneNote, verdictTone } from '../lib/tone';
+import { TONE_SHORT, toneNote, verdictTone } from '../lib/tone';
 import { useEffect, useState } from 'react';
 import { Faq } from './Faq';
 import {
@@ -40,7 +40,6 @@ const TOOLS: { title: string; items: Tool[] }[] = [
   ] },
 ];
 
-const VERDICT_LABEL: Record<Verdict, string> = { open: 'Go', caution: 'Caution', closed: 'Closed', unknown: 'Check locally' };
 
 function ago(iso: string) {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60_000);
@@ -164,7 +163,7 @@ export function HomeScreen({
         {s && st && (
           <>
             <div className={`dest-verdict v-${s.verdict} tone-${verdictTone(s.verdict, s.avalanche?.danger_level)}`}>
-              <span className="dest-word">{VERDICT_LABEL[s.verdict]}{toneNote(s.verdict, s.avalanche?.danger_level) ? <span className="dest-alert"> · {toneNote(s.verdict, s.avalanche?.danger_level)}</span> : null}</span>
+              <span className="dest-word">{TONE_SHORT[verdictTone(s.verdict, s.avalanche?.danger_level)]}{toneNote(s.verdict, s.avalanche?.danger_level) ? <span className="dest-alert"> · {toneNote(s.verdict, s.avalanche?.danger_level)}</span> : null}</span>
               <span className="dest-head">{s.headline}</span>
             </div>
             <ConditionsRow status={s} />
@@ -304,7 +303,7 @@ export function HomeScreen({
                       {d.warnings ? ` · ${d.warnings} warning${d.warnings > 1 ? 's' : ''}` : ''}
                     </span>
                   </span>
-                  <span className={`chip chip-${d.verdict} tone-${verdictTone(d.verdict, d.avalanche_level)}`}>{VERDICT_LABEL[d.verdict]}</span>
+                  <span className={`chip chip-${d.verdict} tone-${verdictTone(d.verdict, d.avalanche_level)}`}>{TONE_SHORT[verdictTone(d.verdict, d.avalanche_level)]}</span>
                 </button>
               </li>
             ))}

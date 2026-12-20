@@ -30,4 +30,4 @@ export function conditionsOf(s: Pick<Status, 'avalanche' | 'forecast' | 'storm_w
   return { level: 'calm', reasons: ['no official warning, light weather'] };
 }
 
-export const CONDITIONS_LABEL: Record<ConditionsLevel, string> = { calm: 'Calm', care: 'Take care', risky: 'Risky' };
+export const CONDITIONS_LABEL: Record<ConditionsLevel, string> = { calm: 'Calm', care: 'Some risk', risky: 'Risky' };

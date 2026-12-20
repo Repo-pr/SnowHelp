@@ -11,8 +11,8 @@ export const FAQ: { group: string; items: Item[] }[] = [
     group: 'Reading SnowHelp',
     items: [
       {
-        q: 'Why do districts say Caution or Check locally, and never Open?',
-        a: 'India has no live, machine-readable feed of road closures for these districts, so SnowHelp cannot know whether a road is open. So the verdict comes from the official DGRE avalanche level: Caution while a level is in force, Closed at Red or Black. Where there is no avalanche bulletin (Sikkim at times), it says Check locally. Either way it tells you to ask the local police about the roads. SnowHelp never shows Open without an official road report.',
+        q: 'What do Low risk, Be careful, High risk and Danger mean, and why never Go?',
+        a: 'India has no live, machine-readable feed of road closures for these districts, so SnowHelp cannot know whether a road is open. So the verdict follows the official DGRE avalanche level: Low risk at level 1, Be careful at Yellow (2), High risk at Orange (3) and Danger at Red or Black, or when live traffic data reports the main road closed. Where there is no avalanche bulletin (Sikkim at times), it says Check locally. Either way it tells you to ask the local police about the roads. SnowHelp never shows Go without an official road report.',
       },
       {
         q: 'What does “Conditions” mean under the verdict?',

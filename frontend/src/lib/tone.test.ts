@@ -15,5 +15,7 @@ describe('verdictTone', () => {
   it('names the alert', () => {
     expect(toneNote('caution', 3)).toBe('Orange avalanche alert (level 3)');
     expect(toneNote('unknown', 3)).toBeNull();
+    expect(toneNote('closed', 2)).toBe('Road closure reported');
+    expect(toneNote('closed', 4)).toBe('Red avalanche alert (level 4)');
   });
 });

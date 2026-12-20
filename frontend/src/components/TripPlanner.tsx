@@ -7,8 +7,8 @@ import type { Confidence, Departure, Slot, Verdict } from '../types';
 const VERDICT_LABEL: Record<Verdict, string> = {
   open: 'LIKELY OPEN',
   caution: 'RISKY',
-  closed: 'LIKELY CLOSED',
-  unknown: 'CAN’T TELL',
+  closed: 'DO NOT GO',
+  unknown: 'CHECK LOCALLY',
 };
 const CONF_LABEL: Record<Confidence, string> = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
 const DURATIONS = [60, 90, 120, 180, 240, 300, 360, 480, 600, 720];

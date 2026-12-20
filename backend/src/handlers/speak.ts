@@ -31,7 +31,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const d = isValidSlug(slug) ? findDistrict(slug) : undefined;
     if (!d) return json(404, { error: 'Unknown district' });
     const s = buildStatus(d, todayIst(), await loadDistrict(slug));
-    text = verdictText(s.district, s.verdict, s.headline, s.demo_data, lang);
+    text = verdictText(s.district, s.verdict, s.headline, s.demo_data, lang, s.avalanche?.danger_level ?? null);
     maxAge = 300;
   } else {
     return json(400, { error: 'what must be guide or verdict' });

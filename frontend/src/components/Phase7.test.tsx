@@ -37,7 +37,7 @@ describe('Home tool map and FAQ', () => {
     const html = renderToString(<HomeScreen {...props} tripActive={false} sosActive={false} />);
     for (const t of ['Before you go', 'On the road', 'If you’re stuck', 'Trip timer for your contacts', 'Send SOS, even with no signal']) expect(html).toContain(t);
     expect(html.indexOf('Questions and answers')).toBeGreaterThan(html.indexOf('Before you go'));
-    expect(html).toContain('Why do districts say Caution or Check locally, and never Open?');
+    expect(html).toContain('What do Low risk, Be careful, High risk and Danger mean, and why never Go?');
   });
 });
 

@@ -9,11 +9,14 @@ import type { Verdict } from '../sources/types';
 
 export type SpeechLang = 'en' | 'hi';
 
-const VERDICT_EN: Record<Verdict, string> = { open: 'Open', caution: 'Caution', closed: 'Closed', unknown: 'Unknown' };
+const VERDICT_EN: Record<Verdict, string> = { open: 'Go', caution: 'Be careful', closed: 'Danger', unknown: 'Check locally' };
+/** Same words the app shows: caution is worded by the official avalanche level */
+const CAUTION_EN: Record<number, string> = { 1: 'Low risk', 2: 'Be careful', 3: 'High risk' };
+const CAUTION_HI: Record<number, string> = { 1: 'कम जोखिम। सावधानी से चलें।', 2: 'सावधान रहें। रास्ते पर जोखिम है।', 3: 'ज़्यादा जोखिम। ज़रूरी न हो तो यात्रा न करें।' };
 const VERDICT_HI: Record<Verdict, string> = {
   open: 'रास्ता खुला है।',
   caution: 'सावधानी। रास्ते पर जोखिम है।',
-  closed: 'रास्ता बंद है। यात्रा न करें।',
+  closed: 'खतरा। यात्रा न करें।',
   unknown: 'पक्की जानकारी नहीं है।',
 };
 
@@ -34,11 +37,12 @@ export function guideText(id: string, lang: SpeechLang): string | null {
 }
 
 /** Spoken verdict for a district. The Hindi version is a fixed sentence per verdict (the headline is English only). */
-export function verdictText(district: string, verdict: Verdict, headline: string, demo: boolean, lang: SpeechLang): string {
+export function verdictText(district: string, verdict: Verdict, headline: string, demo: boolean, lang: SpeechLang, level: number | null = null): string {
+  const cau = verdict === 'caution' ? (level ?? 1) : null;
   if (lang === 'hi') {
-    return clean(`${district}. ${VERDICT_HI[verdict]} ${demo ? 'सड़क की जानकारी डेमो डेटा है।' : ''} आपातकाल में 112 पर कॉल करें।`);
+    return clean(`${district}. ${cau ? CAUTION_HI[cau] ?? VERDICT_HI.caution : VERDICT_HI[verdict]} ${demo ? 'सड़क की जानकारी डेमो डेटा है।' : ''} आपातकाल में 112 पर कॉल करें।`);
   }
-  return clean(`${district}. ${VERDICT_EN[verdict]}. ${headline}. ${demo ? 'Road status is demo data. ' : ''}In an emergency, call 112.`);
+  return clean(`${district}. ${cau ? CAUTION_EN[cau] ?? VERDICT_EN.caution : VERDICT_EN[verdict]}. ${headline}. ${demo ? 'Road status is demo data. ' : ''}In an emergency, call 112.`);
 }
 
 /** Collapse whitespace and doubled stops; Polly allows 3000 characters, we stay well under */

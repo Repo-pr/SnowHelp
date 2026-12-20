@@ -1,4 +1,4 @@
-import { toneNote, verdictTone } from '../lib/tone';
+import { TONE_ADVICE, TONE_WORD, toneNote, verdictTone } from '../lib/tone';
 import type { Road, Status, Verdict } from '../types';
 import { ConditionsRow } from './ConditionsRow';
 
@@ -31,10 +31,10 @@ function roadSummary(roads: Road[]): string {
   if (!roads.length) return 'No report';
   const c = roads.filter((r) => r.status === 'closed').length;
   const w = roads.filter((r) => r.status === 'caution').length;
-  return [`${roads.length} road${roads.length > 1 ? 's' : ''}`, c && `${c} closed`, w && `${w} caution`].filter(Boolean).join(' · ');
+  return [`${roads.length} road${roads.length > 1 ? 's' : ''}`, c && `${c} closed`, w && `${w} take care`].filter(Boolean).join(' · ');
 }
 
-const ROAD_LABEL: Record<Road['status'], string> = { open: 'Open', caution: 'Caution', closed: 'Closed' };
+const ROAD_LABEL: Record<Road['status'], string> = { open: 'Open', caution: 'Take care', closed: 'Closed' };
 
 const AVALANCHE_ADVICE: Record<number, string> = {
   1: 'Generally safe. Take care on snow-loaded slopes.',
@@ -63,16 +63,17 @@ interface Props {
 
 export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
   const v = VERDICT_TEXT[s.verdict];
+  const tone = verdictTone(s.verdict, s.avalanche?.danger_level);
   const demo = s.demo_data || s.roads.some((r) => r.demo_data);
 
   return (
     <section className="card verdict-card" aria-live="polite">
-      <div className={`verdict verdict-${s.verdict} tone-${verdictTone(s.verdict, s.avalanche?.danger_level)}`}>
+      <div className={`verdict verdict-${s.verdict} tone-${tone}`}>
         <div className="verdict-top">
           <span className="verdict-icon" aria-hidden="true">
-            {v.icon}
+            {tone === 'orange' ? '!' : v.icon}
           </span>
-          <span className="verdict-label">{v.label}</span>
+          <span className="verdict-label">{TONE_WORD[tone]}</span>
         </div>
         {toneNote(s.verdict, s.avalanche?.danger_level) && <div className="verdict-alert">{toneNote(s.verdict, s.avalanche?.danger_level)}</div>}
         <div className="verdict-place">
@@ -105,7 +106,7 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
         </div>
       </div>
 
-      <p className="advice">{v.advice}</p>
+      <p className="advice">{TONE_ADVICE[tone]}</p>
 
       {s.live_roads && s.live_roads.routes.length > 0 && (
         <section className="live-roads" aria-labelledby="h-live-roads">
