@@ -1033,3 +1033,15 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .live-roads h2 { font-size: .95rem; margin: 0 0 6px; }
 .live-roads .roads { margin: 0 0 6px; }
 .chip.chip-live-ok { background: #e2e8f0; color: #1e293b; }
+.demo-toggle > summary { cursor: pointer; color: var(--accent, #1d4ed8); font-weight: 600; font-size: .9rem; min-height: 44px; display: flex; align-items: center; }
+.demo-toggle[open] > summary { margin-bottom: 6px; }
+/* Low risk is green (20 Dec); header note; national helpline label */
+:root { --mild: #2f855a; }
+.verdict.tone-mild, .dest-verdict.tone-mild, .chip.tone-mild { background: var(--mild); color: #fff; }
+.header .header-note { flex-basis: 100%; font-size: .8rem; opacity: .9; margin: 4px 0 0; line-height: 1.35; }
+.help-national { display: block; color: var(--muted, #475569); }
+.aws-note { font-weight: 600; margin: 10px 0 0; }
+.retry-gps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.retry-gps .btn { align-self: flex-start; width: auto; }
+.verdict-alert, .dest-alert { white-space: nowrap; }
+@media (max-width: 380px) { .verdict-alert { white-space: normal; } }

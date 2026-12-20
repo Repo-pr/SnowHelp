@@ -17,6 +17,23 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { timeZo
  * the district's status so it still shows with no signal. Distances are from your last GPS fix
  * when SnowHelp has one, otherwise from the district's reference point.
  */
+const BRANDS: [RegExp, string][] = [
+  [/indian ?oil|iocl/i, 'Indian Oil'], [/bharat petroleum|bpcl/i, 'Bharat Petroleum'], [/hindustan petroleum|hpcl|\bhp\b/i, 'HP'],
+  [/reliance|jio-bp|jio bp/i, 'Jio-bp'], [/nayara|essar/i, 'Nayara'], [/shell/i, 'Shell'],
+];
+
+/**
+ * A company's national number listed for a single station (a toll-free 1800 number, or the same
+ * number on several places), labelled e.g. "Indian Oil helpline (national)" rather than as the station's.
+ */
+export function nationalHelpline(name: string, phone: string, all: { phone: string | null }[]): string | null {
+  const digits = phone.replace(/[^\d]/g, '').replace(/^91(?=1800|1860|1906)/, '');
+  const shared = all.filter((x) => x.phone && x.phone.replace(/[^\d]/g, '') === phone.replace(/[^\d]/g, '')).length > 1;
+  if (!/^(1800|1860|1906)/.test(digits) && !shared) return null;
+  const brand = BRANDS.find(([re]) => re.test(name))?.[1];
+  return brand ? `${brand} helpline (national)` : 'Company helpline (national)';
+}
+
 export function NearbyHelp({ data, district }: { data: Nearby | null | undefined; district: string | null }) {
   if (data === undefined) return null; // older backend
   // Measure from your own last GPS fix only if it is recent and you are actually in this area;
@@ -50,14 +67,16 @@ export function NearbyHelp({ data, district }: { data: Nearby | null | undefined
                   <ul className="help-list">
                     {list.map((p) => {
                       const km = from ? kmBetween(from, p) : p.distance_km;
+                      const national = p.phone ? nationalHelpline(p.name, p.phone, data.places) : null;
                       return (
                         <li key={`${p.name}-${p.lat}`} className="help-row">
                           <div className="help-main">
                             <strong className="help-name">{p.name}</strong>
                             <span className="muted small">{km.toFixed(km < 10 ? 1 : 0)} km {from ? 'from you' : `from ${data.from}`}{!p.phone ? ' · no phone number listed' : ''}</span>
+                            {national && <span className="small help-national">{national}: rings the company, not this station</span>}
                           </div>
                           <div className="help-actions">
-                            {p.phone && <a className="icon-btn icon-btn-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={`Call ${p.name}`}><Phone size={18} aria-hidden="true" /></a>}
+                            {p.phone && <a className="icon-btn icon-btn-call" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={national ? `Call ${national}` : `Call ${p.name}`}><Phone size={18} aria-hidden="true" /></a>}
                             <a className="icon-btn" href={mapsLink(p.lat, p.lon)} target="_blank" rel="noreferrer" aria-label={`${p.name} on the map`}><MapPin size={18} aria-hidden="true" /></a>
                           </div>
                         </li>

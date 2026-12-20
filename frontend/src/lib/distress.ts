@@ -325,7 +325,7 @@ export async function addSosContacts(id: string, key: string, emails: string[]):
 }
 
 /** Cancel a mistaken SOS: SnowHelp marks it cancelled and emails the contacts that it was cancelled. */
-export async function cancelSos(id: string, key: string): Promise<{ ok: boolean; status: number; body: { error?: string; cancelled_at?: string | null } }> {
+export async function cancelSos(id: string, key: string): Promise<{ ok: boolean; status: number; body: { error?: string; cancelled_at?: string | null; told?: string; contacts?: number; emailed?: number } }> {
   const r = await fetch(`${API_URL}/api/distress/${encodeURIComponent(id)}/cancel`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-sos-key': key }, body: '{}', signal: AbortSignal.timeout(15_000),
   });

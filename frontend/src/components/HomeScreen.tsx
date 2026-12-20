@@ -309,7 +309,7 @@ export function HomeScreen({
             ))}
           </ul>
           {o.demo_roads && (
-            <p className="hcard-foot">No district has an official road report yet, so verdicts come from the official avalanche level (Caution, or Closed at Red or Black) and say to check roads locally. Without an avalanche bulletin, a district shows Check locally.</p>
+            <p className="hcard-foot">No district has an official road report, so verdicts follow the official avalanche level: Low risk (level 1), Be careful (Yellow), High risk (Orange), Danger (Red or Black, or a closure in live traffic data). With no avalanche bulletin, a district shows Check locally.</p>
           )}
         </section>
       )}

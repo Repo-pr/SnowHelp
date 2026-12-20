@@ -200,6 +200,7 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
                 title={`${clock(x.start)}: ${VERDICT_LABEL[x.verdict]}`}
                 onClick={() => pick(i)}
                 tabIndex={-1}
+                aria-hidden="true"
               />
             ))}
           </div>

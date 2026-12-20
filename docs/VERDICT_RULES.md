@@ -81,3 +81,9 @@ The thresholds are SnowHelp's own judgement, and each reason is shown with its n
 ## Box colour (20 Dec)
 
 The API verdict stays as above. The app shows a plain word matched to the colour: Low risk (caution, level 1 or snow only, pale yellow), Be careful (caution, level 2, yellow), High risk (caution, level 3, orange), Danger (closed, red), Check locally (unknown, dark blue), Go (open). The box colour follows the official DGRE level so danger is felt at a glance: Caution at level 1 (or snow forecast only) is pale yellow, level 2 yellow, level 3 orange; Closed is red; Check locally is dark blue. A small line under the word names the alert, e.g. "Orange avalanche alert (level 3)".
+
+## Carry-over and the departure planner (20 Dec)
+
+- **Bulletin carry-over:** when no DGRE reading is valid at the time asked about, the latest one is used for up to 72 hours after its valid_until, labelled "assuming the level issued <date> holds" (in the headline and the planner reasons). After 72 hours with no new bulletin, the district has no avalanche reading.
+- **Best time to leave:** only slots that leave after sunrise and arrive before sunset, and whose verdict is open or caution, are candidates; open beats caution, then the earliest wins (a stretch of up to 3 hours with the same score is shown). A check-locally or closed slot is never offered. When no slot qualifies: "No clearly safe time in the next 24 hours: check locally".
+- Every timeline slot carries its own reasons (darkness and black ice included) and a `dark` flag.

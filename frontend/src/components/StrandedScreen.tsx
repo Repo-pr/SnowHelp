@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -9,6 +10,7 @@ import { SosBeacon, type BeaconReport } from './SosBeacon';
 import { SatelliteGuide } from './SatelliteGuide';
 import { Bi } from './Bi';
 import { MessageSquare, Phone } from 'lucide-react';
+import { encodeSpot } from '../lib/spotWords';
 
 /** Hindi for the injury and fuel choices (shown under the English). */
 const INJURY_HI: Record<string, string> = {
@@ -163,7 +165,7 @@ export function StrandedScreen({ online }: { online: boolean }) {
       </>
     );
   }
-  return <Cascade current={current} settings={settings} online={online} onRetry={() => attempt(current)} onClear={(told) => { setCurrent(null); setNotice(told ? 'SOS cancelled. SnowHelp emailed your contacts that it was a mistake.' : 'SOS cancelled on this phone. Nobody was emailed, or they will be told when you next have signal.'); window.scrollTo(0, 0); }} onUpdate={(c) => setCurrent(c)} onSettings={(x) => { saveSettings(x); setSettings(x); }} />;
+  return <Cascade current={current} settings={settings} online={online} onRetry={() => attempt(current)} onClear={(msg) => { setCurrent(null); setNotice(msg); window.scrollTo(0, 0); }} onUpdate={(c) => setCurrent(c)} onSettings={(x) => { saveSettings(x); setSettings(x); }} />;
 }
 
 // ---------------- Before pressing ----------------
@@ -342,7 +344,7 @@ export function ContactCheck({ emails }: { emails: string[] }) {
 
 // ---------------- After pressing: the cascade ----------------
 
-function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSettings }: { current: CurrentDistress; settings: SosSettings; online: boolean; onRetry: () => void; onClear: (told: boolean) => void; onUpdate: (c: CurrentDistress) => void; onSettings: (s: SosSettings) => void }) {
+function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSettings }: { current: CurrentDistress; settings: SosSettings; online: boolean; onRetry: () => void; onClear: (msg: string) => void; onUpdate: (c: CurrentDistress) => void; onSettings: (s: SosSettings) => void }) {
   const p = current.payload;
   const send = current.send as CurrentDistress['send'] & { queued?: boolean };
   const text = messageText(p);
@@ -389,7 +391,10 @@ function Cascade({ current, settings, online, onRetry, onClear, onUpdate, onSett
             {p.spot && <div>Spot words: <strong>{p.spot}</strong></div>}
           </div>
         ) : (
-          <div className="sos-loc">No GPS position. Go where you can see the sky and start again.</div>
+          <div className="sos-loc">
+            No GPS position. Go where you can see the sky, then try again.
+            <RetryGps onFix={(fix) => onUpdate({ ...current, payload: { ...p, location: fix, spot: encodeSpot(fix.lat, fix.lon) } })} />
+          </div>
         )}
       </div>
 
@@ -533,7 +538,16 @@ function AddEmail({ current, settings, onUpdate, onSettings }: { current: Curren
 }
 
 /** Cancel a mistaken SOS, with a confirm step. Tells SnowHelp (and so the contacts) when it can. */
-function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: (told: boolean) => void }) {
+/** The message after a cancel, saying who was told: only claims an email when a confirmed contact got one */
+export function cancelNotice(b: { told?: string; contacts?: number; emailed?: number }): string {
+  const contacts = b.contacts ?? (b.told === 'no contacts given' ? 0 : undefined);
+  const emailed = b.emailed ?? Number(/; (\d+) confirmed/.exec(b.told ?? '')?.[1] ?? 0);
+  if (emailed > 0) return `SOS cancelled. SnowHelp emailed ${emailed === 1 ? 'your contact' : `your ${emailed} contacts`} that it was a mistake.`;
+  if (!contacts) return 'SOS cancelled. No contacts were set, so nobody was told.';
+  return 'SOS cancelled. None of your contacts had confirmed SnowHelp emails yet, so nobody was told. Text them yourself.';
+}
+
+function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: (msg: string) => void }) {
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -545,6 +559,8 @@ function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: (t
       try {
         const r = await cancelSos(current.payload.id, current.key);
         if (!r.ok) { setErr(r.body.error ?? `Couldn’t cancel at SnowHelp (error ${r.status}). Tell your contacts yourself.`); setBusy(false); return; }
+        onClear(cancelNotice(r.body));
+        return;
       } catch {
         rememberPendingCancel(current.payload.id, current.key);
         setErr('No connection, so your contacts weren’t told yet. SnowHelp tells them when you next have signal with the app open. Text or call them meanwhile.');
@@ -555,22 +571,25 @@ function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: (t
       // Not at SnowHelp yet, but the browser's queue may still send it: cancel it there if it arrives
       rememberPendingCancel(current.payload.id, current.key);
     }
-    onClear(received);
+    onClear(current.key ? 'SOS cancelled on this phone. It hadn’t reached SnowHelp yet; if it arrives later, SnowHelp cancels it and tells any confirmed contacts.' : 'SOS cancelled on this phone. Nobody was emailed.');
   };
   // Keep focus inside the question and let Escape mean "keep SOS on"
   useEffect(() => {
     if (!ask) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) setAsk(false); };
     window.addEventListener('keydown', k);
-    (document.querySelector('.cancel-ask .btn-light') as HTMLButtonElement | null)?.focus();
-    return () => window.removeEventListener('keydown', k);
+    // Everything behind the dialog is inert while it is open (the dialog itself is portalled outside #root)
+    const root = document.getElementById('root');
+    root?.setAttribute('inert', '');
+    window.setTimeout(() => (document.querySelector('.cancel-ask .btn-light') as HTMLButtonElement | null)?.focus(), 0);
+    return () => { window.removeEventListener('keydown', k); root?.removeAttribute('inert'); };
   }, [ask, busy]);
   return (
     <div className="section cancel-sos">
       {!ask ? (
         <button className="btn btn-ghost" onClick={() => setAsk(true)}>Cancel SOS <span className="hi" lang="hi">SOS रद्द करें</span></button>
       ) : (
-        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget && !busy) setAsk(false); }}>
+        createPortal(<div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget && !busy) setAsk(false); }}>
         <div className="cancel-ask" role="alertdialog" aria-modal="true" aria-labelledby="cancel-q">
           <p id="cancel-q" className="cancel-q">Turn off this SOS?</p>
           <p className="small">
@@ -585,12 +604,32 @@ function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: (t
           {err && (
             <>
               <p className="small error-text" role="alert">{err}</p>
-              <button className="btn btn-light" onClick={() => onClear(false)}>Close it on this phone anyway</button>
+              <button className="btn btn-light" onClick={() => onClear('SOS closed on this phone only. SnowHelp couldn’t be told, so tell your contacts yourself.')}>Close it on this phone anyway</button>
             </>
           )}
         </div>
-        </div>
+        </div>, document.body)
       )}
+    </div>
+  );
+}
+
+/** Ask the phone for a GPS fix again; on success the SMS text and QR below include the position. */
+function RetryGps({ onFix }: { onFix: (fix: NonNullable<Awaited<ReturnType<typeof getFix>>>) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const go = async () => {
+    setBusy(true); setMsg(null);
+    const fix = await getFix(20_000);
+    setBusy(false);
+    if (fix) onFix(fix);
+    else setMsg('Still no GPS position. Move to open sky and try again.');
+  };
+  return (
+    <div className="retry-gps">
+      <button className="btn btn-light btn-small" onClick={go} disabled={busy}>{busy ? 'Looking for GPS…' : 'Try GPS again'}</button>
+      {msg && <span className="small" role="status">{msg}</span>}
+      <span className="small">A new position goes into the text message and QR below. SnowHelp already has your SOS: text the position to your contacts.</span>
     </div>
   );
 }

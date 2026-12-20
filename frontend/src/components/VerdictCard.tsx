@@ -134,31 +134,47 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
         </section>
       )}
 
-      {demo && (
-        <div className="demo-flag">
-          <strong>DEMO DATA</strong>: the roads below are a hand-entered example, not an official report, so they don't decide the verdict above.
-        </div>
+      {demo ? (
+        /* Demo roads are hidden unless asked for: they never decide the verdict */
+        <details className="section demo-toggle">
+          <summary>Show demo scenario</summary>
+          <div className="demo-flag">
+            <strong>DEMO DATA</strong>: these roads are a hand-entered example, not an official report, so they don't decide the verdict above.
+          </div>
+          {s.roads.length > 0 && (
+            <ul className="roads">
+              {s.roads.map((r) => (
+                <li key={r.name}>
+                  <span className={`chip chip-${r.status}`}>{ROAD_LABEL[r.status]}</span>
+                  <span className="road-name">
+                    {r.name}
+                    {r.reason && <span className="muted">: {r.reason}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      ) : (
+        <details className="section vsec">
+          <summary className="vsec-row"><h2>Roads</h2><span className="vsec-sub">{roadSummary(s.roads)}</span></summary>
+          {s.roads.length === 0 ? (
+            <p className="muted">No road report available.</p>
+          ) : (
+            <ul className="roads">
+              {s.roads.map((r) => (
+                <li key={r.name}>
+                  <span className={`chip chip-${r.status}`}>{ROAD_LABEL[r.status]}</span>
+                  <span className="road-name">
+                    {r.name}
+                    {r.reason && <span className="muted">: {r.reason}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
       )}
-
-      {/* Roads */}
-      <details className="section vsec">
-        <summary className="vsec-row"><h2>{demo ? 'Roads (demo scenario, not official)' : 'Roads'}</h2><span className="vsec-sub">{roadSummary(s.roads)}</span></summary>
-        {s.roads.length === 0 ? (
-          <p className="muted">No road report available.</p>
-        ) : (
-          <ul className="roads">
-            {s.roads.map((r) => (
-              <li key={r.name}>
-                <span className={`chip chip-${r.status}`}>{ROAD_LABEL[r.status]}</span>
-                <span className="road-name">
-                  {r.name}
-                  {r.reason && <span className="muted">: {r.reason}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
 
       {/* Avalanche */}
       <details className="section vsec">

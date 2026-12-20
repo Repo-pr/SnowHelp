@@ -30,7 +30,7 @@ const SERVICES: [string, string][] = [
   ['Amazon DynamoDB', '4 tables: district status, trips, SOS messages, reports and alerts'],
   ['Amazon EventBridge rules', 'Ingest every hour, trip checks every 5 min, route alerts every 15 min'],
   ['Amazon SNS', 'Emails trip alerts, SOS messages and route alerts to contacts'],
-  ['Amazon Location Service', 'Map tiles with India’s official borders, Places search for the nearest hospitals, police and fuel and for your starting town, and Routes for the drive time'],
+  ['Amazon Location Service', 'Map tiles with India’s official borders, Places search for the nearest hospitals, police and fuel and for your starting town, and Routes for the drive time and live traffic incidents (road closures) on each district’s main road'],
   ['Amazon Polly', 'Reads the verdict and survival steps aloud in Hindi and English'],
   ['Amazon CloudWatch Logs', 'One log group per function, kept 14 days'],
   ['AWS SAM / CloudFormation', 'The whole backend is one template, deployed with one command'],
@@ -89,7 +89,10 @@ export function AwsPage({ onClose }: { onClose: () => void }) {
         <ul className="aws-services">
           {SERVICES.map(([name, what]) => <li key={name}><strong>{name}:</strong> {what}</li>)}
         </ul>
-        <p className="source">Full detail with the feature each one powers: docs/AWS_USAGE.md in the repo. Diagram: docs/ARCHITECTURE.md.</p>
+        <p className="source">
+          Full detail with the feature each one powers: <a href="https://github.com/Repo-pr/SnowHelp/blob/main/docs/AWS_USAGE.md" target="_blank" rel="noreferrer">docs/AWS_USAGE.md</a>. Diagram: <a href="https://github.com/Repo-pr/SnowHelp/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noreferrer">docs/ARCHITECTURE.md</a>.
+        </p>
+        <p className="aws-note">No generative AI in the verdict: it follows fixed rules from official data, because a guessed ‘road open’ could cost a life.</p>
       </div>
     </section>
   );

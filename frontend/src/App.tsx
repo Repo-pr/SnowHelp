@@ -211,6 +211,9 @@ export default function App() {
       <header className={view !== 'home' && !relay && !track && !awsPage ? 'header header-compact' : 'header'}>
         <h1>SnowHelp</h1>
         <p>{relay ? 'SOS message relay' : track ? 'Live location shared with you' : awsPage ? 'How this runs on AWS' : 'Is my hill road safe today?'}</p>
+        {view === 'home' && !relay && !track && !awsPage && (
+          <p className="header-note">India has no live feed of road closures for hill districts, so SnowHelp reads official avalanche warnings and live traffic instead.</p>
+        )}
       </header>
 
       {relay ? (

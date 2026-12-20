@@ -194,6 +194,8 @@ GET /api/departure?district=shimla&start=2026-12-17T18:00:00%2B05:30&duration_mi
 }
 ```
 
+`timeline[]` entries also carry `dark` (part of the drive between sunset and sunrise) and `reasons` (added 20 Dec). `best` is `{ start, arrive, verdict }` or null (no daylight slot that is open or caution). `avalanche.assumed_from` (status and planner) is the IST issue date when a bulletin is carried over after it ran out.
+
 `reasons[].kind`: `road_closed`, `road_unknown`, `road_caution`, `avalanche`, `avalanche_missing`, `avalanche_expires`, `heavy_snow`, `recent_snow`, `light_snow`, `dark`, `no_forecast`, `old_forecast`, `far_ahead`, `demo_data`. `severity`: `danger`, `caution`, `missing` (data we don't have), `info`. Errors: 400, 404. Rules: `docs/VERDICT_RULES.md`.
 
 ### Trips: the dead man's switch (added 17 Dec 2026)

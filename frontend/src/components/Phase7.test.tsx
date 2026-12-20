@@ -74,3 +74,13 @@ describe('Bilingual emergency labels', () => {
     expect(html).toContain('<span class="hi" lang="hi">SOS भेजें</span>');
   });
 });
+
+import { cancelNotice } from './StrandedScreen';
+describe('Cancel SOS message', () => {
+  it('only says emailed when a confirmed contact was emailed', () => {
+    expect(cancelNotice({ told: 'no contacts given', contacts: 0, emailed: 0 })).toBe('SOS cancelled. No contacts were set, so nobody was told.');
+    expect(cancelNotice({ told: 'published to 2 contact(s); 0 confirmed at send time', contacts: 2, emailed: 0 })).toMatch(/None of your contacts had confirmed/);
+    expect(cancelNotice({ told: 'published to 2 contact(s); 2 confirmed at send time', contacts: 2, emailed: 2 })).toBe('SOS cancelled. SnowHelp emailed your 2 contacts that it was a mistake.');
+    expect(cancelNotice({ told: 'no contacts given' })).toBe('SOS cancelled. No contacts were set, so nobody was told.');
+  });
+});

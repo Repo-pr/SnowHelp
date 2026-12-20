@@ -52,7 +52,9 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
         const at = new Date().toISOString();
         await setCancelled(id, at);
         const result = old.contacts.length ? await emailContacts(old.contacts, cancelMessage(old, Date.now())) : 'no contacts given';
-        return json(200, { ...distressStatus({ ...old, cancelledAt: at }), told: result });
+        // How many contacts had confirmed SnowHelp emails, so the app only says "emailed" when someone was
+        const emailed = Number(/; (\d+) confirmed/.exec(result)?.[1] ?? 0);
+        return json(200, { ...distressStatus({ ...old, cancelledAt: at }), told: result, contacts: old.contacts.length, emailed });
       }
 
       if (old.cancelledAt) throw new InputError('This SOS was cancelled.');

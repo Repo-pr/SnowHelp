@@ -1,3 +1,4 @@
+import { lastDistrict, savedStatus } from '../api';
 import { useEffect, useState } from 'react';
 import { RISK_BANDS, bandByLevel, coldRisk } from '../lib/windchill';
 
@@ -44,7 +45,17 @@ export function ColdRisk() {
           setFill({ s: 'error', msg: `Couldn't get the weather (${(e as Error).message}). Enter the numbers yourself.` });
         }
       },
-      () => setFill({ s: 'error', msg: 'Location not allowed. Enter the numbers yourself.' }),
+      () => {
+        // Location refused: fall back to the chosen district's saved forecast, if any
+        const slug = lastDistrict();
+        const st = slug ? savedStatus(slug)?.status : null;
+        const t = st?.forecast?.temp_min_c;
+        const w = st?.forecast?.wind_max_kmh;
+        if (st && typeof t === 'number' && typeof w === 'number') {
+          set({ temp: String(Math.round(t)), wind: String(Math.round(w)) });
+          setFill({ s: 'done', msg: `Location not allowed, so these are the lowest temperature and strongest wind forecast for ${st.district} in the next 24 hours. Change them if you know better.` });
+        } else setFill({ s: 'error', msg: 'Location not allowed. Enter the numbers yourself.' });
+      },
       { enableHighAccuracy: false, timeout: 15_000, maximumAge: 10 * 60_000 },
     );
   };
