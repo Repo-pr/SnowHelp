@@ -144,7 +144,8 @@ Built from the same stored records as `/api/status` for every district, so it ad
 ```json
 {
   "as_of": "2026-12-20T02:00:00.000Z",
-  "districts": [{ "slug": "leh", "name": "Leh", "state": "Ladakh", "verdict": "unknown", "headline": "…", "avalanche_level": 2, "avalanche_label": "yellow", "warnings": 0 }],
+  "districts": [{ "slug": "leh", "name": "Leh", "state": "Ladakh", "verdict": "caution", "headline": "…", "avalanche_level": 3, "avalanche_label": "orange", "avalanche_issued_at": "2026-12-20T17:30:00+05:30", "avalanche_carried": false, "warnings": 0 }],
+  // avalanche_bulletin also lists covers (district names on the newest issue) and older ([{ name, issued_at, carried }]) — added 20 Dec
   "avalanche_bulletin": { "issued_at": "…", "bulletin_id": "…", "url": "…", "source": "DGRE" },
   "elevated_avalanche": [{ "name": "Leh", "level": 2, "label": "yellow" }],
   "warnings": [{ "district": "Chamoli", "event": "Cold Wave", "headline": "…", "sender": "IMD …", "severity": "Moderate", "expires": "…", "url": "…" }],

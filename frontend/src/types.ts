@@ -200,8 +200,8 @@ export interface TrackView {
 /** GET /api/overview: the home screen's bulletin, built from the same records as /api/status. */
 export interface Overview {
   as_of: string;
-  districts: { slug: string | null; name: string; state: string; verdict: Verdict; headline: string; avalanche_level: number | null; avalanche_label: string | null; warnings: number }[];
-  avalanche_bulletin: { issued_at: string; bulletin_id: string | null; url: string | null; source: string } | null;
+  districts: { slug: string | null; name: string; state: string; verdict: Verdict; headline: string; avalanche_level: number | null; avalanche_label: string | null; avalanche_issued_at?: string | null; avalanche_carried?: boolean; warnings: number }[];
+  avalanche_bulletin: { issued_at: string; bulletin_id: string | null; url: string | null; source: string; covers?: string[]; older?: { name: string; issued_at: string; carried: boolean }[] } | null;
   elevated_avalanche: { name: string; level: number | null; label: string | null }[];
   warnings: { district: string; event: string; headline: string; sender: string; severity: string | null; expires: string; url: string }[];
   demo_roads: boolean;

@@ -48,6 +48,12 @@ export function isNight(startIso: string, point: { lat: number; lon: number }): 
   return t < st.sunrise.getTime() || t >= st.sunset.getTime();
 }
 
+/** Hatched on the timeline: any part of the drive between sunset and sunrise (server flag, or worked out here) */
+export function slotDark(x: Slot, point?: { lat: number; lon: number } | null): boolean {
+  if (x.dark !== undefined) return x.dark;
+  return point ? !inDaylight(x, point) : false;
+}
+
 export function inDaylight(x: Slot, point: { lat: number; lon: number }): boolean {
   const a = sunTimes(istToday(new Date(x.start)), point.lat, point.lon);
   const b = sunTimes(istToday(new Date(x.arrive)), point.lat, point.lon);
@@ -213,7 +219,7 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
             {timeline.map((x, i) => (
               <button
                 key={x.start}
-                className={`strip-cell v-${x.verdict} ${i === idx ? 'sel' : ''} ${point && isNight(x.start, point) ? 'night' : ''} ${bestRange && i >= bestRange[0] && i <= bestRange[1] ? 'best' : ''}`}
+                className={`strip-cell v-${x.verdict} ${i === idx ? 'sel' : ''} ${slotDark(x, point) ? 'night' : ''} ${bestRange && i >= bestRange[0] && i <= bestRange[1] ? 'best' : ''}`}
                 title={`${clock(x.start)}: ${VERDICT_LABEL[x.verdict]}`}
                 onClick={() => pick(i)}
                 tabIndex={-1}
@@ -241,7 +247,7 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
             <span className="v-caution">Risky</span>
             <span className="v-closed">Likely closed</span>
             <span className="v-unknown">Check locally</span>
-            {point && <span className="legend-night">Night</span>}
+            {point && <span className="legend-night">Drive in the dark</span>}
             <span className="legend-best">Best time</span>
           </div>
         </div>

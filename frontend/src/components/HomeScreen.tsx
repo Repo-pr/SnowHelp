@@ -17,6 +17,14 @@ export type Path = 'plan' | 'travel' | 'stranded';
 
 type Tool = { label: string; icon: React.ReactNode; tone: string; path: Path; sub?: 'sos' | 'survive' | 'numbers' | 'nearby'; row?: string };
 /** Every feature, grouped by the moment you need it, so nothing is hard to find. */
+/** "Shimla, Chamoli: no newer DGRE alert yet, so the level issued 19 Dec, 5:30 pm is carried over." */
+function olderLine(older: { name: string; issued_at: string; carried: boolean }[]): string {
+  const byDate = new globalThis.Map<string, string[]>();
+  for (const d of older) byDate.set(d.issued_at, [...(byDate.get(d.issued_at) ?? []), d.name]);
+  return [...byDate.entries()].map(([at, names]) =>
+    `${names.join(', ')}: no newer DGRE alert covers ${names.length > 1 ? 'them' : 'it'} yet, so the level issued ${stamp(at)} ${older.find((d) => d.issued_at === at)?.carried ? 'is carried over' : 'still holds'}.`).join(' ');
+}
+
 /** "20 Dec, 5:30 pm" in IST */
 const stamp = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : null;
@@ -25,7 +33,7 @@ const stamp = (iso: string | null | undefined) =>
 function DataSources({ s, onOpen }: { s: Status; onOpen: (row: string, sub?: 'survive' | 'numbers') => void }) {
   const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
   const rows: { name: string; what: string; when: string; row: string }[] = [
-    { name: 'DGRE (DRDO) avalanche bulletin via NDMA SACHET', what: 'avalanche danger level', when: s.avalanche ? `issued ${stamp(s.avalanche.issued_at)}${s.avalanche.assumed_from ? ', carried over' : ''}` : 'no bulletin for this district now', row: 'leave' },
+    { name: 'DGRE (DRDO) avalanche bulletin via NDMA SACHET', what: 'avalanche danger level', when: s.avalanche ? `issued ${stamp(s.avalanche.issued_at)}${s.avalanche.assumed_from ? ', carried over: no newer DGRE alert covers this district yet' : ''}` : 'no bulletin for this district now', row: 'leave' },
     { name: 'IMD weather warnings via NDMA SACHET', what: 'official weather warnings', when: s.weather_warnings ? `checked ${stamp(s.weather_warnings.fetched_at)}` : 'not checked yet', row: 'warnings' },
     { name: 'NASA GIBS satellite imagery', what: 'snow cover from space', when: `daily image, latest ${yesterday}`, row: 'space' },
     { name: 'Open-Meteo forecast', what: 'snow, temperature, wind, pressure', when: s.forecast?.as_of ? `updated ${stamp(s.forecast.as_of)}` : `updated ${stamp(s.as_of)}`, row: 'leave' },
@@ -255,9 +263,14 @@ export function HomeScreen({
               <div>
                 <p className="news-head">
                   {o.avalanche_bulletin
-                    ? <>DGRE avalanche bulletin, issued {when(o.avalanche_bulletin.issued_at)}</>
+                    ? <>DGRE avalanche bulletin, issued {when(o.avalanche_bulletin.issued_at)}{o.avalanche_bulletin.covers?.length ? ` for ${o.avalanche_bulletin.covers.join(', ')}` : ''}</>
                     : 'No current DGRE avalanche bulletin'}
                 </p>
+                {!!o.avalanche_bulletin?.older?.length && (
+                  <p className="news-sub">
+                    {olderLine(o.avalanche_bulletin.older)}
+                  </p>
+                )}
                 <p className="news-sub">
                   {o.elevated_avalanche.length
                     ? <>Danger level 2 or higher in {o.elevated_avalanche.map((e) => `${e.name} (level ${e.level})`).join(', ')}.</>

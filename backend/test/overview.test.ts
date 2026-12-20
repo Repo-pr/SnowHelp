@@ -15,6 +15,13 @@ describe('home bulletin overview', () => {
     expect(o.avalanche_bulletin?.issued_at).toBe('2026-12-19T17:30:00+05:30');
     expect(o.demo_roads).toBe(true);
   });
+  it('says which districts the newest bulletin covers and which use an older one', () => {
+    const lahaul = { ...st('Lahaul-Spiti', 2), avalanche: { ...st('Lahaul-Spiti', 2).avalanche!, assumed_from: '2026-12-19' } };
+    const o = overviewOf([st('Leh', 3, [], '2026-12-20T17:30:00+05:30'), lahaul], '2026-12-20T18:00:00+05:30');
+    expect(o.avalanche_bulletin?.issued_at).toBe('2026-12-20T17:30:00+05:30');
+    expect(o.avalanche_bulletin?.covers).toEqual(['Leh']);
+    expect(o.avalanche_bulletin?.older).toEqual([{ name: 'Lahaul-Spiti', issued_at: '2026-12-19T17:30:00+05:30', carried: true }]);
+  });
   it('merges warnings across districts without repeats, soonest ending first', () => {
     const o = overviewOf([st('Leh', 1, ['Dense fog', 'Cold wave']), st('Shimla', 1, ['Dense fog'])], 'now');
     expect(o.warnings.map((w) => w.headline)).toEqual(['Dense fog', 'Cold wave']);
