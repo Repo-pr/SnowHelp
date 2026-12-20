@@ -10,6 +10,7 @@ The rules are checked **in order**, and the first one that matches decides the v
 |---|-----|---------|-----|
 | R1 | DGRE avalanche danger is **Red (4) or Black (5)** | **closed** | DGRE's own advice at these levels is to suspend all movement |
 | R2 | There is **no official road report** (none, or only demo data) and a current **DGRE avalanche bulletin** covers the district (any level, including level 1 inferred from same-state alerts) | **caution** | Headline leads with the official avalanche level, then "No official road report: check with local police before you go". The verdict is never **open** without an official road report. R1 (DGRE Red/Black) still closes it. Changed 20 Dec after a second outside review: before, this case was **unknown** for every district |
+| R2c | No official road report, but **live traffic data** (Amazon Location Routes, HERE incidents) reports a **road closure** on the district's main road, today | **closed** | Headline: "Road closure reported on <road> (live traffic data)". Live data with no closure only rewords the road line ("Live traffic data shows no closure on <road>, but it isn't an official report: check with local police"); it never makes a district open. Added 20 Dec |
 | R2a | No official road report, no avalanche bulletin, but the forecast shows **snow** in the next 24 h | **caution** | Headline gives the forecast snow amount and the same check-with-police line |
 | R2b | No official road report, no avalanche bulletin and no snow forecast | **unknown** | Shown as **CHECK LOCALLY** in the app. Demo roads never decide the verdict, in either direction; they are still shown, labelled, below the verdict |
 | R3 | **Any road is closed** | **closed** | The headline names the closed roads |
@@ -76,3 +77,7 @@ Shown beside the road verdict, never instead of it. Built in the app (`frontend/
 | Calm | none of the above |
 
 The thresholds are SnowHelp's own judgement, and each reason is shown with its number.
+
+## Box colour (20 Dec)
+
+The verdict word stays as above; the box colour follows the official DGRE level so danger is felt at a glance: Caution at level 1 (or snow forecast only) is pale yellow, level 2 yellow, level 3 orange; Closed is red; Check locally is dark blue. A small line under the word names the alert, e.g. "Orange avalanche alert (level 3)".

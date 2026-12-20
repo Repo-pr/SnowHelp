@@ -17,12 +17,23 @@ export function buildStatus(district: District, date: string, records: DistrictR
   const roadReport = pickRoads(records.roads, date, ref);
   const forecast = summariseForecast(records.forecast, ref, nowIso);
 
+  // Live road incidents count only for today and only while fresh (refreshed hourly)
+  const inc = records.incidents;
+  const liveFresh = inc && date === nowIso.slice(0, 10) && now.getTime() - Date.parse(inc.fetched_at) < 3 * 3600_000 ? inc : null;
+  const liveRoads = liveFresh
+    ? {
+        closed: liveFresh.routes.find((r) => r.incidents.some((i) => i.type === 'RoadClosure'))?.name ?? null,
+        checked: liveFresh.routes.filter((r) => r.found).map((r) => r.name),
+      }
+    : null;
+
   const result = computeVerdict({
     avalanche,
     avalancheCovered: district.dgre_name !== null,
     roads: roadReport?.roads ?? null,
     roadsAreDemo: roadReport?.demo_data ?? false,
     forecast,
+    liveRoads,
   });
 
   return {
@@ -49,5 +60,6 @@ export function buildStatus(district: District, date: string, records: DistrictR
         }
       : null,
     nearby: records.nearby ?? null,
+    live_roads: liveFresh,
   };
 }

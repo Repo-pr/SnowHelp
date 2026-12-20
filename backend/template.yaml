@@ -544,6 +544,11 @@ Resources:
             - Effect: Allow
               Action: [geo-places:SearchNearby]
               Resource: !Sub arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default
+        # Live road incidents on each district's main road: Amazon Location Routes
+        - Statement:
+            - Effect: Allow
+              Action: [geo-routes:CalculateRoutes]
+              Resource: !Sub arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default
       Events:
         Hourly:
           Type: Schedule

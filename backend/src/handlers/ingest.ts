@@ -1,5 +1,6 @@
 import { DISTRICTS } from '../lib/districts';
-import { hasRecord, loadWarnings, nearbyFetchedAt, saveAvalanche, saveForecast, saveNearby, saveRoads, saveWarnings } from '../lib/store';
+import { hasRecord, loadWarnings, nearbyFetchedAt, saveAvalanche, saveForecast, saveIncidents, saveNearby, saveRoads, saveWarnings } from '../lib/store';
+import { closureReported, fetchRoadIncidents } from '../sources/roadIncidents';
 import { NEARBY_REFRESH_DAYS, fetchNearby } from '../sources/nearby';
 import { addDays, nowIst, todayIst } from '../lib/time';
 import { fetchSachetAlerts, readingsFromAlerts } from '../sources/sachetAvalanche';
@@ -117,6 +118,25 @@ export async function ingestNearby(now: Date = new Date()): Promise<string[]> {
   return [`nearby: ${done.length ? done.join(', ') : 'all fresh'}`];
 }
 
+/** Live road incidents on each district's main road (Amazon Location Routes). */
+export async function ingestIncidents(now: Date = new Date()): Promise<string[]> {
+  const nowIso = nowIst(now);
+  const done: string[] = [];
+  for (const d of DISTRICTS) {
+    try {
+      const rec = await fetchRoadIncidents(d.slug, nowIso);
+      if (!rec) continue;
+      await saveIncidents(d.slug, rec);
+      const n = rec.routes.reduce((a, r) => a + r.incidents.length, 0);
+      done.push(`${d.slug}=${rec.routes.every((r) => r.found) ? n : 'no route'}${closureReported(rec) ? ' CLOSURE' : ''}`);
+    } catch (err) {
+      console.error(`incidents ${d.slug} failed`, err);
+      done.push(`${d.slug}=ERROR ${(err as Error).name}`);
+    }
+  }
+  return [`incidents: ${done.join(', ')}`];
+}
+
 async function ingestRoads(): Promise<string[]> {
   const log: string[] = [];
   const known = new Set(DISTRICTS.map((d) => d.slug));
@@ -147,6 +167,7 @@ export async function handler() {
     ['sachet', () => ingestSachet()],
     ['warnings', () => ingestWarnings()],
     ['nearby', () => ingestNearby()],
+    ['incidents', () => ingestIncidents()],
     ['roads', ingestRoads],
     ['weather', ingestWeather],
   ] as const) {

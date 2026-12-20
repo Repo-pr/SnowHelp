@@ -73,6 +73,8 @@ export interface Status {
   weather_warnings?: WeatherWarnings | null;
   /** optional, additive (19 Dec): nearest hospitals, police and fuel from Amazon Location Places; null before the first fetch */
   nearby?: Nearby | null;
+  /** Live road incidents on the main road (Amazon Location / HERE traffic data, not official); today only, while fresh */
+  live_roads?: LiveRoads | null;
 }
 
 export type HelpKind = 'hospital' | 'police' | 'fuel';
@@ -198,3 +200,6 @@ export interface Overview {
   warnings: { district: string; event: string; headline: string; sender: string; severity: string | null; expires: string; url: string }[];
   demo_roads: boolean;
 }
+
+export interface LiveIncident { type: string; severity: string | null; description: string | null; start: string | null; end: string | null }
+export interface LiveRoads { fetched_at: string; source: string; routes: { name: string; found: boolean; incidents: LiveIncident[] }[] }

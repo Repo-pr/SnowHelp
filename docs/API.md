@@ -71,6 +71,7 @@ Returns the travel verdict for one district on one date. How the verdict is deci
 
 **Field rules**
 
+- `live_roads` (added 20 Dec, may be null): `{ fetched_at, source, routes: [{ name, found, incidents: [{ type, severity, description, start, end }] }] }`, live traffic incidents on the district's main road from Amazon Location Routes (HERE). Not an official report. Present only for today and while under 3 hours old.
 - `verdict` is exactly one of `open | caution | closed | unknown`. Without an official road report it is never `open`: a current DGRE avalanche bulletin gives `caution` (or `closed` at Red/Black), no official data gives `unknown` (rules: `docs/VERDICT_RULES.md`).
 - `avalanche` is `null` when no DGRE bulletin is valid at that time. `forecast` is `null` when no current forecast exists. `roads` is `[]` when there is no road report.
 - `coverage.note` explains anything missing. Demo data is labelled in `roads[].source`, `roads[].demo_data`, the top-level `demo_data` and `coverage.note`.

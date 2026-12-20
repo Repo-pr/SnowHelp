@@ -54,6 +54,25 @@ describe('computeVerdict', () => {
     expect(r.headline).toMatch(/^Snow forecast, about 12 cm/);
   });
 
+  it('R2c: live traffic data reporting a closure on the main road closes the district', () => {
+    const r = v({ roads: null, avalanche: { danger_level: 3, level: 'orange', above_m: 2600 }, liveRoads: { closed: 'Srinagar to Sonamarg', checked: [] } });
+    expect(r.verdict).toBe('closed');
+    expect(r.headline).toBe('Road closure reported on Srinagar to Sonamarg (live traffic data). Avalanche danger Orange above 2600 m');
+  });
+
+  it('R2: live traffic data with no closure keeps caution and says it is not official', () => {
+    const r = v({ roads: null, avalanche: { danger_level: 2, level: 'yellow', above_m: 3000 }, liveRoads: { closed: null, checked: ['Manali to Keylong'] } });
+    expect(r.verdict).toBe('caution');
+    expect(r.headline).toContain('Live traffic data shows no closure on Manali to Keylong');
+    expect(r.headline).toContain("isn't an official report");
+  });
+
+  it('R2: live data alone never makes a district open', () => {
+    const r = v({ roads: null, avalanche: null, avalancheCovered: false, forecast: noSnow, liveRoads: { closed: null, checked: ['Gangtok to Tsomgo Lake'] } });
+    expect(r.verdict).toBe('unknown');
+    expect(r.headline).toContain('No avalanche bulletin');
+  });
+
   it('R2: an empty road list is treated as no report', () => {
     expect(v({ roads: [], avalanche: null, forecast: null }).verdict).toBe('unknown');
   });

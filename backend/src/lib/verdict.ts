@@ -23,6 +23,11 @@ export interface VerdictInput {
   roadsAreDemo: boolean;
   /** null = forecast unavailable */
   forecast: Pick<ForecastSummary, 'snow_next_24h' | 'snowfall_cm_24h'> | null;
+  /**
+   * Live road incidents (Amazon Location / HERE traffic data, not an official report), today only.
+   * closed = a main road with a reported closure; checked = main roads with no closure reported.
+   */
+  liveRoads?: { closed: string | null; checked: string[] } | null;
 }
 
 export interface VerdictResult {
@@ -78,7 +83,15 @@ export function computeVerdict(input: VerdictInput): VerdictResult {
   //   With an official avalanche reading, the verdict is caution: a real warning is in force and the
   //   roads are unverified. Without one, it stays unknown. Demo roads never decide it either way.
   if (input.roads === null || input.roads.length === 0 || input.roadsAreDemo) {
-    const roadsLine = 'No official road report: check with local police before you go';
+    const live = input.liveRoads;
+    // R2c: live traffic data reports a closure on the district's main road -> closed
+    if (live?.closed) {
+      const lead = av && !av.inferred && av.danger_level >= 2 ? `. ${avalanchePhrase(av)}` : '';
+      return out('closed', `Road closure reported on ${live.closed} (live traffic data)${lead}`);
+    }
+    const roadsLine = live?.checked.length
+      ? `Live traffic data shows no closure on ${listNames(live.checked)}, but it isn't an official report: check with local police before you go`
+      : 'No official road report: check with local police before you go';
     if (av) {
       const lead = av.inferred ? 'No avalanche warning in force (level 1)' : avalanchePhrase(av);
       return out('caution', `${lead}. ${roadsLine}`);
@@ -86,7 +99,9 @@ export function computeVerdict(input: VerdictInput): VerdictResult {
     if (input.forecast?.snow_next_24h) {
       return out('caution', `Snow forecast, about ${Math.round(input.forecast.snowfall_cm_24h)} cm in 24 h. ${roadsLine}`);
     }
-    return out('unknown', `No official road report or avalanche bulletin: check with local police before you go`);
+    return out('unknown', live?.checked.length
+      ? `No avalanche bulletin. ${roadsLine}`
+      : `No official road report or avalanche bulletin: check with local police before you go`);
   }
 
   // R3: any road closed -> closed

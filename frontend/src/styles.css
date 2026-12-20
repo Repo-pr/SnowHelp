@@ -1020,3 +1020,16 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .check-details > summary .hcard-title { margin: 0; }
 .check-details[open] > summary .hcard-title { margin-bottom: 8px; }
 .tools-head-title { font-weight: 700; font-size: 1rem; }
+
+/* Danger colours (20 Dec): the box colour follows the official avalanche level */
+:root { --orange: #c2410c; --mild: #fde68a; }
+.verdict.tone-mild, .dest-verdict.tone-mild, .chip.tone-mild { background: var(--mild); color: #1a1a1a; }
+.verdict.tone-caution, .dest-verdict.tone-caution, .chip.tone-caution { background: var(--caution); color: #1a1a1a; }
+.verdict.tone-orange, .dest-verdict.tone-orange, .chip.tone-orange { background: var(--orange); color: #fff; }
+.verdict.tone-closed, .dest-verdict.tone-closed, .chip.tone-closed { background: var(--closed); color: #fff; }
+.verdict-alert { display: inline-block; margin: 2px 0 6px; padding: 3px 10px; border-radius: 999px; background: rgba(0,0,0,.14); font-weight: 700; font-size: .88rem; }
+.dest-alert { font-weight: 600; font-size: .85em; }
+.live-roads { margin: 4px 16px 10px; padding: 10px 12px; border: 1px solid var(--border, #cbd5e1); border-radius: 12px; background: #f8fafc; }
+.live-roads h2 { font-size: .95rem; margin: 0 0 6px; }
+.live-roads .roads { margin: 0 0 6px; }
+.chip.chip-live-ok { background: #e2e8f0; color: #1e293b; }

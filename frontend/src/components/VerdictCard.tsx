@@ -1,3 +1,4 @@
+import { toneNote, verdictTone } from '../lib/tone';
 import type { Road, Status, Verdict } from '../types';
 import { ConditionsRow } from './ConditionsRow';
 
@@ -66,13 +67,14 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
 
   return (
     <section className="card verdict-card" aria-live="polite">
-      <div className={`verdict verdict-${s.verdict}`}>
+      <div className={`verdict verdict-${s.verdict} tone-${verdictTone(s.verdict, s.avalanche?.danger_level)}`}>
         <div className="verdict-top">
           <span className="verdict-icon" aria-hidden="true">
             {v.icon}
           </span>
           <span className="verdict-label">{v.label}</span>
         </div>
+        {toneNote(s.verdict, s.avalanche?.danger_level) && <div className="verdict-alert">{toneNote(s.verdict, s.avalanche?.danger_level)}</div>}
         <div className="verdict-place">
           {s.district}, {s.state}
         </div>
@@ -104,6 +106,32 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
       </div>
 
       <p className="advice">{v.advice}</p>
+
+      {s.live_roads && s.live_roads.routes.length > 0 && (
+        <section className="live-roads" aria-labelledby="h-live-roads">
+          <h2 id="h-live-roads">Live road check</h2>
+          <ul className="roads">
+            {s.live_roads.routes.map((r) => {
+              const closed = r.incidents.find((i) => i.type === 'RoadClosure');
+              const other = r.incidents.filter((i) => i.type !== 'RoadClosure');
+              return (
+                <li key={r.name}>
+                  <span className={`chip ${!r.found ? 'chip-unknown' : closed ? 'chip-closed' : other.length ? 'chip-caution' : 'chip-live-ok'}`}>
+                    {!r.found ? 'No route' : closed ? 'Closure reported' : other.length ? `${other.length} incident${other.length > 1 ? 's' : ''}` : 'No closure reported'}
+                  </span>
+                  <span className="road-name">
+                    {r.name}
+                    {(closed ?? other[0])?.description && <span className="muted">: {(closed ?? other[0])!.description}</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="small muted">
+            Live traffic data from Amazon Location Service (HERE), checked {new Date(s.live_roads.fetched_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Not an official government report: a road with no closure reported may still be blocked by snow.
+          </p>
+        </section>
+      )}
 
       {demo && (
         <div className="demo-flag">

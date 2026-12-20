@@ -3,6 +3,7 @@ import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from '@a
 import type { AvalancheReading, ForecastSeries, RoadReport } from '../sources/types';
 import type { WarningsRecord } from '../sources/sachetWarnings';
 import type { NearbyRecord } from '../sources/nearby';
+import type { RoadIncidentsRecord } from '../sources/roadIncidents';
 
 /**
  * DynamoDB access. Table DistrictStatus:
@@ -26,10 +27,11 @@ export interface DistrictRecords {
   forecast: ForecastSeries | null;
   warnings?: WarningsRecord | null;
   nearby?: NearbyRecord | null;
+  incidents?: RoadIncidentsRecord | null;
 }
 
 export async function loadDistrict(slug: string): Promise<DistrictRecords> {
-  const out: DistrictRecords = { avalanche: [], roads: [], forecast: null, warnings: null, nearby: null };
+  const out: DistrictRecords = { avalanche: [], roads: [], forecast: null, warnings: null, nearby: null, incidents: null };
   let startKey: Record<string, unknown> | undefined;
   do {
     const res = await db.send(
@@ -47,6 +49,7 @@ export async function loadDistrict(slug: string): Promise<DistrictRecords> {
       else if (rec === 'forecast#latest') out.forecast = item.data as ForecastSeries;
       else if (rec === 'warnings#current') out.warnings = item.data as WarningsRecord;
       else if (rec === 'nearby#current') out.nearby = item.data as NearbyRecord;
+      else if (rec === 'incidents#current') out.incidents = item.data as RoadIncidentsRecord;
     }
     startKey = res.LastEvaluatedKey;
   } while (startKey);
@@ -112,6 +115,16 @@ export async function saveNearby(slug: string, rec: NearbyRecord) {
     new PutCommand({
       TableName: TABLE,
       Item: { district: slug, record: 'nearby#current', data: rec, expires_at: epoch(rec.fetched_at) + 30 * DAY_S },
+    }),
+  );
+}
+
+/** Live road incidents for one district; refreshed hourly, dropped after 3 hours if the refresh stops. */
+export async function saveIncidents(slug: string, rec: RoadIncidentsRecord) {
+  await db.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: { district: slug, record: 'incidents#current', data: rec, expires_at: epoch(rec.fetched_at) + 3 * 60 * 60 },
     }),
   );
 }
