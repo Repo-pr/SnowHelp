@@ -538,6 +538,14 @@ function AddEmail({ current, settings, onUpdate, onSettings }: { current: Curren
 }
 
 /** Cancel a mistaken SOS, with a confirm step. Tells SnowHelp (and so the contacts) when it can. */
+/** The question before a cancel, with the same rule as the message after it */
+export function cancelAskText(received: boolean, contacts: number, emailed: number | null): string {
+  if (!received) return 'It hasn’t reached SnowHelp yet, so it stops here and nobody is emailed. The light and sound beacon stop.';
+  if (!contacts) return 'SnowHelp marks it cancelled. No contacts are set, so nobody will be told. The light and sound beacon stop.';
+  if (emailed === 0) return 'SnowHelp marks it cancelled. None of your contacts has confirmed SnowHelp emails, so nobody will be told. The light and sound beacon stop.';
+  return 'SnowHelp marks it cancelled and emails your contacts that it was a mistake or you’re safe. The light and sound beacon stop.';
+}
+
 /** The message after a cancel, saying who was told: only claims an email when a confirmed contact got one */
 export function cancelNotice(b: { told?: string; contacts?: number; emailed?: number }): string {
   const contacts = b.contacts ?? (b.told === 'no contacts given' ? 0 : undefined);
@@ -593,9 +601,7 @@ function CancelSos({ current, onClear }: { current: CurrentDistress; onClear: (m
         <div className="cancel-ask" role="alertdialog" aria-modal="true" aria-labelledby="cancel-q">
           <p id="cancel-q" className="cancel-q">Turn off this SOS?</p>
           <p className="small">
-            {received
-              ? 'SnowHelp marks it cancelled and emails your contacts that it was a mistake or you’re safe. The light and sound beacon stop.'
-              : 'It hasn’t reached SnowHelp yet, so it stops here and nobody is emailed.'}
+            {cancelAskText(received, current.payload.contacts.length, emailedCount(current.send as Parameters<typeof emailedCount>[0]))}
           </p>
           <div className="cancel-btns">
             <button className="btn btn-sos" onClick={yes} disabled={busy}>{busy ? 'Cancelling…' : 'Yes, cancel SOS'}</button>

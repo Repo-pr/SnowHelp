@@ -364,7 +364,7 @@ export default function App() {
           const n = ww?.items.length ?? 0;
           return (
             <Collapse id="warnings" icon={<TriangleAlert size={20} />} tone={n ? 'amber' : 'grey'} title="Official weather warnings"
-              summary={ww === undefined ? 'Not available yet' : n ? `${n} in force · IMD and state agencies` : 'None in force in the latest alerts'} open={expandAll || n > 0}>
+              summary={ww === undefined ? 'Not available yet' : `${n ? `${n} in force` : 'None in force'} · IMD via NDMA SACHET${ww ? ` · checked ${new Date(ww.fetched_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}` : ''}`} open>
               <WeatherWarnings data={ww} district={load.status.district} />
             </Collapse>
           );
@@ -380,7 +380,7 @@ export default function App() {
           );
         })()}
         {load.state === 'ready' && load.status.ref_point && (
-          <Collapse id="space" open={expandAll} icon={<Satellite size={20} />} tone="blue" title="Snow from space" summary="NASA satellite picture of the last few days">
+          <Collapse id="space" open icon={<Satellite size={20} />} tone="blue" title="Snow from space" summary="NASA satellite snow picture · Source: NASA GIBS">
             <SnowFromSpace lat={load.status.ref_point.lat} lon={load.status.ref_point.lon} place={load.status.ref_point.name} online={online} />
           </Collapse>
         )}

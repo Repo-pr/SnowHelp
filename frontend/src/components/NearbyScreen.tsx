@@ -17,7 +17,7 @@ type Step =
 
 const linkUrl = (code: string) => `${location.origin}${location.pathname}#p2p=${encodeURIComponent(code)}`;
 const qrOf = (text: string) => QRCode.toDataURL(text, { errorCorrectionLevel: 'L', margin: 2, width: 360 });
-const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 const WAIT_MS = 90_000;
 
 /**

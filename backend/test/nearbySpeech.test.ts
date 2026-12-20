@@ -40,7 +40,7 @@ describe('read aloud texts (Amazon Polly)', () => {
   });
   it('speaks the verdict, and says when roads are demo data', () => {
     expect(verdictText('Lahaul-Spiti', 'closed', 'Rohtang Pass closed', true, 'en')).toBe(
-      'Lahaul-Spiti. Danger. Rohtang Pass closed. Road status is demo data. In an emergency, call 112.',
+      'Lahaul-Spiti. Danger. Rohtang Pass closed. There is no official road report: ask the local police before you go. In an emergency, call 112.',
     );
     const hi = verdictText('Lahaul-Spiti', 'closed', 'x', true, 'hi');
     expect(hi).toContain('खतरा');

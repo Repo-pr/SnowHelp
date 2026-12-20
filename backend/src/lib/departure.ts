@@ -133,7 +133,7 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
     // Demo roads never decide the verdict (same rule as computeVerdict R2)
     noRoads = true;
     down();
-    reasons.push({ kind: 'demo_data', severity: 'missing', text: 'There is no official road report for this district. The road lines shown are demo data (a hand-entered example), so we cannot say if the road is open.' });
+    reasons.push({ kind: 'demo_data', severity: 'missing', text: 'No official road report exists for this district. Live traffic data is not an official report: ask the local police before you go.' });
   } else if (day.roads === null) {
     noRoads = true;
     down();
@@ -173,13 +173,13 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
       down();
       reasons.push({
         kind: 'avalanche_expires', severity: 'info',
-        text: `Assuming the avalanche level issued ${dayMonth(av.assumed_from ?? av.issued_at ?? av.valid_until)} holds: DGRE issues a new bulletin around 5 PM each day; check again.`,
+        text: `Assuming the avalanche level issued ${dayMonth(av.assumed_from ?? av.issued_at ?? av.valid_until)} holds. DGRE usually issues a new bulletin each day; until one arrives we assume the last level holds.`,
       });
     } else if (t(av.valid_until) < a) {
       down();
       reasons.push({
         kind: 'avalanche_expires', severity: 'info',
-        text: `The avalanche warning runs out at ${clock(av.valid_until, ctx.now)}, before you arrive. Until a new one arrives we assume the same level holds; check again.`,
+        text: `The avalanche warning runs out at ${clock(av.valid_until, ctx.now)}, before you arrive. DGRE usually issues a new bulletin each day; until one arrives we assume the last level holds.`,
       });
     }
   } else if (day.avalancheCovered) {

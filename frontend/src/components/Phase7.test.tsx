@@ -75,12 +75,31 @@ describe('Bilingual emergency labels', () => {
   });
 });
 
-import { cancelNotice } from './StrandedScreen';
+import { cancelAskText, cancelNotice } from './StrandedScreen';
 describe('Cancel SOS message', () => {
   it('only says emailed when a confirmed contact was emailed', () => {
     expect(cancelNotice({ told: 'no contacts given', contacts: 0, emailed: 0 })).toBe('SOS cancelled. No contacts were set, so nobody was told.');
     expect(cancelNotice({ told: 'published to 2 contact(s); 0 confirmed at send time', contacts: 2, emailed: 0 })).toMatch(/None of your contacts had confirmed/);
     expect(cancelNotice({ told: 'published to 2 contact(s); 2 confirmed at send time', contacts: 2, emailed: 2 })).toBe('SOS cancelled. SnowHelp emailed your 2 contacts that it was a mistake.');
     expect(cancelNotice({ told: 'no contacts given' })).toBe('SOS cancelled. No contacts were set, so nobody was told.');
+  });
+});
+
+describe('Cancel SOS question', () => {
+  it('uses the same rule as the message after cancelling', () => {
+    expect(cancelAskText(true, 0, 0)).toContain('No contacts are set, so nobody will be told.');
+    expect(cancelAskText(true, 2, 0)).toContain('None of your contacts has confirmed');
+    expect(cancelAskText(true, 2, 1)).toContain('emails your contacts');
+    expect(cancelAskText(false, 2, null)).toContain('nobody is emailed');
+  });
+});
+
+import { contactProblem } from './TripScreen';
+describe('Start trip contact check', () => {
+  it('catches a missing or invalid email before the server', () => {
+    expect(contactProblem([{ email: '' }])?.index).toBe(0);
+    expect(contactProblem([{ email: 'priya' }])?.msg).toMatch(/doesn’t look like an email/);
+    expect(contactProblem([{ email: '' }, { email: 'a@b' }])?.index).toBe(1);
+    expect(contactProblem([{ email: 'a@b.com' }])).toBeNull();
   });
 });

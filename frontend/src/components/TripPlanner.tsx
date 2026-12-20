@@ -1,3 +1,4 @@
+import { NO_ROAD_REPORT } from './VerdictCard';
 import { istToday, sunTimes } from '../lib/sun';
 import { useEffect, useRef, useState } from 'react';
 import { fetchDeparture, fetchDriveTime, type DriveTime } from '../api';
@@ -33,6 +34,20 @@ const CRANK: Record<Confidence, number> = { high: 0, medium: 1, low: 2 };
  * and among those the best confidence (the planner already lowers confidence for driving in the dark).
  */
 /** Leaves after sunrise and arrives before sunset (calculated for the district's forecast point). */
+/** Older backends word the no-road-report and bulletin reasons differently: show the current wording */
+function reasonText(r: { kind: string; text: string }): string {
+  if (r.kind === 'demo_data') return NO_ROAD_REPORT;
+  return r.text.replace('DGRE issues a new bulletin around 5 PM each day; check again.', 'DGRE usually issues a new bulletin each day; until one arrives we assume the last level holds.');
+}
+
+/** True when this departure time is between sunset and sunrise at the district (for shading the timeline) */
+export function isNight(startIso: string, point: { lat: number; lon: number }): boolean {
+  const st = sunTimes(istToday(new Date(startIso)), point.lat, point.lon);
+  if (!st) return false;
+  const t = Date.parse(startIso);
+  return t < st.sunrise.getTime() || t >= st.sunset.getTime();
+}
+
 export function inDaylight(x: Slot, point: { lat: number; lon: number }): boolean {
   const a = sunTimes(istToday(new Date(x.start)), point.lat, point.lon);
   const b = sunTimes(istToday(new Date(x.arrive)), point.lat, point.lon);
@@ -121,6 +136,8 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
 
   const slot = timeline[idx];
   const d = st.s === 'done' ? st.d : null;
+  const bw = bestWindow(timeline, point);
+  const bestRange: [number, number] | null = bw ? [bw.index, timeline.indexOf(bw.to)] : null;
   // While dragging, show the slot from the timeline; once loaded, the full answer for that time
   const shown = d && slot && d.start === slot.start ? d : null;
   const jump = (iso: string | null) => {
@@ -196,7 +213,7 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
             {timeline.map((x, i) => (
               <button
                 key={x.start}
-                className={`strip-cell v-${x.verdict} ${i === idx ? 'sel' : ''}`}
+                className={`strip-cell v-${x.verdict} ${i === idx ? 'sel' : ''} ${point && isNight(x.start, point) ? 'night' : ''} ${bestRange && i >= bestRange[0] && i <= bestRange[1] ? 'best' : ''}`}
                 title={`${clock(x.start)}: ${VERDICT_LABEL[x.verdict]}`}
                 onClick={() => pick(i)}
                 tabIndex={-1}
@@ -224,6 +241,8 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
             <span className="v-caution">Risky</span>
             <span className="v-closed">Likely closed</span>
             <span className="v-unknown">Check locally</span>
+            {point && <span className="legend-night">Night</span>}
+            <span className="legend-best">Best time</span>
           </div>
         </div>
       )}
@@ -247,14 +266,14 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
               <ul className="reasons">
                 {(shown?.reasons ?? slot.reasons ?? []).map((r, i) => (
                   <li key={i} className={`sev-${r.severity}`}>
-                    <span aria-hidden="true">{SEV_ICON[r.severity]}</span> {r.text}
+                    <span aria-hidden="true">{SEV_ICON[r.severity]}</span> {reasonText(r)}
                   </li>
                 ))}
                 {(shown?.reasons ?? slot.reasons ?? []).length === 0 && <li>No warnings for this trip from the data we have.</li>}
               </ul>
               {shown && (
                 <p className="source plan-note">
-                  {shown.demo_data && <strong>Road status is DEMO DATA. </strong>}
+                  {shown.demo_data && <strong>{NO_ROAD_REPORT} </strong>}
                   {shown.note} Rules: see “How SnowHelp decides” in our docs.
                 </p>
               )}

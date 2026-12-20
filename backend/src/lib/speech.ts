@@ -42,7 +42,7 @@ export function verdictText(district: string, verdict: Verdict, headline: string
   if (lang === 'hi') {
     return clean(`${district}. ${cau ? CAUTION_HI[cau] ?? VERDICT_HI.caution : VERDICT_HI[verdict]} ${demo ? 'सड़क की जानकारी डेमो डेटा है।' : ''} आपातकाल में 112 पर कॉल करें।`);
   }
-  return clean(`${district}. ${cau ? CAUTION_EN[cau] ?? VERDICT_EN.caution : VERDICT_EN[verdict]}. ${headline}. ${demo ? 'Road status is demo data. ' : ''}In an emergency, call 112.`);
+  return clean(`${district}. ${cau ? CAUTION_EN[cau] ?? VERDICT_EN.caution : VERDICT_EN[verdict]}. ${headline}. ${demo ? 'There is no official road report: ask the local police before you go. ' : ''}In an emergency, call 112.`);
 }
 
 /** Collapse whitespace and doubled stops; Polly allows 3000 characters, we stay well under */

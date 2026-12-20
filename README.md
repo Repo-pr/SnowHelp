@@ -10,6 +10,29 @@ A winter safety web app for people travelling hill roads in India. It covers eig
 
 Built for Winter Hacks (WeMakeDevs x AWS, 17–20 Dec 2026) on AWS Lambda, API Gateway, DynamoDB, EventBridge, SNS, Amazon Location Service (maps and places), Amazon Polly, CloudWatch and Amplify Hosting, all in one SAM template. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/AWS_USAGE.md`](docs/AWS_USAGE.md). In the app, the footer link **How this runs on AWS** shows live proof from the running Lambda.
 
+## Data sources
+
+India has **no live, machine-readable feed of road closures** for hill districts. So SnowHelp never guesses whether a road is open. Instead it reads official avalanche bulletins, official weather warnings, satellite snow cover and live traffic, and tells you to check the road with the local police.
+
+| Source | What it provides | How SnowHelp uses it | Update frequency | Link |
+|---|---|---|---|---|
+| DGRE (DRDO) avalanche bulletin via NDMA SACHET | Avalanche danger level (1 to 5) and the height above which it applies, per district | Sets the verdict colour and word: Low risk, Be careful, High risk, Danger (Red/Black). Carried over up to 72 h if no new bulletin arrives, labelled as assumed | Daily (read every hour) | [sachet.ndma.gov.in](https://sachet.ndma.gov.in/) |
+| IMD weather warnings via NDMA SACHET | Official weather warnings from IMD and state disaster authorities | Shown on Plan my trip with sender, severity and end time; a warning never changes the verdict | As issued (read every hour) | [sachet.ndma.gov.in](https://sachet.ndma.gov.in/) |
+| NASA GIBS satellite imagery | Daily satellite pictures (MODIS, VIIRS) and a snow-cover view | "Snow from space" picture around each district, fetched by the phone straight from NASA | Daily | [earthdata.nasa.gov/gibs](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api) |
+| Open-Meteo forecast | Hourly snow, temperature, wind and pressure | Snow timing for "When should I leave?", the storm (pressure-drop) warning, the cold-risk calculator | Every hour | [open-meteo.com](https://open-meteo.com/) |
+| Amazon Location Service (HERE) | Live traffic incidents on routes; places; route times | Live road check on each district's main road (a reported closure gives Danger), nearest hospitals, police and fuel, drive time | Traffic hourly; places weekly | [aws.amazon.com/location](https://aws.amazon.com/location/) |
+| TRAI drive tests | Measured mobile signal along highways | "Where you may lose signal" for districts TRAI has tested; none shown where TRAI has no test | As published | [trai.gov.in](https://trai.gov.in/) |
+
+The app shows the same list on the home screen ("Built on official and satellite data"), with when each source was last updated.
+
+### Screenshots
+
+| Official data card (home) | Verdict (phone) | When should I leave? |
+|---|---|---|
+| ![Official data card](docs/screenshots/official-data-card.png) | ![Verdict on a phone](docs/screenshots/home-verdict-phone.png) | ![Departure planner with night shading](docs/screenshots/departure-planner.png) |
+
+![Home on a laptop](docs/screenshots/home-laptop.png)
+
 ## Feature status
 
 Honest status as of 19 Dec 2026. **Working** means confirmed on a real phone. **Built, not yet confirmed** means it passes automated tests and runs on the live backend, but nobody has checked it on a phone since the latest deploy. The phone test is [`docs/E2E_TEST_PLAN.md`](docs/E2E_TEST_PLAN.md).

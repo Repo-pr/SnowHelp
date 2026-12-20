@@ -144,7 +144,7 @@ describe('computeVerdict', () => {
     expect(av.headline).toContain('Avalanche danger Orange');
     expect(v({ roadsAreDemo: true, avalanche: { danger_level: 4, level: 'red', above_m: null, inferred: false } }).verdict).toBe('closed');
     expect(r.coverage.complete).toBe(false);
-    expect(r.coverage.note).toContain('demo data');
+    expect(r.coverage.note).toContain('No official road report exists for this district');
   });
 
   it('closed beats caution beats open', () => {

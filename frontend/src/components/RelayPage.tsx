@@ -86,7 +86,7 @@ export function RelayPage({ data }: { data: string }) {
             <p>
               <strong><Bi en="No internet on this phone yet." hi="इस फ़ोन में अभी इंटरनेट नहीं है। यह पेज खुला रखें।" /></strong> Keep this page open and drive on. It checks every half second and
               sends this SOS to their contacts by email the moment it can.
-              {state.checkedAt && <span className="small muted"> Last checked {new Date(state.checkedAt).toLocaleTimeString()}.</span>}
+              {state.checkedAt && <span className="small muted"> Last checked {new Date(state.checkedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.</span>}
             </p>
           )}
           {state.kind === 'sending' && <p><strong>Internet found. Sending their SOS…</strong></p>}

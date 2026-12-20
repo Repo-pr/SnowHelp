@@ -59,7 +59,7 @@ function assumedNote(a: NonNullable<VerdictInput['avalanche']>): string {
 function coverageFor(input: VerdictInput): VerdictResult['coverage'] {
   const notes: string[] = [];
   if (input.roads === null) notes.push('No official road report for this district today.');
-  else if (input.roadsAreDemo) notes.push('Road status is demo data (hand-entered scenario, not an official report).');
+  else if (input.roadsAreDemo) notes.push('No official road report exists for this district. Live traffic data is not an official report: ask the local police before you go.');
   if (input.avalanche === null) {
     notes.push(
       input.avalancheCovered

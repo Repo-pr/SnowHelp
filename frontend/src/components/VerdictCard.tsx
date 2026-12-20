@@ -27,6 +27,12 @@ const VERDICT_TEXT: Record<Verdict, { label: string; icon: string; advice: strin
   },
 };
 
+/** Demo wording stays inside "Show demo scenario"; elsewhere say what is true for every district */
+export const NO_ROAD_REPORT = 'No official road report exists for this district. Live traffic data is not an official report: ask the local police before you go.';
+export function noDemoWording(text: string): string {
+  return text.replace(/Road status is demo data \(hand-entered scenario, not an official report\)\.?/g, NO_ROAD_REPORT);
+}
+
 function roadSummary(roads: Road[]): string {
   if (!roads.length) return 'No report';
   const c = roads.filter((r) => r.status === 'closed').length;
@@ -129,7 +135,7 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
             })}
           </ul>
           <p className="small muted">
-            Live traffic data from Amazon Location Service (HERE), checked {new Date(s.live_roads.fetched_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Not an official government report: a road with no closure reported may still be blocked by snow.
+            Live traffic data from Amazon Location Service (HERE), checked {new Date(s.live_roads.fetched_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} IST, refreshed every hour. Not an official government report: a road with no closure reported may still be blocked by snow.
           </p>
         </section>
       )}
@@ -234,7 +240,7 @@ export function VerdictCard({ status: s, savedAt, offline, onRefresh }: Props) {
       {/* Coverage */}
       <div className={`coverage ${s.coverage.complete ? 'complete' : ''}`}>
         <strong>{s.coverage.complete ? 'All sources current.' : 'What we don’t know:'}</strong>{' '}
-        {!s.coverage.complete && s.coverage.note}
+        {!s.coverage.complete && noDemoWording(s.coverage.note)}
       </div>
 
       <div className="updated">

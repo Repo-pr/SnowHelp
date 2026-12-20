@@ -1,3 +1,4 @@
+import { COVERAGE_CHECKED_ON } from '../lib/coverage';
 import { TONE_SHORT, toneNote, verdictTone } from '../lib/tone';
 import { useEffect, useState } from 'react';
 import { Faq } from './Faq';
@@ -16,6 +17,38 @@ export type Path = 'plan' | 'travel' | 'stranded';
 
 type Tool = { label: string; icon: React.ReactNode; tone: string; path: Path; sub?: 'sos' | 'survive' | 'numbers' | 'nearby'; row?: string };
 /** Every feature, grouped by the moment you need it, so nothing is hard to find. */
+/** "20 Dec, 5:30 pm" in IST */
+const stamp = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : null;
+
+/** The official and satellite sources behind the verdict, with when each was last updated. Tapping one opens its section. */
+function DataSources({ s, onOpen }: { s: Status; onOpen: (row: string, sub?: 'survive' | 'numbers') => void }) {
+  const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  const rows: { name: string; what: string; when: string; row: string }[] = [
+    { name: 'DGRE (DRDO) avalanche bulletin via NDMA SACHET', what: 'avalanche danger level', when: s.avalanche ? `issued ${stamp(s.avalanche.issued_at)}${s.avalanche.assumed_from ? ', carried over' : ''}` : 'no bulletin for this district now', row: 'leave' },
+    { name: 'IMD weather warnings via NDMA SACHET', what: 'official weather warnings', when: s.weather_warnings ? `checked ${stamp(s.weather_warnings.fetched_at)}` : 'not checked yet', row: 'warnings' },
+    { name: 'NASA GIBS satellite imagery', what: 'snow cover from space', when: `daily image, latest ${yesterday}`, row: 'space' },
+    { name: 'Open-Meteo forecast', what: 'snow, temperature, wind, pressure', when: s.forecast?.as_of ? `updated ${stamp(s.forecast.as_of)}` : `updated ${stamp(s.as_of)}`, row: 'leave' },
+    { name: 'Amazon Location Service (HERE)', what: 'live traffic and nearest help', when: s.live_roads ? `traffic checked ${stamp(s.live_roads.fetched_at)}` : s.nearby ? `places updated ${stamp(s.nearby.fetched_at)}` : 'hourly traffic check', row: 'nearby' },
+    { name: 'TRAI drive tests', what: 'where you may lose signal', when: `published data, checked ${COVERAGE_CHECKED_ON}`, row: 'signal' },
+  ];
+  return (
+    <div className="data-sources" aria-labelledby="h-sources">
+      <h3 id="h-sources" className="data-sources-title">Built on official and satellite data</h3>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.name}>
+            <button className="data-source" onClick={() => onOpen(r.row)}>
+              <span className="ds-name">{r.name}</span>
+              <span className="ds-what">{r.what} · {r.when}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const TOOLS: { title: string; items: Tool[] }[] = [
   { title: 'Before you go', items: [
     { label: 'Road verdict and conditions', icon: <Map size={18} />, tone: 'blue', path: 'plan' },
@@ -59,7 +92,7 @@ export function stateGroup(state: string | undefined) {
 }
 
 function when(iso: string) {
-  return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 }
 
 /** A short winter checklist. Ticks stay on this phone only. */
@@ -163,7 +196,8 @@ export function HomeScreen({
         {s && st && (
           <>
             <div className={`dest-verdict v-${s.verdict} tone-${verdictTone(s.verdict, s.avalanche?.danger_level)}`}>
-              <span className="dest-word">{TONE_SHORT[verdictTone(s.verdict, s.avalanche?.danger_level)]}{toneNote(s.verdict, s.avalanche?.danger_level) ? <span className="dest-alert"> · {toneNote(s.verdict, s.avalanche?.danger_level)}</span> : null}</span>
+              <span className="dest-word">{TONE_SHORT[verdictTone(s.verdict, s.avalanche?.danger_level)]}</span>
+              {toneNote(s.verdict, s.avalanche?.danger_level) && <span className="verdict-alert dest-alert">{toneNote(s.verdict, s.avalanche?.danger_level)}</span>}
               <span className="dest-head">{s.headline}</span>
             </div>
             <ConditionsRow status={s} />
@@ -182,6 +216,7 @@ export function HomeScreen({
             )}
             <p className="dest-time">{st.offline ? `Offline: saved ${ago(st.savedAt)}.` : `Updated ${ago(s.as_of)}.`}</p>
             <button className="btn btn-wide dest-open" onClick={() => onPick(slug!)}>Roads and best time to leave <ChevronRight size={18} aria-hidden="true" /></button>
+            <DataSources s={s} onOpen={(row, sub) => onOpen(sub ? 'stranded' : 'plan', sub, row)} />
           </>
         )}
       </section>

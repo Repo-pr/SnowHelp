@@ -46,6 +46,7 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
   const [shareLoc, setShareLoc] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [badEmail, setBadEmail] = useState<number | null>(null);
 
   useEffect(() => setDest(destination), [destination]);
 
@@ -53,6 +54,15 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
     setContacts((cs) => cs.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
 
   const start = async () => {
+    // Check the contacts here first, so the message is instant and the field is highlighted
+    const problem = contactProblem(contacts);
+    if (problem) {
+      setErr(problem.msg);
+      setBadEmail(problem.index);
+      window.setTimeout(() => (document.getElementById(`trip-email-${problem.index}`) as HTMLInputElement | null)?.focus(), 0);
+      return;
+    }
+    setBadEmail(null);
     setBusy(true);
     setErr(null);
     try {
@@ -122,7 +132,19 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
             <legend>Who should we alert?</legend>
             {contacts.map((c, i) => (
               <div className="contact-row" key={i}>
-                <input type="email" placeholder="Email (required)" value={c.email} onChange={(e) => setC(i, 'email', e.target.value)} />
+                <input
+                  id={`trip-email-${i}`}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="Email (required)"
+                  aria-label={`Contact ${i + 1} email (required)`}
+                  aria-invalid={badEmail === i}
+                  aria-describedby={badEmail === i ? 'trip-err' : undefined}
+                  className={badEmail === i ? 'field-error' : undefined}
+                  value={c.email}
+                  onChange={(e) => { setC(i, 'email', e.target.value); if (badEmail === i) { setBadEmail(null); setErr(null); } }}
+                />
                 <input type="tel" placeholder="Phone, e.g. +919876543210 (optional)" value={c.phone} onChange={(e) => setC(i, 'phone', e.target.value)} />
               </div>
             ))}
@@ -138,13 +160,24 @@ function StartTrip({ destination, district, onStarted }: { destination: string; 
             </p>
           </fieldset>
         </div>
-        {err && <p className="error-text small" role="alert">{err}</p>}
+        {err && <p id="trip-err" className="error-text small" role="alert">{err}</p>}
         <button className="btn btn-wide" onClick={start} disabled={busy}>
           {busy ? 'Starting…' : 'Start trip'}
         </button>
       </div>
     </section>
   );
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** First contact problem: none given, or an email that doesn't look valid. Checked before anything goes to the server. */
+export function contactProblem(cs: { email: string }[]): { index: number; msg: string } | null {
+  const filled = cs.map((c, i) => ({ e: c.email.trim(), i })).filter((x) => x.e);
+  if (!filled.length) return { index: 0, msg: 'Add at least 1 contact email, so someone is told if you don’t check in.' };
+  const bad = filled.find((x) => !EMAIL_RE.test(x.e));
+  if (bad) return { index: bad.i, msg: `“${bad.e}” doesn’t look like an email address. Check it, for example name@gmail.com.` };
+  return null;
 }
 
 // ---------------- active trip ----------------

@@ -1045,3 +1045,24 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .retry-gps .btn { align-self: flex-start; width: auto; }
 .verdict-alert, .dest-alert { white-space: nowrap; }
 @media (max-width: 380px) { .verdict-alert { white-space: normal; } }
+/* Home verdict like the Plan card: word on one line, alert chip below (20 Dec) */
+.dest-verdict { align-items: flex-start; }
+.dest-word { white-space: nowrap; font-size: clamp(1.25rem, 5.6vw, 1.6rem); line-height: 1.15; }
+.dest-alert { align-self: flex-start; font-size: .82rem; white-space: normal; }
+.verdict-label { white-space: nowrap; font-size: clamp(1.6rem, 8vw, 2.4rem); }
+input.field-error { border-color: var(--closed) !important; box-shadow: 0 0 0 2px rgba(198, 40, 40, .25); }
+/* Night hours on the departure timeline (20 Dec): dark hatching over the risk colour */
+.strip-cell { position: relative; }
+.strip-cell.night::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(15, 23, 42, .55) 0 3px, rgba(15, 23, 42, .25) 3px 6px); pointer-events: none; }
+.strip-cell.best::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: #166534; pointer-events: none; }
+.legend .legend-night { background: repeating-linear-gradient(135deg, #334155 0 3px, #64748b 3px 6px); color: #fff; }
+.legend .legend-best { background: #fff; color: #166534; box-shadow: inset 0 -4px 0 #166534; }
+/* Official and satellite data card on home (20 Dec) */
+.data-sources { margin-top: 14px; border: 1px solid var(--border, #cbd5e1); border-radius: 12px; padding: 10px 12px; background: #f8fafc; }
+.data-sources-title { font-size: .95rem; margin: 0 0 6px; }
+.data-sources ul { list-style: none; margin: 0; padding: 0; }
+.data-sources li + li { border-top: 1px solid var(--border, #e2e8f0); }
+.data-source { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; min-height: 44px; }
+.ds-name { font-weight: 700; font-size: .88rem; color: var(--accent, #1d4ed8); }
+.ds-what { font-size: .82rem; color: var(--muted, #475569); }
+.strip .strip-cell { min-height: 0; height: 100%; }
