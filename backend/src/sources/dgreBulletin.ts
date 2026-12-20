@@ -21,9 +21,15 @@ const BASE = `${ROOT}avalanche_warning_bulletin/`;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const UA = 'SnowHelp/0.1 (winter road-safety hackathon project)';
 
+/** DRDO's hosts: drdo.gov.in and its Hindi domain डीआरडीओ.रक्षा.भारत (punycode) */
+const IDN_HOST = 'xn--m1b0a2bb8esed.xn--11b7cb3a6a.xn--h2brj9c';
+const DRDO_HOST = /^(www\.)?(drdo\.gov\.in|xn--m1b0a2bb8esed\.xn--11b7cb3a6a\.xn--h2brj9c)$/i;
+const FULL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
 /** DGRE's own pages that list bulletin PDFs, newest first */
 export const LISTING_PAGES = [
   'https://drdo.gov.in/drdo/en/documents/avalanche-warning-bulletin',
+  `https://${IDN_HOST}/drdo/en/documents/avalanche-warning-bulletin`,
   'https://drdo.gov.in/drdo/en/documents/avalanche-warning-bulletin-archive',
 ];
 
@@ -44,7 +50,7 @@ export function pdfLinks(html: string, pageUrl: string): string[] {
   for (const m of html.matchAll(/href\s*=\s*["']([^"']+?\.pdf)(?:[?#][^"']*)?["']/gi)) {
     try {
       const u = new URL(m[1].replace(/&amp;/g, '&'), pageUrl);
-      if (/(^|\.)drdo\.gov\.in$/i.test(u.hostname) && /awb|avalanche/i.test(u.pathname)) {
+      if (DRDO_HOST.test(u.hostname) && /awb|avalanche/i.test(u.pathname)) {
         u.protocol = 'https:';
         if (!out.includes(u.href)) out.push(u.href);
       }
@@ -67,6 +73,51 @@ export function linkIsForDate(link: string, date: string): boolean {
   );
 }
 
+/** Pure: does this text name `date` (YYYY-MM-DD), e.g. "20 December 2026", "20-12-2026"? */
+export function textHasDate(text: string, date: string): boolean {
+  const [y, m, d] = date.split('-');
+  const t = text.toLowerCase().replace(/\s+/g, ' ');
+  const day = `0?${Number(d)}`;
+  const full = FULL_MONTHS[Number(m) - 1];
+  const mon = full.slice(0, 3);
+  return (
+    new RegExp(`(^|[^0-9])${day}(st|nd|rd|th)?[ -]+(${full}|${mon})[ ,-]+${y}`).test(t) ||
+    new RegExp(`(${full}|${mon}) ${day}(st|nd|rd|th)?,? ${y}`).test(t) ||
+    new RegExp(`(^|[^0-9])${day}[-./]${m}[-./]${y}`).test(t)
+  );
+}
+
+/**
+ * Pure: links on a DGRE listing page for `date`: PDFs named or labelled with the
+ * date, and the bulletin's own page when the row's "View" link isn't a PDF.
+ */
+export function linksForDate(html: string, pageUrl: string, date: string): { pdfs: string[]; pages: string[] } {
+  const pdfs: string[] = [];
+  const pages: string[] = [];
+  for (const m of html.matchAll(/href\s*=\s*["']([^"'#]+)["']/gi)) {
+    let u: URL;
+    try {
+      u = new URL(m[1].replace(/&amp;/g, '&'), pageUrl);
+    } catch {
+      continue;
+    }
+    if (!DRDO_HOST.test(u.hostname)) continue;
+    u.protocol = 'https:';
+    const i = m.index ?? 0;
+    const before = html.slice(Math.max(0, i - 600), i + m[0].length + 200).replace(/<[^>]+>/g, ' ');
+    const labelled = textHasDate(before, date) || textHasDate(decodeURIComponent(u.pathname).replace(/[-_]/g, ' '), date);
+    if (/\.pdf$/i.test(u.pathname)) {
+      if (linkIsForDate(u.href, date) || (labelled && /avalanche|awb/i.test(before + u.pathname))) {
+        u.search = '';
+        if (!pdfs.includes(u.href)) pdfs.push(u.href);
+      }
+    } else if (labelled && /^\/drdo\/(en|hi)\//.test(u.pathname) && !/avalanche-warning-bulletin(-archive)?$/.test(u.pathname)) {
+      if (!pages.includes(u.href) && pages.length < 3) pages.push(u.href);
+    }
+  }
+  return { pdfs, pages };
+}
+
 /** Reads DGRE's listing pages and returns the PDF links for `date` (empty if none) */
 export async function findBulletinLinks(date: string, notes: string[] = []): Promise<string[]> {
   const found: string[] = [];
@@ -80,8 +131,21 @@ export async function findBulletinLinks(date: string, notes: string[] = []): Pro
       }
       const html = await res.text();
       const all = pdfLinks(html, page);
-      for (const l of all) if (linkIsForDate(l, date) && !found.includes(l)) found.push(l);
-      notes.push(`${tag}: ${html.length} chars, ${all.length} PDF links, ${found.length} for this date${all[0] ? `, newest ${all[0].split('/').pop()}` : ''}`);
+      const { pdfs, pages } = linksForDate(html, page, date);
+      for (const l of pdfs) if (!found.includes(l)) found.push(l);
+      // The row's "View" may open the bulletin's own page, with the PDF on it
+      for (const p of found.length ? [] : pages) {
+        try {
+          const r = await dgreGet(p, 15_000);
+          if (!r.ok) continue;
+          const inner = await r.text();
+          for (const l of pdfLinks(inner, p)) if (!found.includes(l)) found.push(l);
+          for (const l of linksForDate(inner, p, date).pdfs) if (!found.includes(l)) found.push(l);
+        } catch {
+          /* try the next */
+        }
+      }
+      notes.push(`${tag}: ${html.length} chars, ${all.length} PDF links, ${pages.length} bulletin pages, ${found.length} for this date${all[0] ? `, newest ${all[0].split('/').pop()}` : ''}`);
       if (found.length) break;
     } catch (err) {
       notes.push(`listing failed: ${(err as Error).message}`);
@@ -170,6 +234,10 @@ export class DgreBulletinSource implements AvalancheSource {
         const text = await pdfToText(new Uint8Array(await res.arrayBuffer()));
         const bulletin = parseDgreText(text, url);
         if (!bulletin) console.warn(`DGRE: fetched ${url} but could not parse it reliably`);
+        if (bulletin && date && !bulletin.issued_at.startsWith(date)) {
+          notes.push(`${url.split('/').pop()} is the ${bulletin.issued_at.slice(0, 10)} bulletin, not ${date}`);
+          continue; // a link found by its label must really be that day's bulletin
+        }
         return bulletin;
       } catch (err) {
         const e = err as Error & { cause?: { code?: string; message?: string } };

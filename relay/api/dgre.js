@@ -5,13 +5,14 @@
  * account only runs in Sydney. The hourly AWS job asks this relay for DGRE's
  * bulletin page and PDF; the relay fetches them unchanged and passes them on.
  *
- * It only fetches DGRE's avalanche bulletin pages and PDFs on drdo.gov.in,
+ * It only fetches DRDO's own pages and PDFs (drdo.gov.in and its Hindi domain),
  * so it can't be used as an open proxy.
  *
  *   GET /api/dgre                 -> {"ok":true,"region":"bom1"}  (health check)
  *   GET /api/dgre?url=<drdo link> -> the page or PDF, unchanged
  */
-const HOSTS = new Set(['drdo.gov.in', 'www.drdo.gov.in']);
+// drdo.gov.in and DRDO's Hindi domain डीआरडीओ.रक्षा.भारत (punycode)
+const HOSTS = new Set(['drdo.gov.in', 'www.drdo.gov.in', 'xn--m1b0a2bb8esed.xn--11b7cb3a6a.xn--h2brj9c']);
 
 export function allowed(raw) {
   let u;
@@ -22,7 +23,8 @@ export function allowed(raw) {
   }
   if (u.protocol !== 'https:' || !HOSTS.has(u.hostname) || u.username || u.port) return null;
   const pdf = u.pathname.startsWith('/drdo/sites/default/files/') && /\.pdf$/i.test(u.pathname) && !u.search;
-  const listing = /^\/drdo\/en\/documents\/avalanche-warning-bulletin(-archive)?$/.test(u.pathname) && /^(\?page=\d{1,3})?$/.test(u.search);
+  // DGRE's bulletin list, and a bulletin's own page that its "View" link may open
+  const listing = /^\/drdo\/(en|hi)\/[a-z0-9/_-]{1,120}$/.test(u.pathname) && /^(\?page=\d{1,3})?$/.test(u.search);
   return pdf || listing ? u : null;
 }
 

@@ -79,3 +79,24 @@ describe('DGRE page link finder', () => {
     expect(linkIsForDate('https://x/DGRE_AWB_19-Dec-2026.pdf', '2026-12-20')).toBe(false);
   });
 });
+
+import { linksForDate, textHasDate } from '../src/sources/dgreBulletin';
+
+describe('DGRE listing rows', () => {
+  const page = 'https://drdo.gov.in/drdo/en/documents/avalanche-warning-bulletin';
+  it('reads dates as DGRE writes them', () => {
+    expect(textHasDate('Avalanche Warning Bulletin- 20 December 2026', '2026-12-20')).toBe(true);
+    expect(textHasDate('Date: 20-12-2026', '2026-12-20')).toBe(true);
+    expect(textHasDate('Avalanche Warning Bulletin- 19 December 2026', '2026-12-20')).toBe(false);
+  });
+  it('finds the row by its label on either DRDO domain, and a View page', () => {
+    const html = `<tr><td>232</td><td>Avalanche Warning Bulletin- 20 December 2026</td>
+      <td><a href="https://xn--m1b0a2bb8esed.xn--11b7cb3a6a.xn--h2brj9c/drdo/sites/default/files/2026-12/awb2012.pdf">View</a></td></tr>`;
+    expect(linksForDate(html, page, '2026-12-20').pdfs).toEqual([
+      'https://xn--m1b0a2bb8esed.xn--11b7cb3a6a.xn--h2brj9c/drdo/sites/default/files/2026-12/awb2012.pdf',
+    ]);
+    const node = `<td>Avalanche Warning Bulletin- 20 December 2026</td><td><a href="/drdo/en/documents/awb-20-dec">View</a></td>`;
+    expect(linksForDate(node, page, '2026-12-20').pages).toEqual(['https://drdo.gov.in/drdo/en/documents/awb-20-dec']);
+    expect(linksForDate(node, page, '2026-12-21').pages).toEqual([]);
+  });
+});
