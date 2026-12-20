@@ -23,11 +23,19 @@ describe('when should I leave: start point and best time', () => {
   });
   it('never suggests a night drive when daylight times exist', () => {
     // Leh: sunrise about 7:20 IST (01:50 UTC), sunset about 17:15 IST (11:45 UTC); 4 h drive
-    const t = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((h) => slot(h, 'unknown', 'low'));
+    const t = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((h) => slot(h, 'caution', 'low'));
     const b = bestWindow(t, { lat: 34.15, lon: 77.58 })!;
     expect(b.daylight).toBe(true);
     expect(b.from.start).toBe(t[2].start);
     expect(Date.parse(b.to.start) - Date.parse(b.from.start)).toBeLessThanOrEqual(3 * 3_600_000);
+  });
+  it('never offers a check-locally slot as the best time', () => {
+    const t = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((h) => slot(h, 'unknown', 'low'));
+    expect(bestWindow(t, { lat: 34.15, lon: 77.58 })).toBeNull();
+  });
+  it('uses the server\'s darkness flag when present', () => {
+    const t = [0, 1, 2].map((h) => ({ ...slot(h, 'caution', 'low'), dark: h !== 1 }));
+    expect(bestWindow(t, null)!.from.start).toBe(t[1].start);
   });
   it('offers my location and a town search', () => {
     const html = renderToString(<StartPoint value={null} onChange={() => {}} online />).replace(/<!-- -->/g, '');

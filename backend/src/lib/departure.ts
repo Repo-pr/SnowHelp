@@ -38,7 +38,7 @@ export interface Reason {
 export interface DayPicture {
   roads: Pick<RoadEntry, 'name' | 'status' | 'reason'>[] | null; // null = no road report
   roadsAreDemo: boolean;
-  avalanche: Pick<AvalancheReading, 'danger_level' | 'level' | 'above_m' | 'valid_until'> | null;
+  avalanche: (Pick<AvalancheReading, 'danger_level' | 'level' | 'above_m' | 'valid_until'> & { issued_at?: string; assumed_from?: string }) | null;
   avalancheCovered: boolean;
 }
 
@@ -60,12 +60,26 @@ export interface Assessment {
   heavy_snow_from: string | null;
   snow_during_trip_cm: number | null;
   sunset: string | null;
+  dark: boolean;
+}
+
+export interface TimelineSlot {
+  start: string;
+  arrive: string;
+  verdict: Verdict;
+  confidence: Confidence;
+  summary: string;
+  /** part of the drive is between sunset and sunrise */
+  dark: boolean;
+  reasons: Reason[];
 }
 
 export interface DeparturePlan extends Assessment {
   leave_before: string | null;
   wait_until: string | null;
-  timeline: { start: string; arrive: string; verdict: Verdict; confidence: Confidence; summary: string }[];
+  timeline: TimelineSlot[];
+  /** best start in the next 24 h: daylight only, never worse than caution; null = no clearly safe time */
+  best: { start: string; arrive: string; verdict: Verdict } | null;
 }
 
 // ---------- helpers ----------
@@ -82,6 +96,12 @@ export function clock(x: string, sameDayAs?: string): string {
   const s = `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
   if (!sameDayAs || dateOf(x) === dateOf(sameDayAs)) return s;
   return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${s}`;
+}
+
+/** "20 Dec" from an ISO date or time */
+function dayMonth(x: string): string {
+  const [, m, d] = x.slice(0, 10).split('-').map(Number);
+  return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]}`;
 }
 
 function listNames(names: string[]) {
@@ -137,8 +157,10 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
     }
   }
 
+  // Carry the latest bulletin over after it runs out, until a newer one arrives (labelled as assumed)
   const av = day.avalanche;
-  if (av && t(av.valid_until) >= s) {
+  const carried = !!av && t(av.valid_until) < s;
+  if (av) {
     const where = av.above_m ? ` above ${av.above_m} m` : '';
     if (av.danger_level >= 4) {
       worse('closed');
@@ -147,11 +169,17 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
       worse('caution');
       reasons.push({ kind: 'avalanche', severity: 'caution', text: `Avalanche danger is level ${av.danger_level} (${av.level})${where}. Avoid stopping under snow-loaded slopes.` });
     }
-    if (t(av.valid_until) < a) {
+    if (carried || av.assumed_from) {
       down();
       reasons.push({
         kind: 'avalanche_expires', severity: 'info',
-        text: `The avalanche warning runs out at ${clock(av.valid_until, ctx.now)}, before you arrive. A new one is issued around then; check again.`,
+        text: `Assuming the avalanche level issued ${dayMonth(av.assumed_from ?? av.issued_at ?? av.valid_until)} holds: DGRE issues a new bulletin around 5 PM each day; check again.`,
+      });
+    } else if (t(av.valid_until) < a) {
+      down();
+      reasons.push({
+        kind: 'avalanche_expires', severity: 'info',
+        text: `The avalanche warning runs out at ${clock(av.valid_until, ctx.now)}, before you arrive. Until a new one arrives we assume the same level holds; check again.`,
       });
     }
   } else if (day.avalancheCovered) {
@@ -161,7 +189,7 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
   }
   // No official road report: an official avalanche reading makes it caution, otherwise unknown (computeVerdict R2)
   if (noRoads) {
-    worse(av && t(av.valid_until) >= s ? 'caution' : 'unknown');
+    worse(av ? 'caution' : 'unknown');
     conf = 0; // never more than low confidence without an official road report
   }
 
@@ -247,7 +275,7 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
             : `Likely closed or blocked by snow when you arrive at ${clock(arrive, ctx.now)}.`
           : 'We cannot tell: there is no current official road report.';
 
-  return { start, arrive, verdict_on_arrival: verdict, confidence, summary, reasons, heavy_snow_from: heavyFrom, snow_during_trip_cm: tripSnow, sunset };
+  return { start, arrive, verdict_on_arrival: verdict, confidence, summary, reasons, heavy_snow_from: heavyFrom, snow_during_trip_cm: tripSnow, sunset, dark: dark.length > 0 };
 }
 
 // ---------- the whole plan: one assessment, a 24-hour timeline and a suggestion ----------
@@ -262,8 +290,14 @@ export function planDeparture(ctx: DepartureContext, start: string, durationMin:
   const first = Math.ceil(t(ctx.now) / step) * step;
   const timeline = Array.from({ length: (TIMELINE_HOURS * 60) / STEP_MIN }, (_, i) => {
     const x = assess(ctx, iso(first + i * step), durationMin);
-    return { start: x.start, arrive: x.arrive, verdict: x.verdict_on_arrival, confidence: x.confidence, summary: x.summary };
+    return { start: x.start, arrive: x.arrive, verdict: x.verdict_on_arrival, confidence: x.confidence, summary: x.summary, dark: x.dark, reasons: x.reasons };
   });
+
+  // Best start: daylight only (leave after sunrise, arrive before sunset), never "can't tell" or
+  // closed, open before caution, then the earliest. Null = no clearly safe time in the next 24 h.
+  const okay = timeline.filter((x) => !x.dark && (x.verdict === 'open' || x.verdict === 'caution'));
+  okay.sort((p, q) => RANK[p.verdict] - RANK[q.verdict] || t(p.start) - t(q.start));
+  const best = okay[0] ? { start: okay[0].start, arrive: okay[0].arrive, verdict: okay[0].verdict } : null;
 
   // leave_before: latest start that still arrives before heavy snow and before dark
   let leaveBefore: string | null = null;
@@ -289,8 +323,8 @@ export function planDeparture(ctx: DepartureContext, start: string, durationMin:
   const official = main.reasons.some((r) => r.kind === 'road_closed');
   if (main.verdict_on_arrival !== 'open' && !official) {
     const later = timeline.filter((x) => t(x.start) > t(main.start));
-    const best = later.find((x) => x.verdict === 'open') ?? later.find((x) => RANK[x.verdict] < RANK[main.verdict_on_arrival]);
-    waitUntil = best?.start ?? null;
+    const better = later.find((x) => x.verdict === 'open' && !x.dark) ?? later.find((x) => !x.dark && RANK[x.verdict] < RANK[main.verdict_on_arrival]);
+    waitUntil = better?.start ?? null;
   }
 
   const summary = waitUntil
@@ -299,5 +333,5 @@ export function planDeparture(ctx: DepartureContext, start: string, durationMin:
       ? `${main.summary} Leave before ${clock(leaveBefore, ctx.now)} to arrive before ${lbWhy}.`
       : main.summary;
 
-  return { ...main, summary, leave_before: leaveBefore, wait_until: waitUntil, timeline };
+  return { ...main, summary, leave_before: leaveBefore, wait_until: waitUntil, timeline, best };
 }

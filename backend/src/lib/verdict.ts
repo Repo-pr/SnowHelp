@@ -15,7 +15,7 @@ import type { AvalancheReading, ForecastSummary, RoadEntry, Verdict } from '../s
 
 export interface VerdictInput {
   /** null = no current bulletin */
-  avalanche: Pick<AvalancheReading, 'danger_level' | 'level' | 'above_m' | 'inferred'> | null;
+  avalanche: Pick<AvalancheReading, 'danger_level' | 'level' | 'above_m' | 'inferred' | 'assumed_from'> | null;
   /** true if DGRE normally covers this district */
   avalancheCovered: boolean;
   /** null = no current road report */
@@ -45,7 +45,15 @@ function listNames(names: string[]): string {
 
 function avalanchePhrase(a: NonNullable<VerdictInput['avalanche']>): string {
   const where = a.above_m ? ` above ${a.above_m} m` : '';
-  return `Avalanche danger ${cap(a.level)}${where}`;
+  return `Avalanche danger ${cap(a.level)}${where}${assumedNote(a)}`;
+}
+
+/** " (assuming the level issued 20 Dec holds)" when the bulletin is carried over */
+function assumedNote(a: NonNullable<VerdictInput['avalanche']>): string {
+  if (!a.assumed_from) return '';
+  const [y, m, d] = a.assumed_from.split('-').map(Number);
+  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
+  return y ? ` (assuming the level issued ${d} ${mon} holds)` : '';
 }
 
 function coverageFor(input: VerdictInput): VerdictResult['coverage'] {
@@ -93,7 +101,7 @@ export function computeVerdict(input: VerdictInput): VerdictResult {
       ? `Live traffic data shows no closure on ${listNames(live.checked)}, but it isn't an official report: check with local police before you go`
       : 'No official road report: check with local police before you go';
     if (av) {
-      const lead = av.inferred ? 'No avalanche warning in force (level 1)' : avalanchePhrase(av);
+      const lead = av.inferred ? `No avalanche warning in force (level 1)${assumedNote(av)}` : avalanchePhrase(av);
       return out('caution', `${lead}. ${roadsLine}`);
     }
     if (input.forecast?.snow_next_24h) {

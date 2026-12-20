@@ -171,3 +171,39 @@ describe('planDeparture: suggestions and timeline', () => {
     expect(night.verdict).toBe('caution');
   });
 });
+
+describe('best start (final-day rules)', () => {
+  const demoDay: Partial<DayPicture> = {
+    roads: [{ name: 'Manali-Keylong', status: 'caution', reason: null }],
+    roadsAreDemo: true,
+    avalanche: { danger_level: 2, level: 'yellow', above_m: 3000, valid_until: '2026-12-18T17:30:00+05:30', issued_at: '2026-12-17T17:30:00+05:30' },
+  };
+
+  it('Lahaul-Spiti, 4 h drive: best is a daylight start that arrives before sunset', () => {
+    const p = planDeparture(ctx({ now: '2026-12-18T02:00:00+05:30' }, demoDay), '2026-12-18T02:00:00+05:30', 240);
+    const sun = sunTimes('2026-12-18', KEYLONG.lat, KEYLONG.lon)!;
+    expect(p.best).not.toBeNull();
+    expect(Date.parse(p.best!.start)).toBeGreaterThanOrEqual(Date.parse(sun.sunrise));
+    expect(Date.parse(p.best!.arrive)).toBeLessThanOrEqual(Date.parse(sun.sunset));
+    expect(p.best!.verdict).toBe('caution');
+  });
+
+  it('never picks a "can\'t tell" slot, and says none when nothing beats risky', () => {
+    const p = planDeparture(ctx({ now: '2026-12-18T02:00:00+05:30' }, { ...demoDay, avalanche: null, avalancheCovered: false }), '2026-12-18T02:00:00+05:30', 240);
+    expect(p.timeline.every((x) => x.verdict === 'unknown' || x.dark || x.verdict === 'caution')).toBe(true);
+    expect(p.best === null || p.best.verdict !== 'unknown').toBe(true);
+  });
+
+  it('every slot carries its reasons, including darkness', () => {
+    const p = planDeparture(ctx({ now: '2026-12-18T02:00:00+05:30' }, demoDay), '2026-12-18T02:00:00+05:30', 240);
+    expect(p.timeline[0].reasons.some((r) => r.kind === 'dark')).toBe(true);
+    expect(p.timeline[0].dark).toBe(true);
+    expect(p.timeline[0].reasons.find((r) => r.kind === 'dark')!.text).toMatch(/Black ice/);
+  });
+
+  it('carries the bulletin over after valid_until instead of going blank', () => {
+    const a = assess(ctx({ now: '2026-12-18T20:00:00+05:30' }, demoDay), '2026-12-19T09:00:00+05:30', 240);
+    expect(a.verdict_on_arrival).not.toBe('unknown');
+    expect(a.reasons.find((r) => r.kind === 'avalanche_expires')!.text).toMatch(/^Assuming the avalanche level issued 17 Dec holds/);
+  });
+});

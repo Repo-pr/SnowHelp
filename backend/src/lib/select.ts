@@ -28,8 +28,17 @@ export function pickAvalanche(readings: AvalancheReading[], ref: string): Avalan
         Number(a.inferred ?? false) - Number(b.inferred ?? false) ||
         Date.parse(b.issued_at) - Date.parse(a.issued_at),
     );
-  return valid[0] ?? null;
+  if (valid[0]) return valid[0];
+  // Carry the latest bulletin over until a newer one arrives (labelled as assumed), for up to
+  // CARRY_OVER_H after it ran out, so a district doesn't drop to "Check locally" between bulletins.
+  const last = readings
+    .filter((r) => Date.parse(r.issued_at) <= t && Date.parse(r.valid_until) < t && t - Date.parse(r.valid_until) <= CARRY_OVER_H * 3_600_000)
+    .sort((a, b) => Date.parse(b.issued_at) - Date.parse(a.issued_at) || Number(a.inferred ?? false) - Number(b.inferred ?? false))[0];
+  return last ? { ...last, assumed_from: last.issued_at.slice(0, 10) } : null;
 }
+
+/** How long after a bulletin runs out it is still carried over (labelled as assumed) */
+export const CARRY_OVER_H = 72;
 
 /**
  * A real report for the date (or the day before) that is under 24 h old at `ref`.

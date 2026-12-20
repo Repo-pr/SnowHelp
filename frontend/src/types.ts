@@ -18,6 +18,8 @@ export interface Avalanche {
   issued_at: string;
   valid_until: string;
   url: string;
+  /** IST date of the bulletin carried over after it ran out ("assuming the level issued <date> holds") */
+  assumed_from?: string;
 }
 
 export interface Road {
@@ -129,6 +131,10 @@ export interface Slot {
   verdict: Verdict;
   confidence: Confidence;
   summary: string;
+  /** part of the drive is between sunset and sunrise (added 20 Dec; older backends leave it out) */
+  dark?: boolean;
+  /** reasons for this departure time (added 20 Dec) */
+  reasons?: Reason[];
 }
 
 export interface Departure {

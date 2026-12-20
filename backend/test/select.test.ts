@@ -23,8 +23,14 @@ describe('pickAvalanche', () => {
     expect(pickAvalanche([b16, b17], '2026-12-17T10:00:00+05:30')).toBe(b16);
     expect(pickAvalanche([b16, b17], '2026-12-17T20:00:00+05:30')).toBe(b17);
   });
-  it('returns null when every bulletin has expired', () => {
-    expect(pickAvalanche([b16], '2026-12-17T18:00:00+05:30')).toBeNull();
+  it('carries the latest bulletin over after it expires, labelled as assumed', () => {
+    const got = pickAvalanche([b16], '2026-12-17T18:00:00+05:30');
+    expect(got?.danger_level).toBe(b16.danger_level);
+    expect(got?.assumed_from).toBe(b16.issued_at.slice(0, 10));
+  });
+
+  it('stops carrying a bulletin over 72 hours after it expired', () => {
+    expect(pickAvalanche([b16], '2026-12-21T18:00:00+05:30')).toBeNull();
   });
 });
 

@@ -40,23 +40,23 @@ export function inDaylight(x: Slot, point: { lat: number; lon: number }): boolea
 }
 
 /**
- * The earliest stretch with the best verdict and confidence, at most 3 hours long. With a point,
- * only times that leave after sunrise and arrive before sunset count, so it never suggests a night drive;
- * when no such time exists (a very long drive), it says so with daylight: false.
+ * The best stretch to leave, at most 3 hours long. Only daylight departures count (leave after
+ * sunrise, arrive before sunset), and only slots that are open or risky: a "check locally" slot is
+ * never offered as the best time. Null = no clearly safe time in the next 24 hours.
  */
 export function bestWindow(timeline: Slot[], point?: { lat: number; lon: number } | null): { from: Slot; to: Slot; index: number; daylight: boolean } | null {
   if (!timeline.length) return null;
-  const day = point ? timeline.map((x) => inDaylight(x, point)) : timeline.map(() => true);
-  const daylight = day.some(Boolean);
-  const ok = (i: number) => (daylight ? day[i] : true);
+  const isDay = (x: Slot) => (x.dark !== undefined ? !x.dark : point ? inDaylight(x, point) : true);
+  const ok = (i: number) => isDay(timeline[i]) && (timeline[i].verdict === 'open' || timeline[i].verdict === 'caution');
   const score = (x: Slot) => RANK[x.verdict] * 10 + CRANK[x.confidence];
   const idxs = timeline.map((_, i) => i).filter(ok);
+  if (!idxs.length) return null;
   const best = Math.min(...idxs.map((i) => score(timeline[i])));
   const i = idxs.find((k) => score(timeline[k]) === best)!;
   let j = i;
   const maxEnd = Date.parse(timeline[i].start) + 3 * 3_600_000;
   while (j + 1 < timeline.length && ok(j + 1) && score(timeline[j + 1]) === best && Date.parse(timeline[j + 1].start) <= maxEnd) j++;
-  return { from: timeline[i], to: timeline[j], index: i, daylight };
+  return { from: timeline[i], to: timeline[j], index: i, daylight: true };
 }
 
 type State = { s: 'loading' } | { s: 'done'; d: Departure } | { s: 'error'; msg: string };
@@ -165,7 +165,15 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
 
       {timeline.length > 0 && online && (() => {
         const b = bestWindow(timeline, point);
-        if (!b) return null;
+        if (!b) {
+          return (
+            <div className="section best-time best-none" aria-live="polite">
+              <span className="best-label">Best time to leave</span>
+              <span className="best-when">No clearly safe time in the next 24 hours: check locally</span>
+              <span className="small">No daylight departure in the next 24 hours avoids a likely closure or missing data. Ask the local police before you go, or split the journey.</span>
+            </div>
+          );
+        }
         return (
           <div className="section best-time" aria-live="polite">
             <span className="best-label">Best time to leave</span>
@@ -175,12 +183,7 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
             <span className="small">
               Road on arrival: {VERDICT_LABEL[b.from.verdict].toLowerCase()} · arrive about {clock(b.from.arrive)} · {CONF_LABEL[b.from.confidence].toLowerCase()}
             </span>
-            {!b.daylight && point && (
-              <span className="small error-text">No start time lets you arrive before sunset with this drive time. Split the journey or leave very early.</span>
-            )}
-            {b.from.verdict === 'unknown' && (
-              <span className="small muted">There is no official road report, so this is the best time by weather and daylight only. Ask the local police before you go.</span>
-            )}
+            <span className="small muted">Leaves after sunrise and arrives before sunset. With no official road report, this is the best time by avalanche level, weather and daylight: ask the local police before you go.</span>
             {idx !== b.index && <button className="btn btn-small btn-ghost" onClick={() => pick(b.index)}>Show this time</button>}
           </div>
         );
@@ -219,7 +222,7 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
             <span className="v-open">Likely open</span>
             <span className="v-caution">Risky</span>
             <span className="v-closed">Likely closed</span>
-            <span className="v-unknown">Can’t tell</span>
+            <span className="v-unknown">Check locally</span>
           </div>
         </div>
       )}
@@ -238,20 +241,22 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
               </button>
             )}
           </div>
-          {shown ? (
+          {shown || slot.reasons ? (
             <>
               <ul className="reasons">
-                {shown.reasons.map((r, i) => (
+                {(shown?.reasons ?? slot.reasons ?? []).map((r, i) => (
                   <li key={i} className={`sev-${r.severity}`}>
                     <span aria-hidden="true">{SEV_ICON[r.severity]}</span> {r.text}
                   </li>
                 ))}
-                {shown.reasons.length === 0 && <li>No warnings for this trip from the data we have.</li>}
+                {(shown?.reasons ?? slot.reasons ?? []).length === 0 && <li>No warnings for this trip from the data we have.</li>}
               </ul>
-              <p className="source plan-note">
-                {shown.demo_data && <strong>Road status is DEMO DATA. </strong>}
-                {shown.note} Rules: see “How SnowHelp decides” in our docs.
-              </p>
+              {shown && (
+                <p className="source plan-note">
+                  {shown.demo_data && <strong>Road status is DEMO DATA. </strong>}
+                  {shown.note} Rules: see “How SnowHelp decides” in our docs.
+                </p>
+              )}
             </>
           ) : (
             <p className="plan-note small muted">{st.s === 'loading' ? 'Loading the reasons…' : ''}</p>

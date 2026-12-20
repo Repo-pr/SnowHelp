@@ -57,6 +57,11 @@ export interface AvalancheReading {
   url: string;
   /** true = level 1 inferred from "no DGRE alert in force" (SACHET), not read from a bulletin */
   inferred?: boolean;
+  /**
+   * Set when no reading is valid at the time asked about, so the latest one is carried over
+   * ("assuming the level issued <date> holds") until a newer bulletin arrives. The IST date it was issued.
+   */
+  assumed_from?: string;
 }
 
 export interface AvalancheSource {
