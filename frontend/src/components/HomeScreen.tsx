@@ -29,6 +29,10 @@ function olderLine(older: { name: string; issued_at: string; carried: boolean }[
 const stamp = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : null;
 
+/** "19 Dec" in IST */
+const dayOnly = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '';
+
 /** The official and satellite sources behind the verdict, with when each was last updated. Tapping one opens its section. */
 function DataSources({ s, onOpen }: { s: Status; onOpen: (row: string, sub?: 'survive' | 'numbers') => void }) {
   const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
@@ -272,11 +276,18 @@ export function HomeScreen({
                   </p>
                 )}
                 <p className="news-sub">
-                  {o.elevated_avalanche.length
-                    ? <>Danger level 2 or higher in {o.elevated_avalanche.map((e) => `${e.name} (level ${e.level})`).join(', ')}.</>
-                    : 'No district shows danger level 2 or higher.'}
+                  {(() => {
+                    const older = new globalThis.Map((o.avalanche_bulletin?.older ?? []).map((d) => [d.name, d.issued_at] as const));
+                    if (!o.elevated_avalanche.length) return 'No district shows danger level 2 or higher.';
+                    const list = o.elevated_avalanche
+                      .map((e) => `${e.name} (level ${e.level}${older.has(e.name) ? `, from ${dayOnly(older.get(e.name))}` : ''})`)
+                      .join(', ');
+                    return <>{older.size ? 'Current levels, some carried over from an earlier bulletin' : 'Current levels'}: danger level 2 or higher in {list}.</>;
+                  })()}
                   {o.avalanche_bulletin?.url && (
-                    <> <a href={o.avalanche_bulletin.url} target="_blank" rel="noreferrer">Read the bulletin <ExternalLink size={13} aria-hidden="true" /></a></>
+                    <> <a href={o.avalanche_bulletin.url} target="_blank" rel="noreferrer">
+                      Read the {dayOnly(o.avalanche_bulletin.issued_at)} alert{o.avalanche_bulletin.covers?.length ? ` (${o.avalanche_bulletin.covers.join(', ')})` : ''} <ExternalLink size={13} aria-hidden="true" />
+                    </a></>
                   )}
                 </p>
               </div>
