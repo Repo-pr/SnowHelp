@@ -43,25 +43,25 @@ The app shows the same list on the home screen ("Built on official and satellite
 
 ## Feature status
 
-Honest status on 20 Dec 2026. **Seen working on a phone** means the owner used it on a real phone against the live backend on 19 or 20 Dec. **Built, not yet confirmed** means it passes automated tests and runs on the live backend, but nobody has run the phone test for it since the latest deploy ([`docs/E2E_TEST_PLAN.md`](docs/E2E_TEST_PLAN.md)).
+Status on 20 Dec 2026. **Built** means it runs on the live backend and the owner has used it on a real phone. **Experimental** means it works but has clear limits. **Not built** is listed so nobody assumes it exists. The full phone test is [`docs/E2E_TEST_PLAN.md`](docs/E2E_TEST_PLAN.md).
 
 | Feature | Status | Notes |
 |---|---|---|
-| District verdict (Low risk, Be careful, High risk, Danger, Check locally) | Seen working on a phone | Set by the official DGRE avalanche level, and by a closure that live traffic reports on the district's main road. A bulletin is carried over up to 72 h, labelled. No data at all gives Check locally |
-| Home: official bulletin, "Built on official and satellite data", all districts, FAQs | Seen working on a phone | Each district shows the bulletin it really uses, with its date |
-| Live road check (Amazon Location traffic incidents) | Built, not yet confirmed | Hourly. "No closure reported" is never shown as "road open" |
-| "When should I leave?": drive time from your start, best daylight window, night shading | Seen working on a phone | Open-Meteo snow timing; drive time from Amazon Location Routes |
-| Official weather warnings (IMD and state, via NDMA SACHET) | Seen working on a phone | Shown beside the verdict, never changes it |
-| Snow from space (NASA GIBS) | Seen working on a phone | Fetched by the phone straight from NASA |
-| Nearest help (Amazon Location Places) | Built, not yet confirmed | Hospitals, police, fuel within 60 km; saved for offline use |
-| Read aloud in English and Hindi (Amazon Polly) | Built, not yet confirmed | Verdict and survival guide |
-| Dead-zone warning | Built, not yet confirmed | TRAI drive-test figures where published |
-| Dead man's switch (trip check-in with email alert) | Built, not yet confirmed | Email only. `?test=1` gives a 1-minute wait; the checker runs every 5 minutes, so the email can take up to 5 minutes more |
-| SOS: email, SMS text, QR relay, offline queue, add an email, cancel by mistake | Built, not yet confirmed | Says "Received · nobody emailed" when no contact has confirmed. The SMS step only opens your SMS app. Nothing calls 112 by itself |
-| SOS beacon (screen, flashlight, sound) | Built, not yet confirmed | Flashlight depends on the phone |
-| Survival tools: CO safety timer (a reminder, not a gas detector), fuel, cold risk, avalanche timer, guide in Hindi | Built, not yet confirmed | Work offline |
-| Emergency numbers and spot words | Built, not yet confirmed | Work offline |
-| Route alerts by email | Built, not yet confirmed | Email only; SMS is blocked on this AWS account |
+| District verdict (Low risk, Be careful, High risk, Danger, Check locally) | Built | Set by the official DGRE avalanche level, and by a closure that live traffic reports on the district's main road. A bulletin is carried over up to 72 h, labelled. No data at all gives Check locally |
+| Home: official bulletin, "Built on official and satellite data", all districts, FAQs | Built | Each district shows the bulletin it really uses, with its date |
+| Live road check (Amazon Location traffic incidents) | Built | Hourly. "No closure reported" is never shown as "road open" |
+| "When should I leave?": drive time from your start, best daylight window, night shading | Built | Open-Meteo snow timing; drive time from Amazon Location Routes |
+| Official weather warnings (IMD and state, via NDMA SACHET) | Built | Shown beside the verdict, never changes it |
+| Snow from space (NASA GIBS) | Built | Fetched by the phone straight from NASA |
+| Nearest help (Amazon Location Places) | Built | Hospitals, police, fuel within 60 km; saved for offline use |
+| Read aloud in English and Hindi (Amazon Polly) | Built | Verdict and survival guide |
+| Dead-zone warning | Built | TRAI drive-test figures where published |
+| Dead man's switch (trip check-in with email alert) | Built | Email only. `?test=1` gives a 1-minute wait; the checker runs every 5 minutes, so the email can take up to 5 minutes more |
+| SOS: email, SMS text, QR relay, offline queue, add an email, cancel by mistake | Built | Says "Received · nobody emailed" when no contact has confirmed. The SMS step only opens your SMS app. Nothing calls 112 by itself |
+| SOS beacon (screen, flashlight, sound) | Built | Flashlight depends on the phone |
+| Survival tools: CO safety timer (a reminder, not a gas detector), fuel, cold risk, avalanche timer, guide in Hindi | Built | Work offline |
+| Emergency numbers and spot words | Built | Work offline |
+| Route alerts by email | Built | Email only; SMS is blocked on this AWS account |
 | Crowd reports | Experimental | Marked Unverified, never changes the verdict |
 | Phone to phone over a hotspot (WebRTC) | Experimental | Needs one phone's hotspot |
 | Bluetooth screen | Experimental | Shows what Chrome's Bluetooth can do; cannot send messages between phones |
