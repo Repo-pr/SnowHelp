@@ -16,3 +16,5 @@ resolve_s3 = true
 s3_prefix = "snowhelp"
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
+# Mumbai relay for DGRE PDFs (drdo.gov.in refuses non-Indian connections); see relay/README.md
+parameter_overrides = "DgreRelayUrl=https://snowhelp-relay.vercel.app/api/dgre"
