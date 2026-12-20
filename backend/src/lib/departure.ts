@@ -173,13 +173,13 @@ export function assess(ctx: DepartureContext, start: string, durationMin: number
       down();
       reasons.push({
         kind: 'avalanche_expires', severity: 'info',
-        text: `Assuming the avalanche level issued ${dayMonth(av.assumed_from ?? av.issued_at ?? av.valid_until)} holds. DGRE usually issues a new bulletin each day; until one arrives we assume the last level holds.`,
+        text: `Assuming the avalanche level issued ${dayMonth(av.assumed_from ?? av.issued_at ?? av.valid_until)} holds. DGRE usually issues a new bulletin around 5:30 PM each day.`,
       });
     } else if (t(av.valid_until) < a) {
       down();
       reasons.push({
         kind: 'avalanche_expires', severity: 'info',
-        text: `The avalanche warning runs out at ${clock(av.valid_until, ctx.now)}, before you arrive. DGRE usually issues a new bulletin each day; until one arrives we assume the last level holds.`,
+        text: `The avalanche warning runs out at ${clock(av.valid_until, ctx.now)}, before you arrive. DGRE usually issues a new bulletin around 5:30 PM each day.`,
       });
     }
   } else if (day.avalancheCovered) {

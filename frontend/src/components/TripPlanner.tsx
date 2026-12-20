@@ -37,7 +37,9 @@ const CRANK: Record<Confidence, number> = { high: 0, medium: 1, low: 2 };
 /** Older backends word the no-road-report and bulletin reasons differently: show the current wording */
 function reasonText(r: { kind: string; text: string }): string {
   if (r.kind === 'demo_data') return NO_ROAD_REPORT;
-  return r.text.replace('DGRE issues a new bulletin around 5 PM each day; check again.', 'DGRE usually issues a new bulletin each day; until one arrives we assume the last level holds.');
+  return r.text
+    .replace(/holds[.:] DGRE (issues a new bulletin around 5 PM each day; check again|usually issues a new bulletin each day; until one arrives we assume the last level holds)\./, 'holds. DGRE usually issues a new bulletin around 5:30 PM each day.')
+    .replace(/before you arrive\. (A new one is issued around then; check again|Until a new one arrives we assume the same level holds; check again|DGRE usually issues a new bulletin each day; until one arrives we assume the last level holds)\./, 'before you arrive. DGRE usually issues a new bulletin around 5:30 PM each day.');
 }
 
 /** True when this departure time is between sunset and sunrise at the district (for shading the timeline) */
@@ -279,7 +281,6 @@ export function TripPlanner({ slug, online, point }: { slug: string; online: boo
               </ul>
               {shown && (
                 <p className="source plan-note">
-                  {shown.demo_data && <strong>{NO_ROAD_REPORT} </strong>}
                   {shown.note} Rules: see “How SnowHelp decides” in our docs.
                 </p>
               )}

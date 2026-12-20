@@ -75,6 +75,7 @@ function measure(url: string): Promise<number | null> {
       }
     };
     img.onerror = () => resolve(null);
+    window.setTimeout(() => resolve(null), 8000); // never hold the picture up on this check
     img.src = url;
   });
 }
@@ -93,12 +94,14 @@ export function SnowFromSpace({ lat, lon, place, online }: { lat: number; lon: n
 
   useEffect(() => { setStack(0); setState('loading'); }, [view, ago, lat, lon]);
 
+  // Hide "Asking NASA…" as soon as the picture is in; then check in the background whether it is mostly empty
   const onLoad = async () => {
+    setState('ok');
     const share = await measure(url);
     if (share !== null && share > 0.7) {
       if (auto && ago < MAX_DAYS_BACK) setAgo(ago + 1);
       else setState('empty');
-    } else setState('ok');
+    }
   };
   const onError = () => {
     if (stack < STACKS[view].length - 1) setStack(stack + 1);
@@ -137,7 +140,7 @@ export function SnowFromSpace({ lat, lon, place, online }: { lat: number; lon: n
               )}
               {state === 'loading' && <p className="small space-msg">Asking NASA for {dayLabel(ago).toLowerCase()}…</p>}
               {state === 'empty' && <p className="small space-msg">NASA's satellites have no clear picture here for {date} yet. Try another day.</p>}
-              {state === 'failed' && <p className="small space-msg">NASA's picture service didn't answer. Try again later.</p>}
+              {state === 'failed' && <p className="small space-msg">Couldn’t load NASA’s picture for {date}. Try another day or check your signal.</p>}
               <span className="space-pin" aria-hidden="true" title={place} />
             </div>
             <p className="source">
