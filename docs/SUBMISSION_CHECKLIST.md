@@ -31,7 +31,7 @@ Tick each line yourself. Nothing on GitHub changes without the owner's yes.
 - [ ] Account id, email addresses and phone numbers blurred.
 - [ ] Uploaded to YouTube as **Public** or **Unlisted** (not Private).
 - [ ] Link opened in a signed-out browser window, and it plays.
-- [ ] Link added to `README.md` and `docs/WRITEUP.md` (the "Demo video" lines).
+- [x] Link added to `README.md` and `docs/WRITEUP.md`: https://youtu.be/vA_I5bdOyjk
 
 ## Form
 

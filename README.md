@@ -4,7 +4,7 @@
 
 > **SnowHelp is not a replacement for emergency services. In an emergency call 112.**
 
-**Live app:** https://main.d1mgdn23xn0huf.amplifyapp.com · **Demo video:** _add the YouTube link here_ · **Writeup:** [`docs/WRITEUP.md`](docs/WRITEUP.md)
+**Live app:** https://main.d1mgdn23xn0huf.amplifyapp.com · **Demo video:** https://youtu.be/vA_I5bdOyjk · **Writeup:** [`docs/WRITEUP.md`](docs/WRITEUP.md)
 
 [Try it in 2 minutes](#try-it-in-2-minutes) · [Built on AWS](#built-on-aws) · [Data sources](#data-sources) · [Feature status](#feature-status) · [Limits](#limits-and-honest-caveats)
 

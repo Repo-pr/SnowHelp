@@ -3,7 +3,7 @@
 **Winter Hacks (WeMakeDevs x AWS), December 2026**
 
 - Live app: https://main.d1mgdn23xn0huf.amplifyapp.com
-- Demo video: _add the YouTube link here_
+- Demo video: https://youtu.be/vA_I5bdOyjk
 - Code: https://github.com/Repo-pr/SnowHelp
 
 > SnowHelp is not a replacement for emergency services. In an emergency call 112.
