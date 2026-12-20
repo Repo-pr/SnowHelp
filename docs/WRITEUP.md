@@ -1,6 +1,6 @@
 # SnowHelp: winter hill-road safety, built on AWS
 
-**Winter Hacks (WeMakeDevs x AWS), December 2026**
+**Winter Hacks (WeMakeDevs x AWS), December 2026 · Team Nexora**
 
 - Live app: https://main.d1mgdn23xn0huf.amplifyapp.com
 - Demo video: https://youtu.be/vA_I5bdOyjk
@@ -12,7 +12,7 @@
 
 Every winter, travellers get stuck on hill roads in Himachal, Uttarakhand, Jammu and Kashmir, Ladakh and Sikkim. Roads close without warning. Official avalanche warnings exist, but they sit in a daily PDF that travellers never see. Once you're stuck there's often no signal, and people die of cold, or of carbon monoxide from running the engine in a closed car.
 
-## What I built
+## What we built
 
 SnowHelp is a phone web app that keeps working offline once opened. It has three parts:
 
@@ -31,11 +31,16 @@ The backend is one SAM template: 13 Lambda functions (Node 22, arm64) behind an 
 - **Bulletins arrive late or in parts.** Each district shows the bulletin it really uses, with its date, and an older level is carried over for up to 72 hours, labelled as such.
 - **Honest SOS.** A message isn't "sent" until someone can receive it, so the app says "Received · nobody emailed" when no contact has confirmed email alerts.
 
+## Team
+
+- **Priyanshu Raj** conceived SnowHelp and owns the product. He chose the problem, researched the official data, designed the product and the serverless AWS architecture, led the build of the backend and data pipeline, made the decisions, ran the deploys and tested it on real phones.
+- **Aman Raj** worked on the frontend and usability: reviewing the screens on small phones, checking the English and Hindi wording on the emergency screens, and testing the SOS, trip-timer and offline flows.
+
 ## AI tools used
 
-I built SnowHelp with Claude by Anthropic, through Claude Code and Claude Duet, for research, code, tests and documents. I designed the product, made the decisions, ran the deploys and tested it on my phone.
+We built SnowHelp with Claude by Anthropic, through Claude Code and Claude Duet, for research, code, tests and documents. The product, its design and every decision are ours.
 
-## What I did not build
+## What we did not build
 
 - Real-time official road status, because no official feed exists.
 - Satellite messaging, because a web page can't use it.
