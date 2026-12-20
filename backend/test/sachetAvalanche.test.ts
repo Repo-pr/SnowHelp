@@ -108,3 +108,12 @@ describe('pickAvalanche with inferred readings', () => {
     expect(pickAvalanche([inferred, stated], '2026-12-17T20:00:00+05:30')).toBe(stated);
   });
 });
+
+describe('pickAvalanche across days', () => {
+  it('a newer day\'s level 1 replaces an older day\'s level 2', () => {
+    const base = { source: 's', bulletin_id: 'b', url: 'u', above_m: null };
+    const old = { ...base, level: 'yellow' as const, danger_level: 2 as const, issued_at: '2026-12-19T17:30:00+05:30', valid_until: '2026-12-21T17:30:00+05:30' };
+    const fresh = { ...base, level: 'green' as const, danger_level: 1 as const, inferred: true, issued_at: '2026-12-20T17:30:00+05:30', valid_until: '2026-12-21T17:30:00+05:30' };
+    expect(pickAvalanche([old, fresh], '2026-12-20T18:00:00+05:30')).toBe(fresh);
+  });
+});

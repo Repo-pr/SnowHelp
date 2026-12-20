@@ -1,5 +1,5 @@
 import { DISTRICTS } from '../lib/districts';
-import { hasRecord, loadWarnings, nearbyFetchedAt, saveAvalanche, saveForecast, saveIncidents, saveNearby, saveRoads, saveWarnings } from '../lib/store';
+import { loadWarnings, nearbyFetchedAt, saveAvalanche, saveForecast, saveIncidents, saveNearby, saveRoads, saveWarnings } from '../lib/store';
 import { closureReported, fetchRoadIncidents } from '../sources/roadIncidents';
 import { NEARBY_REFRESH_DAYS, fetchNearby } from '../sources/nearby';
 import { addDays, nowIst, todayIst } from '../lib/time';
@@ -29,7 +29,21 @@ export async function saveBulletin(date: string, b: AvalancheBulletin): Promise<
   for (const d of DISTRICTS.filter((d) => d.dgre_name)) {
     const row = b.levels[d.dgre_name!.toLowerCase()];
     if (!row) {
-      log.push(`avalanche ${date}: ${d.name} not found in bulletin ${b.bulletin_id}`);
+      // DGRE lists areas at level 2 and above, so a covered district that isn't listed is at level 1
+      // in this same bulletin: store it with the bulletin's own dates and ID, so it never looks older.
+      await saveAvalanche(d.slug, date, {
+        level: DANGER_COLORS[1],
+        danger_level: 1,
+        above_m: null,
+        source: `${b.source} (not listed, so level 1)`,
+        bulletin_id: b.bulletin_id,
+        issued_at: b.issued_at,
+        valid_until: b.valid_until,
+        url: b.url,
+        inferred: true,
+      });
+      log.push(`avalanche ${date}: ${d.name} not listed in bulletin ${b.bulletin_id}, saved as level 1`);
+      saved++;
       continue;
     }
     await saveAvalanche(d.slug, date, {
@@ -57,10 +71,7 @@ export async function ingestAvalanche(source: AvalancheSource = avalancheSource)
   const covered = DISTRICTS.filter((d) => d.dgre_name);
   const today = todayIst();
   for (const date of [today, addDays(today, -1)]) {
-    if (covered.length && (await hasRecord(covered[0].slug, `avalanche#${date}`))) {
-      log.push(`avalanche ${date}: already stored`);
-      continue;
-    }
+    // Every new bulletin rewrites every covered district, even when a level is unchanged
     const b = await source.fetchBulletin(date);
     if (!b) {
       log.push(`avalanche ${date}: not available or not parseable`);

@@ -23,8 +23,11 @@ export function pickAvalanche(readings: AvalancheReading[], ref: string): Avalan
   const t = Date.parse(ref);
   const valid = readings
     .filter((r) => Date.parse(r.issued_at) <= t && t <= Date.parse(r.valid_until))
+    // The newest day's issue wins, whatever its level; within one day a stated level beats an inferred
+    // one (the PDF and the SACHET alert of one bulletin can differ by minutes), then the latest
     .sort(
       (a, b) =>
+        b.issued_at.slice(0, 10).localeCompare(a.issued_at.slice(0, 10)) ||
         Number(a.inferred ?? false) - Number(b.inferred ?? false) ||
         Date.parse(b.issued_at) - Date.parse(a.issued_at),
     );

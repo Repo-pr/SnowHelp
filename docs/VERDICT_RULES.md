@@ -87,3 +87,8 @@ The API verdict stays as above. The app shows a plain word matched to the colour
 - **Bulletin carry-over:** when no DGRE reading is valid at the time asked about, the latest one is used for up to 72 hours after its valid_until, labelled "assuming the level issued <date> holds" (in the headline and the planner reasons). After 72 hours with no new bulletin, the district has no avalanche reading.
 - **Best time to leave:** only slots that leave after sunrise and arrive before sunset, and whose verdict is open or caution, are candidates; open beats caution, then the earliest wins (a stretch of up to 3 hours with the same score is shown). A check-locally or closed slot is never offered. When no slot qualifies: "No clearly safe time in the next 24 hours: check locally".
 - Every timeline slot carries its own reasons (darkness and black ice included) and a `dark` flag.
+
+## Every bulletin updates every district (20 Dec evening)
+
+- A DGRE bulletin (PDF, via the India relay or the hourly Lambda) rewrites every DGRE-covered district: listed districts get their level; covered districts not listed get level 1 with the bulletin's own issued_at, valid_until and ID (DGRE lists areas at level 2 and above). It no longer skips a date that is "already stored".
+- When several readings are valid, the newest issue day wins, whatever the level; within one day a stated level beats an inferred level 1. "Carried over" appears only when no reading is valid now.
