@@ -16,7 +16,70 @@ Tourists, taxi drivers, truckers and families on winter hill roads in eight dist
 - **On the road:** a trip timer (dead man's switch). If you don't check in by your arrival time, your contacts get an email with your last known location.
 - **If you're stuck:** an SOS screen that tries every way out (email, an SMS you send, a QR code another phone can relay, an offline queue, a light and sound beacon), plus offline survival tools: carbon monoxide safety timer, fuel and cold-risk calculators, and a guide in English and Hindi.
 
-Built for Winter Hacks (WeMakeDevs x AWS, 17–20 Dec 2026) on AWS Lambda, API Gateway, DynamoDB, EventBridge, SNS, Amazon Location Service (maps, places, routes and traffic), Amazon Polly, CloudWatch and Amplify Hosting, all in one SAM template. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/AWS_USAGE.md`](docs/AWS_USAGE.md). In the app, **How this runs on AWS** shows live proof from the running Lambda.
+## Built on AWS
+
+SnowHelp is built for Winter Hacks (WeMakeDevs x AWS, 17–20 Dec 2026), and **every part of it that runs on a server runs on AWS**: the API, the data jobs, the alerts, the maps, the voice and the hosting. The whole backend is **one AWS SAM template** ([`backend/template.yaml`](backend/template.yaml)), deployed with `sam deploy`.
+
+**At a glance:** 12 AWS services · 13 Lambda functions · 4 DynamoDB tables · 3 EventBridge schedules · 1 SNS topic · 13 CloudWatch log groups · one least-privilege IAM role per function · region ap-southeast-2 (Sydney).
+
+```mermaid
+flowchart LR
+  phone(["Traveller's phone<br/>SnowHelp PWA"])
+  inbox(["Contacts' email"])
+  subgraph AWS["AWS (ap-southeast-2)"]
+    amp["Amplify Hosting<br/>the app"]
+    api["API Gateway<br/>HTTP API"]
+    fn["Lambda x13<br/>Node 22, arm64"]
+    db[("DynamoDB x4")]
+    eb["EventBridge<br/>1 h · 5 min · 15 min"]
+    sns["SNS<br/>email alerts"]
+    loc["Location Service<br/>maps · places · routes · traffic"]
+    polly["Polly<br/>Hindi voice"]
+    cw["CloudWatch Logs"]
+  end
+  data["Official data<br/>DGRE · NDMA SACHET · IMD · Open-Meteo"]
+  phone --> amp
+  phone --> api --> fn
+  fn --> db
+  fn --> loc
+  fn --> polly
+  fn --> sns --> inbox
+  eb --> fn
+  fn --> cw
+  fn -->|every hour| data
+  phone -->|map tiles| loc
+```
+
+### Every AWS service and what it does
+
+| AWS service | What it does in SnowHelp | Feature it powers |
+|---|---|---|
+| **AWS Lambda** (13 functions, Node.js 22, arm64 Graviton) | All server logic: verdicts, departure planning, trips, SOS, data ingest, alerts, read aloud | Everything online |
+| **Amazon API Gateway** (HTTP API) | One API for every `/api/*` route, CORS limited to the app, throttled at 10 requests a second | Everything online |
+| **Amazon DynamoDB** (4 on-demand tables, TTL) | District status (avalanche levels, forecasts, traffic incidents), trips, SOS messages, crowd reports and rate limits. Old items delete themselves | Verdict, trips, SOS, reports |
+| **Amazon EventBridge** (3 schedules) | Runs `ingest` every hour, `checkTrips` every 5 minutes, `checkWatches` every 15 minutes | Fresh data, dead man's switch, route alerts |
+| **Amazon SNS** (email topic with filter policies) | Sends the overdue-trip alert, the SOS email and route alerts. Each contact only gets their own messages | Dead man's switch, SOS, route alerts |
+| **Amazon Location Service: Maps** | Map tiles with India's official borders | Trip map, live tracking, SOS position |
+| **Amazon Location Service: Places** | Nearest hospitals, police and fuel within 60 km, stored for offline use; town search for your starting point | Nearest help, "Where are you starting from?" |
+| **Amazon Location Service: Routes** | Real drive time and distance from your start; hourly live traffic incidents on each district's main road | "When should I leave?", live road check, Danger on a reported closure |
+| **Amazon Polly** (neural voice Kajal) | Reads the verdict and survival guide aloud in Hindi and English | Read aloud |
+| **Amazon CloudWatch Logs** | One log group per function, 14 days; every request findable by its Lambda request id | Debugging, live proof |
+| **AWS Amplify Hosting** | Serves the PWA over HTTPS | The app itself |
+| **AWS IAM, CloudFormation (SAM), S3** | One role per function with only the calls it needs; the stack is created and updated from one template; SAM's bucket holds the code during deploys | Security and deployment |
+
+### AWS in each step of a trip
+
+1. **Before you go:** EventBridge runs `ingest` every hour. It reads DGRE and NDMA SACHET, asks Amazon Location Routes for traffic incidents, and writes to DynamoDB. When you open a district, API Gateway calls `getStatus`, which reads DynamoDB and returns the verdict. `departure` and `geo` use Location Routes for your drive time. `speak` uses Polly to read the verdict in Hindi.
+2. **On the road:** `trips` saves your trip in DynamoDB and subscribes your contacts to SNS. Every 5 minutes, EventBridge runs `checkTrips`. If you miss your check-in, it sends the alert through SNS, exactly once.
+3. **Stranded:** `distress` stores your SOS once in DynamoDB, even if your phone retries it, and emails your contacts through SNS. A passer-by who scans your QR code reaches the same Lambda.
+
+### See it for yourself
+
+- **In the app:** scroll to the footer and tap **How this runs on AWS**. A live Lambda call shows the region, the Lambda and API Gateway request ids, cold or warm start, and how long the DynamoDB read took. You can search that request id in CloudWatch Logs.
+- **In the code:** every resource is in [`backend/template.yaml`](backend/template.yaml).
+- **In detail:** [`docs/AWS_USAGE.md`](docs/AWS_USAGE.md) lists every function, table and permission, and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the full diagram.
+
+**Why it's built this way:** serverless and on-demand, so it costs nothing while nobody uses it. arm64 Lambda is cheaper per millisecond. TTL keeps the tables small. This AWS account only allows Sydney; Mumbai would be faster for users, and because it's one template, moving is a redeploy. One small piece runs outside AWS: drdo.gov.in only answers computers in India, so a free relay in Mumbai fetches DGRE's PDF unchanged (`relay/`).
 
 ## Data sources
 
