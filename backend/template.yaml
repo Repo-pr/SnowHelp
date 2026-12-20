@@ -9,6 +9,10 @@ Parameters:
     Type: String
     Default: https://main.d1mgdn23xn0huf.amplifyapp.com
     Description: Public URL of the SnowHelp web app (used in tracking links and to restrict the map key)
+  DgreRelayUrl:
+    Type: String
+    Default: ''
+    Description: Optional. Address of the Mumbai relay (relay/README.md) that fetches DGRE bulletin PDFs, since drdo.gov.in refuses connections from outside India. Empty = try drdo.gov.in directly.
   CrowdReports:
     Type: String
     Default: 'on'
@@ -531,6 +535,9 @@ Resources:
       Handler: ingest.handler
       MemorySize: 512            # PDF parsing needs a bit more memory
       Timeout: 240               # SACHET avalanche + weather alerts are fetched one file each
+      Environment:
+        Variables:
+          DGRE_RELAY_URL: !Ref DgreRelayUrl
       LoggingConfig:
         LogGroup: !Ref IngestLogGroup
       Policies:

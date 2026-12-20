@@ -16,16 +16,87 @@ import { dgreToIso } from '../lib/time';
  */
 
 const SOURCE = 'DGRE Avalanche Warning Bulletin';
-const BASE = 'https://drdo.gov.in/drdo/sites/default/files/avalanche_warning_bulletin/';
+const ROOT = 'https://drdo.gov.in/drdo/sites/default/files/';
+const BASE = `${ROOT}avalanche_warning_bulletin/`;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const UA = 'SnowHelp/0.1 (winter road-safety hackathon project)';
+
+/** DGRE's own pages that list bulletin PDFs, newest first */
+export const LISTING_PAGES = [
+  'https://drdo.gov.in/drdo/en/documents/avalanche-warning-bulletin',
+  'https://drdo.gov.in/drdo/en/documents/avalanche-warning-bulletin-archive',
+];
+
+/**
+ * drdo.gov.in refuses connections from outside India. When DGRE_RELAY_URL is
+ * set (a tiny proxy running in Mumbai, see relay/README.md), requests go
+ * through it; the proxy only fetches drdo.gov.in, so the data is unchanged.
+ */
+export async function dgreGet(url: string, timeoutMs = 20_000): Promise<Response> {
+  const relay = process.env.DGRE_RELAY_URL;
+  const target = relay ? `${relay}${relay.includes('?') ? '&' : '?'}url=${encodeURIComponent(url)}` : url;
+  return fetch(target, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(timeoutMs) });
+}
+
+/** Pure: every bulletin PDF link in a DGRE page's HTML, as full https links */
+export function pdfLinks(html: string, pageUrl: string): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/href\s*=\s*["']([^"']+?\.pdf)(?:[?#][^"']*)?["']/gi)) {
+    try {
+      const u = new URL(m[1].replace(/&amp;/g, '&'), pageUrl);
+      if (/(^|\.)drdo\.gov\.in$/i.test(u.hostname) && /awb|avalanche/i.test(u.pathname)) {
+        u.protocol = 'https:';
+        if (!out.includes(u.href)) out.push(u.href);
+      }
+    } catch {
+      /* not a link */
+    }
+  }
+  return out;
+}
+
+/** Pure: does this PDF link name the bulletin for `date` (YYYY-MM-DD)? */
+export function linkIsForDate(link: string, date: string): boolean {
+  const [y, m, d] = date.split('-');
+  const name = decodeURIComponent(link.split('/').pop() ?? '').toLowerCase();
+  const mon = MONTHS[Number(m) - 1].toLowerCase();
+  const day = `0?${Number(d)}`;
+  return (
+    new RegExp(`(^|[^0-9])${day}[-_ ]?${mon}[a-z]*[-_ ]?${y}`).test(name) ||
+    new RegExp(`(^|[^0-9])${day}[-_.]${m}[-_.]${y}`).test(name)
+  );
+}
+
+/** Reads DGRE's listing pages and returns the PDF links for `date` (empty if none) */
+export async function findBulletinLinks(date: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const page of LISTING_PAGES) {
+    try {
+      const res = await dgreGet(page, 15_000);
+      if (!res.ok) {
+        if (process.env.DGRE_VERBOSE) console.warn(`DGRE listing: ${page} -> HTTP ${res.status}`);
+        continue;
+      }
+      for (const l of pdfLinks(await res.text(), page)) if (linkIsForDate(l, date) && !found.includes(l)) found.push(l);
+      if (found.length) break;
+    } catch (err) {
+      console.warn(`DGRE listing: ${page} failed: ${(err as Error).message}`);
+    }
+  }
+  return found;
+}
 
 /** Candidate URLs for the bulletin issued on `date` (YYYY-MM-DD) */
 export function candidateUrls(date: string): string[] {
   const [y, m, d] = date.split('-');
   const mon = MONTHS[Number(m) - 1];
+  const month = `${ROOT}${y}-${m}/`; // DGRE also uploads to monthly folders, e.g. 2025-03/DGRE_AWB_27-Mar-2025.pdf
   return [
     `${BASE}DGRE_AWB_${d}-${mon}-${y}.pdf`, // seen: DGRE_AWB_16-Dec-2026.pdf
+    `${month}DGRE_AWB_${d}-${mon}-${y}.pdf`,
     `${BASE}DGRE_AWB${d}${mon}${y}.pdf`, // seen: DGRE_AWB24Nov2025.pdf
+    `${BASE}DGRE_AWB_${d}-${mon}-${y}_0.pdf`, // re-uploads get _0
+    `${month}DGRE_AWB_${d}-${mon}-${y}_0.pdf`,
     `${BASE}DGRE_AWB_${d}${mon}${y}.pdf`,
   ];
 }
@@ -78,13 +149,12 @@ export async function pdfToText(bytes: Uint8Array): Promise<string> {
 export class DgreBulletinSource implements AvalancheSource {
   readonly name = SOURCE;
 
-  async fetchBulletin(date: string, urls: string[] = candidateUrls(date)): Promise<AvalancheBulletin | null> {
+  async fetchBulletin(date: string, given?: string[]): Promise<AvalancheBulletin | null> {
+    // DGRE's own page first (exact link, whatever today's file name is), then our name guesses
+    const urls = given ?? [...new Set([...(await findBulletinLinks(date)), ...candidateUrls(date)])];
     for (const url of urls) {
       try {
-        const res = await fetch(url, {
-          headers: { 'user-agent': 'SnowHelp/0.1 (winter road-safety hackathon project)' },
-          signal: AbortSignal.timeout(20_000),
-        });
+        const res = await dgreGet(url);
         if (!res.ok || !(res.headers.get('content-type') ?? '').includes('pdf')) {
           if (process.env.DGRE_VERBOSE) console.warn(`DGRE: ${url} -> HTTP ${res.status} ${res.headers.get('content-type') ?? ''}`);
           continue;

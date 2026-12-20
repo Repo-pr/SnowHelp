@@ -1,0 +1,6 @@
+{
+  "name": "snowhelp-dgre-relay",
+  "private": true,
+  "type": "module",
+  "description": "Fetches DGRE avalanche bulletins from drdo.gov.in for SnowHelp, from Mumbai (drdo.gov.in refuses connections from outside India)"
+}
