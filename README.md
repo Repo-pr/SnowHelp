@@ -1,12 +1,37 @@
 # SnowHelp
 
-A winter safety web app for people driving hill roads in India: is it safe to go today, when should I leave, and what do I do if I get stuck with no signal?
+**Winter safety for India's hill roads: is it safe to go today, when should I leave, and what do I do if I get stuck with no signal?**
 
 > **SnowHelp is not a replacement for emergency services. In an emergency call 112.**
 
-- **Live app:** https://main.d1mgdn23xn0huf.amplifyapp.com
-- **Demo video:** _add the YouTube link here_
-- **Writeup:** [`docs/WRITEUP.md`](docs/WRITEUP.md)
+**Live app:** https://main.d1mgdn23xn0huf.amplifyapp.com · **Demo video:** _add the YouTube link here_ · **Writeup:** [`docs/WRITEUP.md`](docs/WRITEUP.md)
+
+[Try it in 2 minutes](#try-it-in-2-minutes) · [Built on AWS](#built-on-aws) · [Data sources](#data-sources) · [Feature status](#feature-status) · [Limits](#limits-and-honest-caveats)
+
+| Verdict from official data | When should I leave? |
+|---|---|
+| ![Verdict on a phone](docs/screenshots/home-verdict-phone.png) | ![Departure planner with night shading](docs/screenshots/departure-planner.png) |
+
+## The problem
+
+On 24 December 2024, about 1,500 vehicles got stuck in snow near the Atal Tunnel on the Manali–Leh highway, and police rescued 8,000 tourists overnight ([The Tribune](https://www.tribuneindia.com/news/himachal/massive-rescue-operation-saves-8000-tourists-stranded-in-kullu-after-snowfall)). It happens every winter across Himachal, Uttarakhand, Jammu and Kashmir, Ladakh and Sikkim.
+
+The warnings that could help already exist. DGRE (part of DRDO) issues an avalanche bulletin every day, and NDMA's SACHET system carries official alerts. But they sit in PDFs and feeds that travellers never see. Once people are stuck there's often no signal, and the dangers are cold and carbon monoxide from running the engine in a closed car.
+
+## Try it in 2 minutes
+
+1. Open the [live app](https://main.d1mgdn23xn0huf.amplifyapp.com) on a phone or laptop and skip the short walkthrough.
+2. **Home:** pick **Ganderbal** or **Leh**. The verdict box shows the official DGRE avalanche level in colour, with the bulletin's date. Scroll to **Built on official and satellite data** to see every source and when it last updated.
+3. **Plan my trip:** search a starting town to get the real drive time, then slide **When should I leave?** to see night hours shaded and the best daylight window. Tap **Open all** to see the weather warnings, the NASA snow picture and nearest help.
+4. **I'm stranded:** tap **What happens when I tap it?** to see every step of the SOS without sending one. Then try **Stay safe** for the carbon monoxide safety timer and the fuel calculator, which work offline.
+5. **Footer → How this runs on AWS:** a live Lambda call shows its request id, region and DynamoDB timing.
+
+## What makes it different
+
+- **It never guesses.** India has no live road-closure feed, so SnowHelp never says a road is open. Its verdict comes only from official avalanche levels and reported traffic closures, and it says plainly when it doesn't know ("Check locally").
+- **It still works when the signal doesn't.** The app runs offline once opened. The SOS tries email, an SMS you send, a QR code that another phone can pass on, an offline queue and a light and sound beacon, and it tells you honestly what got through.
+- **It plans around daylight.** It only suggests leaving when you'll arrive before dark, using the real drive time from where you start.
+- **It speaks Hindi.** The emergency screens are in English and Hindi, and Amazon Polly reads the verdict aloud.
 
 ## Who it is for
 
@@ -98,11 +123,9 @@ The app shows the same list on the home screen ("Built on official and satellite
 
 ### Screenshots
 
-| Official data card (home) | Verdict (phone) | When should I leave? |
-|---|---|---|
-| ![Official data card](docs/screenshots/official-data-card.png) | ![Verdict on a phone](docs/screenshots/home-verdict-phone.png) | ![Departure planner with night shading](docs/screenshots/departure-planner.png) |
-
-![Home on a laptop](docs/screenshots/home-laptop.png)
+| Official data card (home) | Home on a laptop |
+|---|---|
+| ![Official data card](docs/screenshots/official-data-card.png) | ![Home on a laptop](docs/screenshots/home-laptop.png) |
 
 ## Feature status
 
@@ -143,6 +166,20 @@ Status on 20 Dec 2026. **Built** means it runs on the live backend and the owner
 - **Not a medical or rescue service.** The survival guide quotes official sources (CDC, NWS, NDMA) but isn't professional advice. The Hindi translation hasn't been reviewed by a professional translator.
 
 What the app stores and for how long: [`docs/PRIVACY.md`](docs/PRIVACY.md). Demo video script: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md). Submission checklist: [`docs/SUBMISSION_CHECKLIST.md`](docs/SUBMISSION_CHECKLIST.md).
+
+## Engineering quality
+
+- **281 automated tests** (175 backend, 106 frontend) cover the verdict rules, bulletin parsing, the departure planner, the SOS steps and the survival maths.
+- **Accessibility:** an automated axe scan of the main screens finds no issues; text stays readable at 360 px, and motion stops when the phone asks for less.
+- **Security and privacy:** one least-privilege IAM role per Lambda, CORS limited to the app, API throttling and per-person rate limits, no secrets in the repo. Trips and SOS messages delete themselves after a year and crowd reports after 7 days ([`docs/PRIVACY.md`](docs/PRIVACY.md)).
+- **Honest by design:** demo data is labelled in the API and the app, carried-over bulletins show their date, and "no closure reported" is never shown as "road open".
+
+## What's next
+
+1. **Verified road status:** a sign-in dashboard where district officials or the police publish road openings, the one thing no feed provides today.
+2. **Mumbai region:** move the stack to ap-south-1 for faster answers in India (one SAM template, so it's a redeploy).
+3. **SMS alerts** once SMS sending is allowed on the AWS account, for contacts without email.
+4. **More districts** (Kullu, Kinnaur, Kargil, Tawang) and a professional review of the Hindi text.
 
 ## Repo layout
 
