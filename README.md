@@ -2,6 +2,8 @@
 
 **Winter safety for India's hill roads: is it safe to go today, when should I leave, and what do I do if I get stuck with no signal?**
 
+By **Team Nexora**: Priyanshu Raj and Aman Raj.
+
 > **SnowHelp is not a replacement for emergency services. In an emergency call 112.**
 
 **Live app:** https://main.d1mgdn23xn0huf.amplifyapp.com · **Demo video:** https://youtu.be/vA_I5bdOyjk · **Writeup:** [`docs/WRITEUP.md`](docs/WRITEUP.md)
@@ -129,7 +131,7 @@ The app shows the same list on the home screen ("Built on official and satellite
 
 ## Feature status
 
-Status on 20 Dec 2026. **Built** means it runs on the live backend and the owner has used it on a real phone. **Experimental** means it works but has clear limits. **Not built** is listed so nobody assumes it exists. The full phone test is [`docs/E2E_TEST_PLAN.md`](docs/E2E_TEST_PLAN.md).
+Status on 20 Dec 2026. **Built** means it runs on the live backend and the team has used it on a real phone. **Experimental** means it works but has clear limits. **Not built** is listed so nobody assumes it exists. The full phone test is [`docs/E2E_TEST_PLAN.md`](docs/E2E_TEST_PLAN.md).
 
 | Feature | Status | Notes |
 |---|---|---|
@@ -181,6 +183,11 @@ What the app stores and for how long: [`docs/PRIVACY.md`](docs/PRIVACY.md). Demo
 3. **SMS alerts** once SMS sending is allowed on the AWS account, for contacts without email.
 4. **More districts** (Kullu, Kinnaur, Kargil, Tawang) and a professional review of the Hindi text.
 
+## Team Nexora
+
+- **Priyanshu Raj** conceived SnowHelp and owns the product: the problem, the research into official data, the product design and the serverless AWS architecture. He led the build of the backend and data pipeline, made the decisions, ran the deploys and tested it on real phones.
+- **Aman Raj** worked on the frontend and usability: reviewing the screens on small phones, checking the English and Hindi wording on the emergency screens, and testing the SOS, trip-timer and offline flows.
+
 ## Repo layout
 
 | Folder | What's inside |
@@ -222,4 +229,4 @@ MIT. See [`LICENSE`](LICENSE).
 
 Official data: DGRE (DRDO) avalanche bulletins, NDMA SACHET alerts, IMD warnings, TRAI drive tests. Weather: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Satellite pictures: NASA GIBS. Maps, places, routes and traffic: Amazon Location Service, map data © HERE. Survival guide sources: CDC, US National Weather Service, NDMA. Spot words: EFF Large Wordlist (CC BY 3.0 US). Fonts: Inter and Noto Sans Devanagari (SIL Open Font License 1.1; licence files in `frontend/src/assets/fonts`). Libraries: React, Vite, vite-plugin-pwa, Workbox, MapLibre GL JS, Lucide icons, node-qrcode, unpdf (PDF.js), AWS SDK for JavaScript. Full list with licences and links: [`docs/SOURCES.md`](docs/SOURCES.md).
 
-Built with help from Claude by Anthropic (Claude Code and Claude Duet).
+Built by Team Nexora with help from Claude by Anthropic (Claude Code and Claude Duet).
