@@ -68,19 +68,23 @@ export function linkIsForDate(link: string, date: string): boolean {
 }
 
 /** Reads DGRE's listing pages and returns the PDF links for `date` (empty if none) */
-export async function findBulletinLinks(date: string): Promise<string[]> {
+export async function findBulletinLinks(date: string, notes: string[] = []): Promise<string[]> {
   const found: string[] = [];
   for (const page of LISTING_PAGES) {
     try {
       const res = await dgreGet(page, 15_000);
+      const tag = page.endsWith('archive') ? 'archive page' : 'bulletin page';
       if (!res.ok) {
-        if (process.env.DGRE_VERBOSE) console.warn(`DGRE listing: ${page} -> HTTP ${res.status}`);
+        notes.push(`${tag} HTTP ${res.status}`);
         continue;
       }
-      for (const l of pdfLinks(await res.text(), page)) if (linkIsForDate(l, date) && !found.includes(l)) found.push(l);
+      const html = await res.text();
+      const all = pdfLinks(html, page);
+      for (const l of all) if (linkIsForDate(l, date) && !found.includes(l)) found.push(l);
+      notes.push(`${tag}: ${html.length} chars, ${all.length} PDF links, ${found.length} for this date${all[0] ? `, newest ${all[0].split('/').pop()}` : ''}`);
       if (found.length) break;
     } catch (err) {
-      console.warn(`DGRE listing: ${page} failed: ${(err as Error).message}`);
+      notes.push(`listing failed: ${(err as Error).message}`);
     }
   }
   return found;
@@ -148,14 +152,18 @@ export async function pdfToText(bytes: Uint8Array): Promise<string> {
 
 export class DgreBulletinSource implements AvalancheSource {
   readonly name = SOURCE;
+  /** Why the last fetchBulletin found nothing, for the ingest log */
+  lastNotes: string[] = [];
 
   async fetchBulletin(date: string, given?: string[]): Promise<AvalancheBulletin | null> {
     // DGRE's own page first (exact link, whatever today's file name is), then our name guesses
-    const urls = given ?? [...new Set([...(await findBulletinLinks(date)), ...candidateUrls(date)])];
+    const notes: string[] = (this.lastNotes = [process.env.DGRE_RELAY_URL ? 'via relay' : 'direct']);
+    const urls = given ?? [...new Set([...(await findBulletinLinks(date, notes)), ...candidateUrls(date)])];
     for (const url of urls) {
       try {
         const res = await dgreGet(url);
         if (!res.ok || !(res.headers.get('content-type') ?? '').includes('pdf')) {
+          notes.push(`${url.split('/files/')[1] ?? url} HTTP ${res.status}`);
           if (process.env.DGRE_VERBOSE) console.warn(`DGRE: ${url} -> HTTP ${res.status} ${res.headers.get('content-type') ?? ''}`);
           continue;
         }
@@ -165,6 +173,7 @@ export class DgreBulletinSource implements AvalancheSource {
         return bulletin;
       } catch (err) {
         const e = err as Error & { cause?: { code?: string; message?: string } };
+        notes.push(`${url.split('/files/')[1] ?? url} failed: ${e.message}`);
         console.warn(`DGRE: ${url} failed: ${e.message} (${e.cause?.code ?? ''} ${e.cause?.message ?? ''})`);
       }
     }

@@ -74,7 +74,8 @@ export async function ingestAvalanche(source: AvalancheSource = avalancheSource)
     // Every new bulletin rewrites every covered district, even when a level is unchanged
     const b = await source.fetchBulletin(date);
     if (!b) {
-      log.push(`avalanche ${date}: not available or not parseable`);
+      const notes = (source as { lastNotes?: string[] }).lastNotes;
+      log.push(`avalanche ${date}: not available or not parseable${notes?.length ? ` (${notes.join('; ')})` : ''}`);
       continue;
     }
     log.push(...(await saveBulletin(date, b)));
